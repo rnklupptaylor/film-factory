@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Explore physical vapour deposition in an interactive thin film teaching app.">
+  <meta name="description" content="Explore physical and chemical vapour deposition in an interactive thin film teaching app.">
   <meta name="theme-color" content="#f3f3f0">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect x='1' y='1' width='32' height='32' rx='8' fill='%23256cbd'/%3E%3Cpath d='m8 22 9 4 9-4M8 17l9 4 9-4M8 12l9-4 9 4-9 4Z' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <title>Film Factory</title>
@@ -80,21 +80,13 @@
         </div>
         <div class="mode-description">
           <h2>The Reaction Room (CVD)</h2>
-          <p>Chemical vapour deposition from gaseous precursors</p>
-          <span class="mode-status">In development</span>
+          <p>Thermal, stimulated, precursor delivery and ALD</p>
+          <span class="mode-action">Open mode</span>
         </div>
       </a>
     </nav>
   </main>
 
-  <main id="cvd" class="cvd" hidden>
-    <article class="cvd-placeholder">
-      <a class="section-back" href="#home">← Main menu</a>
-      <h1 id="cvd-title" tabindex="-1">The Reaction Room (CVD)</h1>
-      <p>The chemical vapour deposition simulator is in development. In CVD, gases carry the starting chemicals to the substrate, where reactions form a solid coating.</p>
-      <p><a href="#theory/cvd">Read about CVD and how it relates to PVD</a></p>
-    </article>
-  </main>
 
   <main id="pvd" class="lab" hidden>
     <div class="lab-top">
@@ -232,6 +224,83 @@
     </div>
   </main>
 
+  <main id="cvd" class="lab cvd-lab" hidden>
+    <div class="lab-top">
+      <div>
+        <p class="eyebrow" id="cvd-title" tabindex="-1">The Reaction Room (CVD)</p>
+        <h1 id="cvd-method-title"></h1>
+      </div>
+      <nav class="seg technique-nav" id="cvd-techniques" aria-label="CVD technique"></nav>
+    </div>
+    <p id="cvd-summary" class="summary"></p>
+    <nav class="seg mobile-nav cvd-mobile-nav" id="cvd-mobile-nav" aria-label="Workspace view">
+      <button type="button" data-cvd-mobile="settings" aria-pressed="false">Settings</button>
+      <button type="button" data-cvd-mobile="chamber" aria-pressed="true">Reactor</button>
+      <button type="button" data-cvd-mobile="plots" aria-pressed="false">Film &amp; diagnostics</button>
+    </nav>
+    <div class="workspace" id="cvd-workspace" data-mobile="chamber">
+      <section class="panel controls" aria-labelledby="cvd-controls-title">
+        <div class="panel-header"><h2 id="cvd-controls-title">Process settings</h2><div class="control-actions"><button id="cvd-reset-recipe" class="button" type="button" title="Restore the published process conditions">Published recipe</button></div></div>
+        <div id="cvd-settings" class="process-settings">
+          <label class="setting-select method-control"><span>Method</span><select id="cvd-method"></select></label>
+          <label class="setting-select"><span>Film and precursors</span><select id="cvd-recipe"></select></label>
+          <p id="cvd-reaction" class="cvd-reaction"></p>
+          <div id="cvd-options" class="cvd-options"></div>
+          <fieldset class="source-settings">
+            <legend>Process parameters</legend>
+            <div id="cvd-sliders" class="source-sliders"></div>
+          </fieldset>
+          <label class="setting-select"><span>Substrate</span><select id="cvd-substrate"></select></label>
+        </div>
+        <p class="hardware-note" id="cvd-hardware"></p>
+      </section>
+      <section class="panel chamber" aria-labelledby="cvd-chamber-title">
+        <div class="panel-header"><h2 id="cvd-chamber-title">Reactor</h2><span class="section-meta">Schematic</span></div>
+        <div class="chamber-stage">
+          <div class="chamber-tools">
+            <button type="button" id="cvd-labels" aria-controls="cvd-chamber-art" aria-pressed="true">Labels</button>
+            <span id="cvd-status">Standby</span>
+          </div>
+          <div id="cvd-chamber-art" class="chamber-art"></div>
+        </div>
+        <div class="chamber-footer">
+          <div class="legend" id="cvd-legend"></div>
+        </div>
+      </section>
+      <section class="panel results cvd-results" aria-labelledby="cvd-results-title">
+        <div class="panel-header"><h2 id="cvd-results-title">Film &amp; diagnostics</h2><span id="cvd-plot-meta" class="section-meta"></span></div>
+        <nav class="seg plot-nav" id="cvd-plot-nav" aria-label="CVD film and diagnostics views">
+          <button type="button" data-cvd-plot="source" aria-pressed="false">Source</button>
+          <button type="button" data-cvd-plot="growth" aria-pressed="false">Growth</button>
+          <button type="button" data-cvd-plot="regime" aria-pressed="true">Regime</button>
+          <button type="button" data-cvd-plot="boundary" aria-pressed="false">Boundary layer</button>
+          <button type="button" data-cvd-plot="profile" aria-pressed="false">Profile</button>
+          <button type="button" data-cvd-plot="coverage" aria-pressed="false">Step coverage</button>
+          <button type="button" data-cvd-plot="film" aria-pressed="false">Film</button>
+        </nav>
+        <div id="cvd-graphic" class="graphic"></div>
+        <div id="cvd-extra" class="cvd-extra"></div>
+        <p id="cvd-caption" class="plot-caption"></p>
+      </section>
+    </div>
+    <dl id="cvd-metrics" class="metrics" aria-label="Live CVD readings"></dl>
+    <div class="experiment-bar" id="cvd-experiment-bar">
+      <nav class="seg" id="cvd-mode" aria-label="CVD simulation mode">
+        <button type="button" data-cvd-mode="preview" aria-pressed="true">Preview</button>
+        <button type="button" data-cvd-mode="growth" aria-pressed="false">Growth</button>
+      </nav>
+      <label id="cvd-duration" class="preview-duration">
+        <span id="cvd-duration-label">Process time</span><input id="cvd-time" type="range" min="1" max="120" step="1" value="30" aria-valuetext="30 minutes"><output for="cvd-time" id="cvd-time-value">30 min</output>
+      </label>
+      <div class="transport" id="cvd-transport" hidden>
+        <button id="cvd-run" class="button primary" type="button">Run</button>
+        <button id="cvd-reset" class="button" type="button">Reset</button>
+        <progress id="cvd-progress" max="1" value="0" aria-label="Process progress"></progress>
+        <span id="cvd-clock" class="clock">0 / 30 min</span>
+      </div>
+    </div>
+  </main>
+
   %%THEORY.HTML%%
   %%STOCKER.HTML%%
 
@@ -267,6 +336,9 @@
   %%WAFER-GRAPHS.MJS%%
   %%STOCKER.MJS%%
   %%APP.MJS%%
+  %%CVD-MODEL.MJS%%
+  %%CVD-CHAMBER.MJS%%
+  %%CVD-APP.MJS%%
   </script>
 </body>
 </html>

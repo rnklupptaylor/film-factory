@@ -1,6 +1,6 @@
 # Film Factory
 
-Film Factory is an interactive guide to thin-film deposition. Open **The Atom Shop (PVD)** from the start menu to explore evaporation, sputtering and ion plating in an interactive chamber. **The Reaction Room (CVD)** is the placeholder for chemical vapour deposition.
+Film Factory is an interactive guide to thin-film deposition. Open **The Atom Shop (PVD)** from the start menu to explore evaporation, sputtering and ion plating in an interactive chamber. Open **The Reaction Room (CVD)** to explore thermal, stimulated and precursor-delivery CVD and atomic layer deposition with the 2-step model from the Thin Film Processing lectures.
 
 | Branch | Cloudflare address |
 | --- | --- |
@@ -24,6 +24,16 @@ Film Factory is an interactive guide to thin-film deposition. Open **The Atom Sh
 - **Substrates** include silicon, two glasses, stainless steel, polycarbonate and polyimide. The chamber shows the selected substrate mounted beneath a separately heated platen with a thermocouple. A warning identifies the thermal reference and links to the data.
 
 The Theory page introduces the deposition methods, explains the plots and instruments, and links to the scientific literature and material data. Expand the model details to find equations and assumptions. The rates are reduced-order teaching estimates. The morphology drawings illustrate trends.
+
+## In The Reaction Room
+
+- **Thermal CVD** covers APCVD of silicon from SiH₄ in H₂ on a flat or tilted susceptor, and LPCVD of polysilicon and silicon nitride in a hot-wall tube or a cold-wall chamber.
+- **Stimulated CVD** covers PECVD of silicon nitride and TiC, hot-wire CVD of amorphous, microcrystalline and polycrystalline silicon, and Hg-sensitised photo-CVD of SiO₂.
+- **Precursor delivery** covers a TMGa bubbler for GaAs MOCVD, direct liquid injection of a Cr precursor, and aerosol-assisted CVD of P-doped SnO₂ with a 1.6 or 2.4 MHz nebuliser.
+- **ALD** runs TMA/H₂O cycles for Al₂O₃ with adjustable pulses, purges and temperature to explore the ALD window.
+- **Film and diagnostics** shows the precursor source, growth over time, the regime plot of log v against 1/T, the boundary layer, the thickness profile along the reactor, trench step coverage and film properties. Each recipe lists its published process conditions and sources. Values marked illustrative are trends without a measured anchor.
+
+The CVD Theory sections give the 2-step model, h_δ and k_r scaling, reactive sticking and step coverage, with literature links for every recipe. The Stocker and Lightbox remain PVD-only.
 
 ## Wafer stocker
 

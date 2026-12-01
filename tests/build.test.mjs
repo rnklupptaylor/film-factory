@@ -13,6 +13,7 @@ test('build emits the self-contained app with its teaching version', () => {
   assert.doesNotMatch(page, /%%[A-Z.-]+%%|<script[^>]+src=|<link[^>]+stylesheet/i);
   assert.match(page, /<link rel="icon"[^>]+href="data:image\/svg\+xml,/);
   assert.match(page, /<main id="cvd"[\s\S]*?id="cvd-title"[^>]*>The Reaction Room \(CVD\)/);
+  assert.match(page, /id="cvd-techniques"[\s\S]*?id="cvd-chamber-art"[\s\S]*?data-cvd-plot="regime"/);
   assert.match(page, /<main id="theory-page"/);
   for (const [, section] of page.matchAll(/href="#theory\/([a-z-]+)"/g)) {
     assert.ok(page.includes(`id="theory-${section}"`), `Missing Theory section: ${section}`);

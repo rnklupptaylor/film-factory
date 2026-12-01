@@ -42,6 +42,12 @@ export const FILM_OPTICS = {
   'Indium tin oxide': [[1.95, 0], [2.00, 0], [2.15, 0]],
   Silica: [[1.457, 0], [1.460, 0], [1.466, 0]],
   Alumina: [[1.754, 0], [1.770, 0], [1.790, 0]],
+  // CVD films (approximate constants for the Reaction Room).
+  'Silicon nitride': [[2.00, 0], [2.02, 0], [2.05, 0]],
+  Polysilicon: [[3.84, .02], [4.08, .06], [4.67, .14]],
+  'Amorphous silicon': [[4.25, .15], [4.55, .55], [4.45, 1.45]],
+  'Tin oxide': [[1.94, 0], [1.98, 0], [2.04, 0]],
+  'Amorphous alumina': [[1.64, 0], [1.65, 0], [1.66, 0]],
 };
 
 export const SUBSTRATE_OPTICS = {

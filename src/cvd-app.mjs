@@ -1,0 +1,591 @@
+import { CVD_TECHNIQUES, CVD_METHODS, CVD_RECIPES, CVD_SOURCES, CVD_SNO2_DOPING, CVD_KB, CVD_KB_EV, cvdKelvin, cvdNewSettings, cvdControls, cvdOptions, cvdRates,
+  cvdStepCoverage, cvdTrenchProfile, cvdFlowProfile, cvdTemperatureRange, cvdTmgaVapourPressure, cvdLangDiameter, cvdFilamentEfficiency,
+  cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer } from './cvd-model.mjs';
+import { cvdChamberMarkup } from './cvd-chamber.mjs';
+import { chartMarkup, sci } from './graphics.mjs';
+import { stackColour, stackColourCSS } from './optics.mjs';
+
+function cvdLab() {
+  const $ = (id) => document.getElementById(id);
+  const num = (value, digits = 2) => Number(value.toFixed(digits)).toString().replace('-', '−');
+  const sig = (value, digits = 3) => {
+    if (!Number.isFinite(value)) return '—';
+    if (value !== 0 && (Math.abs(value) < 0.01 || Math.abs(value) >= 1e5)) return sci(value, digits - 1);
+    return Number(value.toPrecision(digits)).toString().replace('-', '−');
+  };
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const substrateOptics = { si: 'silicon', oxide: 'silicon', glass: 'borofloat', poly: 'polycarbonate', steel: 'steel' };
+  const neutralFilm = { 'Gallium arsenide': '#5c6672', 'Titanium carbide': '#b7a77a', 'Chromium carbide': '#a3a9b1', Silicon: '#6f7884' };
+
+  let technique = 'thermal';
+  let method = 'apcvd';
+  let recipeId = 'siEpi';
+  let settings = cvdNewSettings(recipeId);
+  let rates = cvdRates(settings);
+  let plot = 'regime';
+  let mode = 'preview';
+  let duration = 30; // min
+  let running = false;
+  let elapsed = 0; // min
+  let grown = 0; // nm
+  let history = [[0, 0]];
+  let lastFrame = 0;
+  let labels = true;
+  let lastChamber = 0;
+
+  const isAld = () => method === 'ald';
+  const cycleMinutes = () => rates.cycleTime / 60;
+  const plannedMinutes = () => isAld() ? settings.cycles * cycleMinutes() : duration;
+  const previewThickness = () => isAld() ? rates.gpc * settings.cycles : rates.vNmMin * duration;
+  const thickness = () => mode === 'preview' ? previewThickness() : grown;
+
+  function filmColour(nm = thickness()) {
+    const recipe = CVD_RECIPES[recipeId];
+    if (recipe.optics && nm > 0.2) return stackColourCSS(stackColour(recipe.optics, nm, substrateOptics[settings.substrate] ?? 'silicon'));
+    if (nm < 0.2) return 'transparent';
+    return neutralFilm[recipe.film] ?? '#8a96a6';
+  }
+
+  // ---------------------------------------------------------------- controls
+  function renderTechniques() {
+    $('cvd-techniques').innerHTML = Object.entries(CVD_TECHNIQUES).map(([key, t]) =>
+      `<button type="button" data-cvd-technique="${key}" aria-pressed="${key === technique}">${t.label}</button>`).join('');
+  }
+
+  function renderSettings() {
+    const recipe = CVD_RECIPES[recipeId];
+    const info = CVD_METHODS[method];
+    $('cvd-method-title').textContent = info.title;
+    $('cvd-summary').textContent = info.summary;
+    $('cvd-method').innerHTML = CVD_TECHNIQUES[technique].methods.map((m) => `<option value="${m}">${CVD_METHODS[m].label}</option>`).join('');
+    $('cvd-method').value = method;
+    $('cvd-method').disabled = CVD_TECHNIQUES[technique].methods.length === 1;
+    $('cvd-recipe').innerHTML = info.recipes.map((r) => `<option value="${r}">${CVD_RECIPES[r].label}</option>`).join('');
+    $('cvd-recipe').value = recipeId;
+    $('cvd-recipe').disabled = info.recipes.length === 1;
+    $('cvd-reaction').innerHTML = `<span>${recipe.reaction}</span>`;
+    $('cvd-options').innerHTML = cvdOptions(recipeId).map(([key, label, choices]) =>
+      `<label class="setting-select"><span>${label}</span><select data-cvd-option="${key}">${choices.map(([v, t]) =>
+        `<option value="${v}" ${String(settings[key]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('');
+    $('cvd-substrate').innerHTML = Object.entries(recipe.substrates).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('cvd-substrate').value = settings.substrate;
+    $('cvd-substrate').disabled = Object.keys(recipe.substrates).length === 1;
+    $('cvd-hardware').textContent = info.hardware;
+    renderSliders();
+    renderDuration();
+  }
+
+  function sliderValue(key, value, unit) {
+    if (key === 'p' && value < 1) return `${num(value, 3)} ${unit}`;
+    const digits = Math.abs(value) < 1 ? 2 : Math.abs(value) < 10 ? 1 : 0;
+    return `${num(value, key === 'conc' ? 3 : digits)}${unit ? ` ${unit}` : ''}`;
+  }
+
+  function renderSliders() {
+    $('cvd-sliders').innerHTML = cvdControls(recipeId, settings).map(([key, label, symbol, unit, min, max, step]) => {
+      const value = settings[key];
+      return `<div class="slider"><label for="cvd-setting-${key}">${label} <i>${symbol}</i></label>
+        <input id="cvd-setting-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-cvd-key="${key}" data-unit="${unit}" aria-valuetext="${sliderValue(key, value, unit)}">
+        <output id="cvd-value-${key}" for="cvd-setting-${key}">${sliderValue(key, value, unit)}</output></div>`;
+    }).join('');
+  }
+
+  function renderDuration() {
+    $('cvd-duration').hidden = isAld();
+    $('cvd-duration-label').textContent = 'Process time';
+    $('cvd-time').value = duration;
+    $('cvd-time-value').textContent = `${duration} min`;
+  }
+
+  // ---------------------------------------------------------------- model
+  function recompute() {
+    rates = cvdRates(settings);
+  }
+
+  function update({ chamber = true } = {}) {
+    recompute();
+    renderMetrics();
+    renderPlot();
+    if (chamber) renderChamber();
+  }
+
+  // ---------------------------------------------------------------- chamber
+  let aldPhase = null;
+  function renderChamber() {
+    const art = $('cvd-chamber-art');
+    art.innerHTML = cvdChamberMarkup(settings, rates, filmColour(), { animate: running && !reducedMotion.matches, phase: running && isAld() ? aldPhase : null });
+    art.classList.toggle('hide-labels', !labels);
+    $('cvd-status').textContent = running ? 'Running' : mode === 'preview' ? 'Preview' : elapsed > 0 ? (elapsed >= plannedMinutes() - 1e-9 ? 'Complete' : 'Paused') : 'Standby';
+    const legend = [['precursor', rates.recipe.precursor], ...(rates.recipe.second ? [['second', rates.recipe.second]] : []),
+      ...(method === 'aacvd' ? [['droplet', 'Aerosol']] : []), ...(method === 'hwcvd' ? [['radical', 'Radicals']] : [])];
+    $('cvd-legend').innerHTML = legend.map(([cls, label]) => `<span><i class="cvd-key ${cls}"></i>${label}</span>`).join('');
+  }
+
+  // ---------------------------------------------------------------- metrics
+  function renderMetrics() {
+    const r = rates, recipe = r.recipe;
+    const h = thickness();
+    const values = [];
+    if (isAld()) {
+      values.push(['Growth per cycle', num(r.gpc, 3), 'nm'], ['Thickness h', sig(h), 'nm'], ['Cycle time', num(r.cycleTime, 1), 's'],
+        ['Throughput', sig(r.gpc / r.cycleTime * 3600), 'nm/h']);
+    } else {
+      values.push(['Growth velocity v', sig(r.vNmMin), 'nm/min'], ['Thickness h', sig(h), 'nm']);
+      if (r.regime) values.push(['Growth control', r.regime.short, `k<sub>r</sub>/h<sub>δ</sub> = ${sig(r.ratio, 2)}`]);
+      else values.push(['Activation', method === 'pecvd' ? 'Plasma' : method === 'hwcvd' ? 'Hot wire' : method === 'photo' ? 'UV photons' : 'Thermal', method === 'pecvd' ? recipe.excitation : method === 'hwcvd' ? `${settings.wire} at ${num(settings.Tw, 0)} °C` : method === 'photo' ? '253.7 nm' : '']);
+      const extra = {
+        apcvd: () => (['Gas-phase particles', r.gasPhase, 'risk']),
+        lpcvd: () => (recipeId === 'nitride' ? ['Film stress', sig(r.nitride.stress, 3), 'MPa tensile'] : ['Structure', settings.T < 580 ? 'Amorphous' : settings.T < 600 ? 'Mixed' : 'Poly', '']),
+        pecvd: () => (recipeId === 'pecvdSiN' ? ['Refractive index n', num(r.nitride.n, 2), 'at 630 nm'] : ['ΔG thermal route', sig(r.gibbs, 3), 'kJ/mol']),
+        hwcvd: () => (['Gas utilisation', `${num(100 * r.utilisation, 0)}`, '%']),
+        photo: () => (['Lamp', `${settings.lamp}`, '%']),
+        bubbler: () => (['V/III ratio', sig(r.vIII, 3), '']),
+        dli: () => (['Liquid flow', num(r.liquidMlMin, 2), 'mL/min']),
+        aacvd: () => (['Sheet resistance R<sub>□</sub>', r.doping.rho ? sig(r.doping.rho / (h * 1e-7), 3) : 'too high', r.doping.rho ? 'Ω/□' : 'to measure']),
+      }[method]();
+      values.push(extra);
+    }
+    $('cvd-metrics').innerHTML = values.map(([label, value, unit]) => `<div class="metric"><dt>${label}</dt><dd>${value} <small>${unit}</small></dd></div>`).join('');
+  }
+
+  // ---------------------------------------------------------------- plots
+  const legendHtml = (items) => `<p class="cvd-chart-legend">${items.map(([colour, label, dashed]) =>
+    `<span><i style="border-top:${dashed ? '2px dashed' : '3px solid'} ${colour}"></i><span>${label}</span></span>`).join('')}</p>`;
+  const sources = (keys) => `<p class="cvd-sources">${keys.map((k) => CVD_SOURCES[k]).map((s) => s.href
+    ? `<a href="${s.href}" target="_blank" rel="noopener noreferrer">${s.label}</a>` : `<span>${s.label}</span>`).join('')}</p>`;
+
+  const PLOTS = {
+    source: { title: 'Source', show: () => true },
+    growth: { title: 'Growth', show: () => true },
+    regime: { title: 'Regime', show: () => true },
+    boundary: { title: 'Boundary layer', show: () => rates.h !== undefined && rates.Cg !== undefined },
+    profile: { title: 'Profile', show: () => Boolean(CVD_METHODS[method].profile) && !(method === 'lpcvd' && settings.reactor === 'cold') },
+    coverage: { title: 'Step coverage', show: () => true },
+    film: { title: 'Film', show: () => true },
+  };
+
+  function renderPlotNav() {
+    for (const button of $('cvd-plot-nav').querySelectorAll('[data-cvd-plot]')) {
+      const key = button.dataset.cvdPlot;
+      button.hidden = !PLOTS[key].show();
+      button.setAttribute('aria-pressed', String(key === plot));
+    }
+    if (!PLOTS[plot].show()) { plot = 'regime'; renderPlotNav(); }
+  }
+
+  function renderPlot() {
+    renderPlotNav();
+    const view = { source: sourceView, growth: growthView, regime: regimeView, boundary: boundaryView, profile: profileView, coverage: coverageView, film: filmView }[plot]();
+    $('cvd-plot-meta').textContent = view.meta ?? '';
+    $('cvd-graphic').innerHTML = view.markup ?? '';
+    $('cvd-graphic').hidden = !view.markup;
+    $('cvd-extra').innerHTML = view.extra ?? '';
+    $('cvd-caption').innerHTML = view.caption ?? '';
+  }
+
+  // Whole decades, with a span that gives tick marks on whole or half decades.
+  function logDomain(values) {
+    const finite = values.filter(Number.isFinite);
+    const lo = Math.floor(Math.min(...finite));
+    const span = Math.max(2, Math.ceil(Math.max(...finite)) - lo);
+    return [lo, lo + (span <= 2 ? 2 : Math.ceil(span / 4) * 4)];
+  }
+  const within = (points, [lo, hi]) => points.filter(([, y]) => y >= lo - 1e-9 && y <= hi + 1e-9);
+
+  function regimeView() {
+    const recipe = rates.recipe;
+    if (isAld()) {
+      const pts = Array.from({ length: 65 }, (_, i) => { const T = 30 + 5 * i; return [T, cvdAldWindowGpc(T)]; });
+      const window = pts.map(([T]) => [T, cvdRates({ ...settings, T }).gpc]);
+      return {
+        meta: 'ALD window',
+        markup: chartMarkup({ title: 'ALD temperature window', xLabel: 'Substrate temperature Tₛ (°C)', yLabel: 'Growth per cycle (nm)', xDomain: [0, 360], yDomain: [0, 0.2],
+          lines: [{ points: pts, dashed: true, stroke: 'var(--muted)' }, { points: window }], marker: [settings.T, rates.gpc] }),
+        extra: legendHtml([['var(--muted)', 'Saturated window', true], ['var(--plot)', 'Your pulses and purges']]),
+        caption: 'Inside the window each cycle adds the same amount. Below it water is removed slowly and films are less dense. Above about 300 °C TMA decomposes and adds CVD growth.',
+      };
+    }
+    if (method === 'hwcvd') {
+      const regions = `<svg class="chart" viewBox="0 0 390 295" role="img" aria-label="Phase map of hot-wire silicon">
+        ${phaseMap()}</svg>`;
+      return { meta: 'Film phase map', markup: regions, caption: 'Schropp (2004): amorphous and microcrystalline Si at 220–430 °C, polycrystalline Si at 430–530 °C. Hydrogen dilution makes the film crystalline. Boundaries are approximate.' };
+    }
+    const [tMin, tMax] = cvdTemperatureRange(recipeId);
+    const span = [Math.max(tMin - 100, method === 'photo' ? 20 : 100), tMax + 100];
+    const curve = (patch) => Array.from({ length: 70 }, (_, i) => {
+      const T = span[0] + (span[1] - span[0]) * i / 69;
+      const r = cvdRates({ ...settings, ...patch, T });
+      return { x: 1000 / cvdKelvin(T), r };
+    });
+    const mine = curve({});
+    const lines = [], legend = [];
+    const toPts = (arr, f) => arr.map(({ x, r }) => [x, Math.log10(Math.max(f(r), 1e-6))]);
+    if (rates.h !== undefined && rates.Cg !== undefined && method !== 'dli') {
+      const nPerMin = (r, k) => k * r.Cg / recipe.N * 1e9 * 60;
+      lines.push({ points: toPts(mine, (r) => nPerMin(r, r.h)), dashed: true, stroke: '#5fae7b' });
+      lines.push({ points: toPts(mine, (r) => nPerMin(r, r.kr)), dashed: true, stroke: '#d08a3c' });
+      legend.push(['#5fae7b', 'Transport limit h<sub>δ</sub>C<sub>g</sub>/N', true], ['#d08a3c', 'Reaction limit k<sub>r</sub>C<sub>g</sub>/N', true]);
+    }
+    let compare;
+    if (method === 'apcvd') compare = { p: 10, label: 'Same p<sub>g</sub> at 10 mbar total (low pressure)', colour: '#2f9e6b' };
+    if (method === 'lpcvd') compare = { p: 1013, label: 'Same p<sub>g</sub> at 1013 mbar total (atmospheric)', colour: 'var(--loss)' };
+    if (compare) {
+      const other = curve({ p: compare.p, pgFix: rates.pg });
+      lines.push({ points: toPts(other, (r) => r.vNmMin), stroke: compare.colour });
+      legend.push([compare.colour, compare.label]);
+    }
+    if (method === 'pecvd' && recipeId === 'pecvdSiN') {
+      lines.push({ points: toPts(mine, (r) => r.thermalV * 1e9 * 60), stroke: 'var(--loss)', dashed: true });
+      legend.push(['var(--loss)', 'Thermal LPCVD nitride (Ea 1.45 eV)', true]);
+    }
+    lines.push({ points: toPts(mine, (r) => r.vNmMin) });
+    legend.push(['var(--plot)', method === 'lpcvd' || method === 'apcvd' ? 'Your conditions' : 'This method']);
+    const mainYs = lines.at(-1).points.map((p) => p[1]);
+    const yDomain = logDomain([...mainYs, Math.log10(rates.vNmMin), Math.min(...mainYs) - 1]);
+    const clip = (pts) => within(pts, yDomain);
+    const xDomain = [1000 / cvdKelvin(span[1]), 1000 / cvdKelvin(span[0])];
+    return {
+      meta: 'log v vs T⁻¹',
+      markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain,
+        lines: lines.map((l) => ({ ...l, points: clip(l.points) })), marker: [1000 / rates.kelvin, Math.log10(Math.max(rates.vNmMin, 1e-6))] }),
+      extra: legendHtml(legend),
+      caption: rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the lecture plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
+        : method === 'aacvd' ? 'The precursor decomposes on the hot substrate. Away from the published 550 °C the temperature dependence is illustrative. Hot is on the left.'
+          : 'Stimulated growth depends only weakly on substrate temperature, unlike thermal CVD. Hot is on the left.',
+    };
+  }
+
+  function phaseMap() {
+    const x0 = 59, x1 = 365, y0 = 38, y1 = 244;
+    const px = (T) => x0 + (x1 - x0) * (T - 150) / 400, py = (R) => y1 - (y1 - y0) * R / 30;
+    const region = (Ta, Tb, Ra, Rb, cls, label) => `<rect class="cvd-phase ${cls}" x="${px(Ta)}" y="${py(Rb)}" width="${px(Tb) - px(Ta)}" height="${py(Ra) - py(Rb)}"/>
+      <text class="cvd-phase-label" x="${(px(Ta) + px(Tb)) / 2}" y="${(py(Ra) + py(Rb)) / 2 + 4}" text-anchor="middle">${label}</text>`;
+    const ticks = [150, 250, 350, 450, 550].map((T) => `<text x="${px(T)}" y="${y1 + 20}" text-anchor="middle">${T}</text>`).join('')
+      + [0, 10, 20, 30].map((R) => `<text x="${x0 - 8}" y="${py(R) + 4}" text-anchor="end">${R}</text>`).join('');
+    const presets = Object.values(CVD_RECIPES.hwSi.presets).map((p) => `<circle cx="${px(p.T)}" cy="${py(p.R)}" r="4" fill="none" stroke="var(--muted)"><title>${p.label} (Schropp)</title></circle>`).join('');
+    return `${region(150, 430, 0, 5, 'amorphous', 'Amorphous')}${region(150, 430, 10, 30, 'micro', 'Microcrystalline')}${region(430, 550, 10, 30, 'poly', 'Polycrystalline')}
+      ${region(150, 430, 5, 10, 'edge', 'Transition')}${region(430, 550, 0, 10, 'edge', 'Mixed')}
+      <path d="M${x0} ${y0}V${y1}H${x1}" stroke="var(--muted)" fill="none" opacity=".55"/>${ticks}${presets}
+      <text class="major" x="11" y="19">H₂ dilution R</text><text class="major" x="212" y="286" text-anchor="middle">Substrate temperature Tₛ (°C)</text>
+      <circle cx="${px(Math.min(550, settings.T))}" cy="${py(Math.min(30, settings.R))}" r="6" fill="var(--plot)" stroke="var(--surface)" stroke-width="2"/>`;
+  }
+
+  function growthView() {
+    const minutes = mode === 'preview' ? plannedMinutes() : Math.max(plannedMinutes(), elapsed);
+    const points = mode === 'preview'
+      ? (isAld() ? Array.from({ length: 41 }, (_, i) => [minutes * i / 40, rates.gpc * settings.cycles * i / 40]) : [[0, 0], [minutes, previewThickness()]])
+      : history;
+    const ymax = Math.max(1, ...points.map((p) => p[1])) * 1.13;
+    return {
+      meta: mode === 'preview' ? 'Projection' : 'Run record',
+      markup: chartMarkup({ title: 'Film growth', xLabel: 'Time t (min)', yLabel: 'Thickness h (nm)', xDomain: [0, minutes], yDomain: [0, ymax], lines: [{ points }], marker: points.at(-1) }),
+      caption: isAld() ? `Digital growth: h = GPC × N<sub>cycle</sub> = ${num(rates.gpc, 3)} nm × ${settings.cycles}. Total time ${num(plannedMinutes(), 1)} min.`
+        : mode === 'preview' ? 'Projected thickness at the current settings.' : 'Thickness recorded during the run. Changes to the settings take effect immediately.',
+    };
+  }
+
+  function boundaryView() {
+    const r = rates, recipe = r.recipe;
+    const cs = r.Cs / r.Cg;
+    const yG = 60, yS = 220, x0 = 60, x1 = 330;
+    const delta = 110;
+    const yDelta = yS - delta;
+    const xCs = 120 + 160 * cs;
+    const markup = `<svg class="chart cvd-boundary-chart" viewBox="0 0 390 295" role="img" aria-label="Concentration across the boundary layer">
+      <rect x="${x0}" y="${yS}" width="${x1 - x0}" height="40" class="cvd-bl-substrate"/>
+      <rect x="${x0}" y="${yDelta}" width="${x1 - x0}" height="${delta}" class="cvd-bl-layer"/>
+      <text x="${x0 + 6}" y="${yS + 26}" class="cvd-bl-text">Substrate</text>
+      <text x="${x0 + 6}" y="${yDelta + 16}" class="cvd-bl-text">Boundary layer δ</text>
+      <path d="M280 ${yG}V${yDelta}L${(120 + 160 * cs) + 160} ${yS}" class="cvd-bl-profile"/>
+      <text x="286" y="${yG + 6}" class="cvd-bl-math">C<tspan dy="4" font-size="10">g</tspan></text>
+      <text x="${xCs + 166}" y="${yS - 8}" class="cvd-bl-math" text-anchor="start">C<tspan dy="4" font-size="10">s</tspan></text>
+      <path d="M200 ${yDelta + 10}V${yS - 6}" class="cvd-bl-arrow" marker-end="url(#cvd-bl-head)"/>
+      <text x="206" y="${(yDelta + yS) / 2}" class="cvd-bl-math">J<tspan dy="4" font-size="10">d</tspan></text>
+      <path d="M140 ${yS - 4}h-40" class="cvd-bl-arrow react" marker-end="url(#cvd-bl-head2)"/>
+      <text x="96" y="${yS - 10}" class="cvd-bl-math">J<tspan dy="4" font-size="10">r</tspan></text>
+      <defs><marker id="cvd-bl-head" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="var(--plot)"/></marker>
+      <marker id="cvd-bl-head2" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="var(--loss)"/></marker></defs>
+      <text class="major" x="11" y="19">Reactant concentration C</text>
+      <text x="195" y="286" text-anchor="middle" class="major">C<tspan dy="3" font-size="10">s</tspan><tspan dy="-3">/C</tspan><tspan dy="3" font-size="10">g</tspan><tspan dy="-3"> = h</tspan><tspan dy="3" font-size="10">δ</tspan><tspan dy="-3">/(h</tspan><tspan dy="3" font-size="10">δ</tspan><tspan dy="-3"> + k</tspan><tspan dy="3" font-size="10">r</tspan><tspan dy="-3">) = ${num(cs, 3)}</tspan></text>
+    </svg>`;
+    const rows = [
+      ['h<sub>δ</sub>', `${sig(r.h * 100)} cm s⁻¹`], ['k<sub>r</sub>', `${sig(r.kr * 100)} cm s⁻¹`], ['k<sub>ss</sub>', `${sig(r.kss * 100)} cm s⁻¹`],
+      ['p<sub>g</sub>', `${sig(r.pg)} Pa`], ['C<sub>g</sub>', `${sig(r.Cg)} m⁻³`], ['C<sub>s</sub>', `${sig(r.Cs)} m⁻³`],
+      ['J<sub>ss</sub>', `${sig(r.Jss)} m⁻² s⁻¹`], ['N', `${sig(recipe.N)} m⁻³`], ['v = J<sub>ss</sub>/N', `${sig(r.vNmMin)} nm/min`],
+    ];
+    return {
+      meta: 'Lecture 2-step model',
+      markup,
+      extra: `<dl class="cvd-readout">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
+      caption: `At steady state J<sub>d</sub> = J<sub>r</sub> = J<sub>ss</sub>. N counts ${recipe.nLabel}.${r.illustrative ? ' Kinetic constants partly illustrative.' : ''}`,
+    };
+  }
+
+  function profileView() {
+    const profile = cvdFlowProfile(settings);
+    if (!profile) return { markup: '', caption: 'No flow profile for this reactor.' };
+    const h = thickness();
+    const pts = profile.positions.map((x, i) => [100 * x, profile.values[i] * h]);
+    const min = Math.min(...profile.values);
+    return {
+      meta: profile.label,
+      markup: chartMarkup({ title: 'Thickness along the flow', xLabel: `${profile.label} (%)`, yLabel: 'Thickness h (nm)', xDomain: [0, 100], yDomain: [0, Math.max(1, h) * 1.13], lines: [{ points: pts }] }),
+      caption: `Thinnest/thickest = ${num(100 * min, 0)} %. Precursor used up along the flow: ${num(100 * profile.depletion, 0)} %. ${method === 'lpcvd' ? 'Raise the zone ramp ΔT to compensate for depletion.' : method === 'apcvd' ? 'Tilting the susceptor speeds up the gas downstream and keeps δ nearly constant.' : 'Hot-wall reactors deposit on every heated surface.'}`,
+    };
+  }
+
+  function coverageView() {
+    const cov = cvdStepCoverage(settings, rates);
+    const ar = settings.aspect;
+    const prof = isAld() ? Array.from({ length: 21 }, (_, i) => 1 - (1 - cov.bottom) * (i / 20) ** 3)
+      : cvdTrenchProfile(cov.sticking, ar);
+    const W = 60, D = Math.min(200, W * ar), x0 = 165, yTop = 60, t = 12;
+    const wall = prof.map((f, i) => [x0 + t * f, yTop + D * i / 20]);
+    const wallR = prof.map((f, i) => [x0 + W - t * f, yTop + D * i / 20]);
+    const bottom = t * cov.bottom;
+    const film = `M40 ${yTop - t}H${x0 + t * prof[0]}${wall.map(([x, y]) => `L${x.toFixed(1)} ${y.toFixed(1)}`).join('')}
+      L${x0 + t * cov.bottom} ${yTop + D - bottom}H${x0 + W - t * cov.bottom}${wallR.slice().reverse().map(([x, y]) => `L${x.toFixed(1)} ${y.toFixed(1)}`).join('')}
+      L${x0 + W - t * prof[0]} ${yTop - t}H350V${yTop}H${x0 + W}V${yTop + D}H${x0}V${yTop}H40Z`;
+    const markup = `<svg class="chart" viewBox="0 0 390 295" role="img" aria-label="Film in a trench">
+      <path d="M40 ${yTop}H${x0}V${yTop + D}H${x0 + W}V${yTop}H350V${yTop + D + 26}H40Z" class="cvd-trench-solid"/>
+      <path d="${film}" class="cvd-trench-film"/>
+      <text class="major" x="11" y="19">Trench cross-section, aspect ratio ${num(ar, 1)}</text>
+      <text x="${x0 + W + 12}" y="${yTop + D - 4}">bottom ${num(100 * cov.bottom, 0)} %</text>
+      <text x="${x0 + W + 12}" y="${yTop + 12}">top 100 %</text>
+    </svg>`;
+    const extra = `<label class="slider cvd-inline-slider"><label for="cvd-aspect">Aspect ratio depth/width</label><input id="cvd-aspect" type="range" min="0.5" max="10" step="0.5" value="${ar}"><output>${num(ar, 1)}</output></label>`;
+    return {
+      meta: 'Conformality',
+      markup, extra,
+      caption: isAld() ? 'Self-limiting reactions coat deep features evenly if each pulse lasts long enough. The exposure needed grows roughly with the square of the aspect ratio (Gordon et al. 2003).'
+        : `Reactive sticking s = 4k<sub>r</sub>/v̄ = ${sig(cov.sticking, 2)}${['pecvd', 'hwcvd', 'photo', 'aacvd'].includes(method) ? ' (typical radical or droplet value, illustrative)' : ''}. Low s lets molecules bounce deep into the trench before reacting. Knudsen-diffusion estimate.`,
+    };
+  }
+
+  function filmView() {
+    const r = rates, recipe = r.recipe;
+    const h = thickness();
+    const rows = [['Film', `${recipe.film} (${recipe.formula})`], ['Structure', r.structure], ['Thickness h', `${sig(h)} nm`]];
+    if (r.nitride?.stress !== undefined) rows.push(['Refractive index n (780 nm, EPFL fit)', num(r.nitride.n, 2)], ['Film stress', `${sig(r.nitride.stress, 3)} MPa tensile`], ['Si/N ratio', `${num(r.nitride.siN, 2)} (Si₃N₄ = 0.75)`]);
+    else if (r.nitride) rows.push(['Refractive index n', `${num(r.nitride.n, 2)} (trend from Śmietana et al.)`]);
+    if (r.gibbs !== undefined) rows.push(['ΔG of TiCl₄ + CH₄ → TiC + 4 HCl', `${sig(r.gibbs, 3)} kJ/mol at ${num(r.kelvin, 0)} K`], ['Thermal route', r.gibbs > 0 ? 'Not favoured: needs > 970 °C (LPCVD > 1000 °C)' : 'Thermodynamically favoured']);
+    if (r.doping) {
+      const d = r.doping;
+      rows.push(['Phosphorus', d.label], ['Resistivity ρ', d.rho ? `${sig(d.rho, 3)} Ω cm` : 'too resistive for Hall'], ['Carrier density n', d.n ? `${sig(d.n, 3)} cm⁻³` : '—'],
+        ['Mobility μ', d.mu ? `${num(d.mu, 1)} cm² V⁻¹ s⁻¹` : '—'], ['Transmittance at 550 nm', `${num(d.T550, 1)} %`], ['Sheet resistance at this h', d.rho ? `${sig(d.rho / (Math.max(h, 1) * 1e-7), 3)} Ω/□` : '—']);
+    }
+    if (r.utilisation !== undefined) rows.push(['Gas utilisation (estimate)', `${num(100 * r.utilisation, 0)} % (up to ≈ 80 % reported)`]);
+    if (r.droplet !== undefined) rows.push(['Median droplet diameter (Lang)', `${num(r.droplet, 1)} µm (≈ 3 µm reported at 1.6 MHz)`]);
+    if (isAld()) rows.push(['Saturation TMA / H₂O', `${num(100 * r.satA, 0)} % / ${num(100 * r.satB, 0)} %`], ['Purge needed at this T', `≈ ${num(r.purgeNeed, 0)} s (illustrative)`]);
+    if (method === 'bubbler') rows.push(['TMGa vapour pressure', `${sig(r.pv / 1000, 3)} kPa at ${settings.bubblerT} °C`], ['TMGa pick-up', `${sig(r.pickup, 3)} sccm (${sig(r.molPerMin * 1e6, 3)} µmol/min)`], ['p(TMGa) in reactor', `${sig(r.pg, 3)} Pa`]);
+    if (method === 'dli') rows.push(['BBC vapour flow', `${sig(r.bbcSccm, 3)} sccm`], ['Toluene vapour flow', `${sig(r.tolueneSccm, 3)} sccm`]);
+    const swatch = `<div class="cvd-swatch" style="--film:${filmColour()}"><span></span></div>`;
+    const warnings = [...r.warnings.map((w) => `<li class="warn">${w}</li>`), ...r.notes.map((n) => `<li>${n}</li>`)].join('');
+    return {
+      meta: recipe.formula,
+      extra: `${swatch}<dl class="cvd-readout wide">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${warnings ? `<ul class="cvd-notes">${warnings}</ul>` : ''}${sources(recipe.sources)}`,
+      caption: recipe.optics ? 'The swatch shows the interference colour of the film on this substrate at normal incidence.' : 'The swatch shows an approximate film tint.',
+    };
+  }
+
+  function sourceView() {
+    const r = rates;
+    const mk = (opts) => chartMarkup(opts);
+    switch (method) {
+      case 'bubbler': {
+        const pts = Array.from({ length: 41 }, (_, i) => { const T = -20 + i; return [T, cvdTmgaVapourPressure(cvdKelvin(T)) / 1000]; });
+        return { meta: 'TMGa bubbler', markup: mk({ title: 'TMGa vapour pressure', xLabel: 'Bubbler temperature (°C)', yLabel: 'TMGa vapour pressure (kPa)', xDomain: [-20, 20], yDomain: [0, 30], lines: [{ points: pts }], marker: [settings.bubblerT, r.pv / 1000] }),
+          caption: `Carrier pick-up F = F<sub>c</sub> p<sub>v</sub>/(p<sub>b</sub> − p<sub>v</sub>) = ${sig(r.pickup, 3)} sccm TMGa. NIST data. Keep every part after the bubbler warmer than the bath.` };
+      }
+      case 'dli': {
+        const pts = [];
+        for (let i = 0; i < Math.min(settings.freq, 20); i++) { const t0 = i / settings.freq * 1000, t1 = t0 + settings.open; pts.push([t0, 0], [t0, 1], [t1, 1], [t1, 0]); }
+        pts.push([1000, 0]);
+        return { meta: 'Injector', markup: mk({ title: 'Injector pulses', xLabel: 'Time (ms)', yLabel: 'Injector open', xDomain: [0, 1000], yDomain: [0, 1.3], lines: [{ points: [[0, 0], ...pts] }] }),
+          caption: `${settings.freq} pulses per second of ${num(settings.open, 1)} ms give ${num(r.liquidMlMin, 2)} mL/min of solution. Michau et al. used 10–20 Hz. Injector flow per ms is illustrative.` };
+      }
+      case 'aacvd': {
+        const pts = Array.from({ length: 41 }, (_, i) => { const f = 0.5 + 0.075 * i; return [f, cvdLangDiameter(0.0225, 792, f * 1e6) * 1e6]; });
+        return { meta: 'Nebuliser', markup: mk({ title: 'Droplet size', xLabel: 'Nebuliser frequency f (MHz)', yLabel: 'Droplet diameter d (µm)', xDomain: [0.5, 3.5], yDomain: [0, 6], lines: [{ points: pts }], marker: [Number(settings.freq), r.droplet] }),
+          caption: 'Lang: d = 0.34 (8πγ/ρf²)<sup>1/3</sup> for methanol. Powell et al. report droplets of about 3 µm at 1.6 MHz.' };
+      }
+      case 'hwcvd': {
+        const pts = Array.from({ length: 41 }, (_, i) => { const T = 1200 + 25 * i; return [T, 100 * cvdFilamentEfficiency(T)]; });
+        return { meta: 'Filament', markup: mk({ title: 'Filament dissociation', xLabel: 'Filament temperature (°C)', yLabel: 'SiH₄ dissociation (%)', xDomain: [1200, 2200], yDomain: [0, 110], lines: [{ points: pts }], marker: [settings.Tw, 100 * cvdFilamentEfficiency(settings.Tw)] }),
+          caption: 'Silane breaks up on the hot filament. The curve is illustrative. Schropp used 1700–1820 °C.' };
+      }
+      case 'pecvd': {
+        const pts = Array.from({ length: 41 }, (_, i) => { const P = 5 + i * (recipeId === 'pecvdSiN' ? 3.6 : 4.9); return [P, cvdRates({ ...settings, power: P }).vNmMin]; });
+        return { meta: 'Plasma', markup: mk({ title: 'Rate and power', xLabel: 'Power P (W)', yLabel: 'Growth velocity v (nm/min)', xDomain: [0, pts.at(-1)[0]], yDomain: [0, Math.max(...pts.map((p) => p[1])) * 1.15], lines: [{ points: pts }], marker: [settings.power, r.vNmMin] }),
+          caption: recipeId === 'pecvdSiN' ? 'More power creates more radicals until the silane supply limits growth. Śmietana et al.: 50 W, 10.2–14.5 nm/min. Curve shape illustrative.' : 'Kim et al. report trends only, so the rate scale is illustrative.' };
+      }
+      case 'photo': {
+        const pts = Array.from({ length: 21 }, (_, i) => [i * 5, cvdRates({ ...settings, lamp: i * 5 }).vNmMin]);
+        return { meta: 'UV lamp', markup: mk({ title: 'Rate and lamp intensity', xLabel: 'Lamp intensity I (%)', yLabel: 'Growth velocity v (nm/min)', xDomain: [0, 100], yDomain: [0, 50], lines: [{ points: pts }], marker: [settings.lamp, r.vNmMin] }),
+          caption: 'Without UV light there is no growth at these temperatures. The patent reports 15–40 nm/min. Linear dependence is illustrative.' };
+      }
+      case 'ald': {
+        const tMaxMs = Math.max(60, Math.min(2000, settings.pulseA * 1200));
+        const pts = Array.from({ length: 61 }, (_, i) => { const t = tMaxMs * i / 60 / 1000; return [t * 1000, cvdRates({ ...settings, pulseA: Math.max(t, 1e-4) }).gpc]; });
+        return { meta: 'Saturation', markup: mk({ title: 'Saturation curve', xLabel: 'TMA pulse (ms)', yLabel: 'Growth per cycle (nm)', xDomain: [0, tMaxMs], yDomain: [0, 0.2], lines: [{ points: pts }], marker: [settings.pulseA * 1000, r.gpc] }),
+          extra: aldTiming(),
+          caption: 'Growth per cycle levels off once the surface is saturated. Saturation time is illustrative. Each cycle: TMA, purge, H₂O, purge.' };
+      }
+      default: {
+        const [tMin, tMax] = cvdTemperatureRange(recipeId);
+        const pts = (f) => Array.from({ length: 41 }, (_, i) => { const T = tMin + (tMax - tMin) * i / 40; const q = cvdRates({ ...settings, T }); return [T, Math.log10(f(q) * 100)]; });
+        const hs = pts((q) => q.h), ks = pts((q) => q.kr);
+        const y = logDomain([...hs, ...ks].map((p) => p[1]));
+        return { meta: 'Rate constants', markup: mk({ title: 'Rate constants', xLabel: 'Substrate temperature Tₛ (°C)', yLabel: 'Rate constants (cm/s)', log: true, xDomain: [tMin, tMax], yDomain: y,
+          lines: [{ points: hs, stroke: '#5fae7b' }, { points: ks, stroke: '#d08a3c' }], marker: [settings.T, Math.log10(r.kr * 100)] }),
+          extra: legendHtml([['#5fae7b', 'Mass transfer coefficient h<sub>δ</sub> ∝ T<sup>3/2</sup>/p'], ['#d08a3c', 'Reaction rate constant k<sub>r</sub> ∝ exp(−E<sub>a</sub>/kT)']]),
+          caption: 'The smaller of h<sub>δ</sub> and k<sub>r</sub> controls the growth rate, because k<sub>ss</sub> = h<sub>δ</sub>k<sub>r</sub>/(h<sub>δ</sub> + k<sub>r</sub>).' };
+      }
+    }
+  }
+
+  function aldTiming() {
+    const parts = [['A', settings.pulseA, 'TMA'], ['P1', settings.purgeA, 'Purge'], ['B', settings.pulseB, 'H₂O'], ['P2', settings.purgeB, 'Purge']];
+    const total = parts.reduce((s, p) => s + p[1], 0);
+    let x = 0;
+    return `<div class="cvd-timing" aria-label="One ALD cycle">${parts.map(([k, t, label]) => {
+      const w = Math.max(16, 100 * t / total); x += w;
+      return `<span class="cvd-step ${k}" style="flex:${w}"><b>${label}</b> ${num(t, t < 1 ? 2 : 1)} s</span>`;
+    }).join('')}</div>`;
+  }
+
+  // ---------------------------------------------------------------- run
+  function setMode(next) {
+    mode = next;
+    for (const b of $('cvd-mode').querySelectorAll('[data-cvd-mode]')) b.setAttribute('aria-pressed', String(b.dataset.cvdMode === mode));
+    $('cvd-transport').hidden = mode !== 'growth';
+    if (mode === 'preview' && running) pause();
+    renderDuration();
+    renderClock();
+    update();
+  }
+
+  function renderClock() {
+    const total = plannedMinutes();
+    $('cvd-progress').value = total > 0 && Number.isFinite(total) ? Math.min(1, elapsed / total) : 0;
+    $('cvd-clock').textContent = isAld() ? `${Math.floor(elapsed / cycleMinutes())} / ${settings.cycles} cycles` : `${num(elapsed, 1)} / ${num(total, 0)} min`;
+    $('cvd-run').textContent = running ? 'Pause' : elapsed > 0 && elapsed < total ? 'Resume' : 'Run';
+  }
+
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(0.1, (now - lastFrame) / 1000);
+    lastFrame = now;
+    const total = plannedMinutes();
+    const step = Math.min(total - elapsed, total / 12 * dt); // whole run in ≈ 12 s
+    elapsed += step;
+    grown += isAld() ? rates.gpc * step / cycleMinutes() : rates.vNmMin * step;
+    history.push([elapsed, grown]);
+    if (isAld()) {
+      const into = (elapsed / cycleMinutes()) % 1 * rates.cycleTime;
+      aldPhase = into < settings.pulseA ? 'A' : into < settings.pulseA + settings.purgeA ? 'P1' : into < settings.pulseA + settings.purgeA + settings.pulseB ? 'B' : 'P2';
+    }
+    if (elapsed >= total - 1e-9) running = false;
+    renderClock();
+    renderMetrics();
+    if (now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; }
+    if (plot === 'growth' || plot === 'profile' || plot === 'film' || !running) renderPlot();
+    if (running) requestAnimationFrame(frame);
+  }
+
+  function run() {
+    if (running) { pause(); return; }
+    if (elapsed >= plannedMinutes() - 1e-9) resetRun();
+    running = true;
+    lastFrame = performance.now();
+    renderChamber();
+    requestAnimationFrame(frame);
+  }
+  function pause() { running = false; renderClock(); renderChamber(); }
+  function resetRun() { running = false; elapsed = 0; grown = 0; history = [[0, 0]]; renderClock(); update(); }
+
+  // ---------------------------------------------------------------- choices
+  function chooseRecipe(next, keepSubstrate = true) {
+    recipeId = next;
+    method = CVD_RECIPES[next].method;
+    technique = CVD_METHODS[method].family;
+    settings = cvdNewSettings(next, keepSubstrate ? settings.substrate : undefined);
+    recompute();
+    resetRun();
+    renderTechniques();
+    renderSettings();
+    update();
+  }
+  const chooseMethod = (m) => chooseRecipe(CVD_METHODS[m].recipes[0]);
+
+  $('cvd-techniques').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cvd-technique]');
+    if (b && b.dataset.cvdTechnique !== technique) { technique = b.dataset.cvdTechnique; chooseMethod(CVD_TECHNIQUES[technique].methods[0]); }
+  });
+  $('cvd-method').addEventListener('change', (e) => chooseMethod(e.target.value));
+  $('cvd-recipe').addEventListener('change', (e) => chooseRecipe(e.target.value));
+  $('cvd-substrate').addEventListener('change', (e) => { settings.substrate = e.target.value; update(); });
+  $('cvd-reset-recipe').addEventListener('click', () => chooseRecipe(recipeId));
+  $('cvd-options').addEventListener('change', (e) => {
+    const key = e.target.dataset.cvdOption;
+    if (!key) return;
+    const raw = e.target.value;
+    if (key === 'preset') {
+      const p = CVD_RECIPES.hwSi.presets[raw];
+      Object.assign(settings, { preset: raw, wire: p.wire, Tw: p.Tw, d: p.d, T: p.T, R: p.R, p: p.p });
+      renderSettings();
+    } else {
+      settings[key] = key === 'tilt' || key === 'freq' ? Number(raw) : raw;
+      if (key === 'reactor') { renderSliders(); }
+    }
+    update();
+  });
+  $('cvd-sliders').addEventListener('input', (e) => {
+    const key = e.target.dataset.cvdKey;
+    if (!key) return;
+    settings[key] = Number(e.target.value);
+    const text = sliderValue(key, settings[key], e.target.dataset.unit);
+    $(`cvd-value-${key}`).textContent = text;
+    e.target.setAttribute('aria-valuetext', text);
+    if (key === 'cycles') renderClock();
+    update({ chamber: true });
+  });
+  $('cvd-extra').addEventListener('input', (e) => {
+    if (e.target.id !== 'cvd-aspect') return;
+    settings.aspect = Number(e.target.value);
+    renderPlot();
+    $('cvd-aspect')?.focus();
+  });
+  $('cvd-plot-nav').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cvd-plot]');
+    if (b) { plot = b.dataset.cvdPlot; renderPlot(); }
+  });
+  $('cvd-mode').addEventListener('click', (e) => { const b = e.target.closest('[data-cvd-mode]'); if (b) setMode(b.dataset.cvdMode); });
+  $('cvd-time').addEventListener('input', (e) => {
+    duration = Number(e.target.value);
+    $('cvd-time-value').textContent = `${duration} min`;
+    e.target.setAttribute('aria-valuetext', `${duration} minutes`);
+    renderClock();
+    update({ chamber: true });
+  });
+  $('cvd-run').addEventListener('click', run);
+  $('cvd-reset').addEventListener('click', resetRun);
+  $('cvd-labels').addEventListener('click', () => {
+    labels = !labels;
+    $('cvd-labels').setAttribute('aria-pressed', String(labels));
+    $('cvd-chamber-art').classList.toggle('hide-labels', !labels);
+  });
+  $('cvd-mobile-nav').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cvd-mobile]');
+    if (!b) return;
+    $('cvd-workspace').dataset.mobile = b.dataset.cvdMobile;
+    for (const x of $('cvd-mobile-nav').querySelectorAll('[data-cvd-mobile]')) x.setAttribute('aria-pressed', String(x === b));
+  });
+  window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#cvd') && running) pause(); });
+
+  renderTechniques();
+  renderSettings();
+  setMode('preview');
+}
+
+cvdLab();

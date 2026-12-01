@@ -67,7 +67,7 @@ const readPressure = () => chamberPressure(settings, chamber.feed, transport.fil
 
 function route() {
   const [destination, section] = location.hash.slice(1).split('/');
-  const pages = { home: 'Film Factory', pvd: 'The Atom Shop (PVD)', cvd: el('cvd-title').textContent, theory: 'Theory', stocker: 'Wafer stocker' };
+  const pages = { home: 'Film Factory', pvd: 'The Atom Shop (PVD)', cvd: 'The Reaction Room (CVD)', theory: 'Theory', stocker: 'Wafer stocker' };
   const previous = page;
   page = Object.hasOwn(pages, destination) ? destination : 'home';
   for (const id of Object.keys(pages)) el(id === 'theory' ? 'theory-page' : id).hidden = page !== id;
