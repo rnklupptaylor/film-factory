@@ -1,6 +1,7 @@
 import { CVD_TECHNIQUES, CVD_METHODS, CVD_RECIPES, CVD_SOURCES, CVD_SNO2_DOPING, CVD_KB, CVD_KB_EV, cvdKelvin, cvdNewSettings, cvdControls, cvdOptions, cvdRates,
   cvdStepCoverage, cvdTrenchProfile, cvdFlowProfile, cvdTemperatureRange, cvdTmgaVapourPressure, cvdLangDiameter, cvdFilamentEfficiency,
-  cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer } from './cvd-model.mjs';
+  cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions } from './cvd-model.mjs';
+import { LabFilmViews, labFilmSegments, labHexColour } from './film-views.mjs';
 import { cvdChamberMarkup } from './cvd-chamber.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
 import { stackColour, stackColourCSS } from './optics.mjs';
@@ -162,7 +163,10 @@ function cvdLab() {
     profile: { title: 'Profile', show: () => Boolean(CVD_METHODS[method].profile) && !(method === 'lpcvd' && settings.reactor === 'cold') },
     coverage: { title: 'Step coverage', show: () => true },
     film: { title: 'Film', show: () => true },
+    morphology: { title: 'Morphology', show: () => true },
+    lightbox: { title: 'Lightbox', show: () => true },
   };
+  let views = null;
 
   function renderPlotNav() {
     for (const button of $('cvd-plot-nav').querySelectorAll('[data-cvd-plot]')) {
@@ -175,6 +179,8 @@ function cvdLab() {
 
   function renderPlot() {
     renderPlotNav();
+    if (plot === 'morphology' || plot === 'lightbox') { renderFilmView(); return; }
+    views?.hide();
     const view = { source: sourceView, growth: growthView, regime: regimeView, boundary: boundaryView, profile: profileView, coverage: coverageView, film: filmView }[plot]();
     $('cvd-plot-meta').textContent = view.meta ?? '';
     $('cvd-graphic').innerHTML = view.markup ?? '';
@@ -386,6 +392,28 @@ function cvdLab() {
       extra: `${swatch}<dl class="cvd-readout wide">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${warnings ? `<ul class="cvd-notes">${warnings}</ul>` : ''}${sources(recipe.sources)}`,
       caption: recipe.optics ? 'The swatch shows the interference colour of the film on this substrate at normal incidence.' : 'The swatch shows an approximate film tint.',
     };
+  }
+
+  // Morphology and Lightbox reuse the Atom Shop's lattice model and renderer.
+  function renderFilmView() {
+    views ??= new LabFilmViews('cvd', morphologyWorkerCode);
+    const recipe = rates.recipe;
+    const { conditions, basis } = cvdGrowthConditions(settings, rates);
+    const { nm, sim, segments, reference } = labFilmSegments(conditions, thickness());
+    const key = `cvd|${recipeId}|${settings.substrate}|${JSON.stringify(conditions)}|${nm}`;
+    $('cvd-graphic').hidden = true;
+    $('cvd-extra').innerHTML = '';
+    const tint = recipe.optics ? '#e3eceb' : labHexColour(filmColour(Math.max(50, thickness())));
+    if (plot === 'morphology') {
+      const gpu = views.showMorphology({ key, segments, reference });
+      $('cvd-plot-meta').textContent = sim < nm ? `Top ${sig(sim, 2)} nm of ${sig(nm)} nm` : `${recipe.formula} · ${sig(nm)} nm`;
+      $('cvd-caption').innerHTML = `${basis} Teaching model: the Atom Shop's lattice growth with arrival from the gas phase (less shadowing when the sticking coefficient is low). ${sim < nm ? 'Smooth growth reaches its final roughness within the top layers, so only those are simulated. ' : ''}Heights are to scale; lateral cells are not. ${gpu ? 'Drag or use arrow keys to rotate.' : ''}`;
+    } else {
+      const film = { name: recipe.optics ?? recipe.film, formula: recipe.formula, colour: tint };
+      const gpu = views.showLightbox({ key: `${key}|box`, segments, reference, nm, film, wafer: substrateOptics[settings.substrate] ?? 'silicon', name: recipe.label });
+      $('cvd-plot-meta').textContent = recipe.formula;
+      $('cvd-caption').innerHTML = `${recipe.optics ? 'Interference colour from the film thickness and optical constants. ' : ''}Gloss from the modelled roughness. ${gpu ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Simplified view. Drag to tilt.'}`;
+    }
   }
 
   function sourceView() {

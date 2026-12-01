@@ -748,3 +748,38 @@ export function cvdTemperatureRange(recipeId) {
 }
 
 export const cvdUnits = { atm: cvdAtm, torr: cvdTorr };
+
+// ------------------------------------------------------------ morphology input
+// Inputs for the Atom Shop's lattice growth model (Morphology and Lightbox views).
+// Species reach the surface by diffusion through the boundary layer, so arrival
+// is nearly isotropic. Surface mobility uses the Atom Shop's teaching relation
+// in Tₛ/Tₘ and growth rate; the plasma adds mobility in PECVD. Every ALD
+// half-cycle saturates the surface, which gives the smoothest films. The
+// structure (epitaxial, amorphous, micro- or polycrystalline) follows the
+// model's structure output, which is based on the cited literature.
+const CVD_MELTING_K = { Silicon: 1687, 'Gallium arsenide': 1511, 'Titanium carbide': 3433, 'Tin oxide': 1903,
+  'Chromium carbide': 2168, 'Silicon nitride': 2173, 'Silicon dioxide': 1986, 'Aluminium oxide': 2345 };
+const CVD_AFFINITY = { si: .45, oxide: .36, glass: .36, steel: .66, poly: .38, gaas: .45 };
+
+export function cvdGrowthConditions(settings, rates) {
+  const recipe = rates.recipe;
+  const structure = rates.structure ?? '';
+  const single = /^Epitaxial/.test(structure);
+  const amorphous = /^Amorphous/.test(structure);
+  const micro = /Microcrystalline|transition|Mixed|Poorly/.test(structure);
+  const theta = cvdKelvin(settings.T) / (CVD_MELTING_K[recipe.film] ?? 2100);
+  const rate = Math.max(1e-4, recipe.method === 'ald' ? rates.gpc / Math.max(1, rates.cycleTime) : (rates.vNmMin ?? 0) / 60); // nm/s
+  let hops = .55 * Math.exp(6.6 - 1.65 / theta) / Math.sqrt(.5 + 1.6 * rate);
+  if (recipe.method === 'pecvd') hops += 1.5;
+  if (recipe.method === 'ald') hops = 17;
+  hops = Math.min(17, Math.max(.04, hops));
+  const affinity = Math.min(.92, single ? .92 : recipe.method === 'ald' ? .85 : (CVD_AFFINITY[settings.substrate] ?? .45) + (amorphous ? .2 : 0));
+  // Low reactive sticking (reaction control) means little shadowing; ALD none.
+  const angularSpread = recipe.method === 'ald' ? 0 : rates.sticking !== undefined ? Math.min(1.1, .2 + 2 * Math.sqrt(rates.sticking)) : 1.1;
+  const conditions = { hops, angularSpread, affinity, amorphous, single, theta: null, dose: 0,
+    ...(micro ? { seeds: 60 } : {}) };
+  const basis = single ? 'Epitaxial: the film continues the substrate crystal, so there are no grain boundaries.'
+    : amorphous ? 'Amorphous film: no grains.'
+      : micro ? 'Fine-grained film: many nuclei.' : 'Polycrystalline film.';
+  return { conditions, basis, structure };
+}

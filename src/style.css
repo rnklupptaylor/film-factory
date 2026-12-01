@@ -206,7 +206,7 @@ select {
 .chamber-tools button { border: 1px solid #536984; border-radius: 5px; background: #172941; color: #b7c9dd; font-size: .73rem; font-weight: 650; min-height: 25px; padding: .1rem .47rem; }
 .chamber-tools button[aria-pressed="true"] { border-color: #9ebcd9; background: #294663; color: #f0f7ff; }
 .chamber-tools button:focus-visible { outline-color: #a9d8ff; }
-#chamber-power, #cvd-status { margin-left: auto; font-size: .74rem; color: #deeaf6; }
+#chamber-power, #cvd-status, #wet-status, #chr-status { margin-left: auto; font-size: .74rem; color: #deeaf6; }
 .chamber-stage .chamber-art { border-radius: 0; }
 .chamber-art.hide-labels .chamber-annotation { display: none; }
 .chamber-annotation text { paint-order: stroke; stroke: #14253d; stroke-width: 2; stroke-linejoin: round; }
@@ -291,8 +291,8 @@ select {
 .lightbox-view .view-reset { padding: .2rem .43rem; min-height: 28px; font-size: .76rem; white-space: nowrap; }
 .lightbox-mask[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
 .lightbox-view .model-toolbar { flex-wrap: wrap; }
-#film-lightbox { background: #232a31; }
-#film-lightbox[data-background="light"] { background: #e5ecef; }
+#film-lightbox, .lab-lightbox { background: #232a31; }
+#film-lightbox[data-background="light"], .lab-lightbox[data-background="light"] { background: #e5ecef; }
 .model-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
 .model-toolbar .seg button, .sensor-view .seg button { padding: .2rem .43rem; min-height: 26px; }
 .micrograph { width: 100%; flex: 1; min-height: 0; display: block; background: #141619; border-radius: 7px; cursor: grab; touch-action: none; }
@@ -850,9 +850,44 @@ dialog::backdrop { background: #0c1935a0; }
   .cvd-mobile-nav [data-cvd-mobile="settings"] { display: block; }
 }
 @media (max-width: 650px) {
-  #cvd-techniques button { min-width: 0; padding-inline: .3rem; font-size: .8rem; white-space: normal; line-height: 1.15; }
+  .cvd-lab .technique-nav button { min-width: 0; padding-inline: .3rem; font-size: .8rem; white-space: normal; line-height: 1.15; }
   .cvd-lab .process-settings > * { min-width: 0; }
   .cvd-reaction { grid-column: 1 / -1; }
   .cvd-lab .workspace[data-mobile="chamber"] { grid-template-rows: minmax(190px, 1fr) minmax(0, auto); }
   .cvd-lab .workspace[data-mobile="chamber"] .controls { overflow-y: auto; }
 }
+/* The Wet Lab (liquid phase) */
+.wet-tank { fill: #1b2f4a; stroke: #8fb3d9; stroke-width: 2; }
+.wet-beaker { fill: none; stroke: #d6eef5; stroke-width: 2.2; }
+.wet-beaker-fill { fill: url(#wet-liquid); }
+.wet-beaker-fill.cation { fill: #4f9ad866; } .wet-beaker-fill.anion { fill: #e2c25a55; } .wet-beaker-fill.rinse { fill: #9cc7e633; }
+.wet-anode { fill: #c8794f; stroke: #f0b48f; }
+.wet-cathode, .wet-part { fill: #8c99ad; stroke: #c9d4e3; }
+.wet-substrate { fill: #8c99ad; stroke: #c9d4e3; }
+.wet-substrate.glass { fill: #bfe0ea88; stroke: #d6eef5; }
+.wet-mark { fill: #f4f4f0; stroke: #3a4250; stroke-width: 1; }
+.wet-nernst { fill: #8fd0ff33; stroke: #8fd0ff; stroke-dasharray: 3 3; }
+.wet-bubble { fill: #e9f3ff; opacity: .75; }
+.wet-bubble.h2 { fill: #ffffff; opacity: .85; }
+.wet-bubble.fling { fill: #b8e4ff; }
+.wet-stirbar { fill: #e9edf3; }
+.wet-rotate, .wet-arrow { fill: none; stroke: #b6cbe2; stroke-width: 1.6; }
+.wet-pole { fill: #ffcd9d; font: 700 18px system-ui, sans-serif; }
+.wet-label { fill: #d3e2f5; font: 12px system-ui, sans-serif; }
+.wet-thermo { fill: #e9edf3cc; } .wet-thermo-bulb { fill: #e05a4f; }
+.wet-precip { fill: #2a2a2a; } .wet-precip.yellow { fill: #f2cf4a; }
+.wet-pd { fill: #6c6f75; }
+.wet-cloud { fill: #f2e6b8; }
+.wet-frame { fill: #4a5568; } .wet-motor { fill: #1b2d49; stroke: #91b6d2; }
+.wet-meniscus { fill: none; stroke: #d6eef5; stroke-width: 1.5; }
+.wet-bowl { fill: #1b2d4999; stroke: #91b6d2; stroke-width: 2; }
+.wet-pipette { fill: #d6eef5aa; stroke: #d6eef5; }
+.wet-bar-text { fill: #fff; font-size: 13px; }
+.wet-hull { display: flex; height: 16px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.wet-hull span { flex: 1; }
+.wet-hull .burnt { background: #3b2a20; } .wet-hull .rough { background: #9b6a4b; } .wet-hull .good { background: #d0815a; } .wet-hull .thin { background: #e9c9b4; }
+.wet-hb-tank { fill: var(--surface-alt); stroke: var(--line); }
+.wet-hb-anode { fill: #c8794f; } .wet-hb-cathode { fill: var(--muted); } .wet-hb-film { fill: var(--plot); }
+.wet-al { fill: #b8c0ca; } .wet-oxide { fill: #e8ecef; stroke: var(--line); } .wet-barrier { fill: #9fb4c8; }
+.wet-pore { fill: #4a5568; } .wet-pore-col { fill: #4a5568; }
+.wet-part-2d { fill: var(--substrate); opacity: .55; }

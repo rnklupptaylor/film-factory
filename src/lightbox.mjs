@@ -9,6 +9,8 @@ const FILM_COLOURS = {
 const SUBSTRATE_FINISH = {
   silicon: ['#69748a', .36, .024, 0], borofloat: ['#8ca8a3', .08, .021, .92], silica: ['#b2c4cd', .03, .016, .94],
   steel: ['#a8b0b4', .75, .21, 0], polycarbonate: ['#b0bcb2', .07, .075, .87], kapton: ['#c77935', .03, .10, .45],
+  // Substrates of the Reaction Room and the Wet Lab.
+  aluminium: ['#c4ccd1', .85, .06, 0], copper: ['#c98460', .85, .06, 0], brass: ['#c9a84f', .85, .06, 0], abs: ['#d8d3c6', .02, .09, 0], pcb: ['#9c8f4e', .03, .12, 0],
 };
 const TRANSPARENT_FILMS = new Set(['Indium tin oxide', 'Silica', 'Alumina']);
 
@@ -461,9 +463,12 @@ export class FilmLightbox {
     const appearance = lightboxFilmAppearance(profile, model);
     this.appearance = appearance;
     this.filmColour = FILM_COLOURS[film.name] ?? film.colour;
-    this.opticsFilm = FILM_OPTICS[film.name] ? film.name : null;
+    // A film may bring its own constants (e.g. a porous sol-gel film); dielectric
+    // films with k = 0 at all three wavelengths are rendered as transparent.
+    const opticsTable = film.optics ?? FILM_OPTICS[film.name];
+    this.opticsFilm = film.optics ?? (FILM_OPTICS[film.name] ? film.name : null);
     this.wafer = wafer;
-    const transparent = TRANSPARENT_FILMS.has(film.name);
+    const transparent = film.transparent ?? (TRANSPARENT_FILMS.has(film.name) || Boolean(opticsTable?.every(([, k]) => k === 0)));
     const [substrateColour, substrateMetal, substrateRoughness, transmission] = SUBSTRATE_FINISH[wafer] ?? SUBSTRATE_FINISH.silicon;
     this.substrateColour = substrateColour;
     this.transmission = transmission;
@@ -482,13 +487,13 @@ export class FilmLightbox {
       gl.uniform2f(uniform.profileRange, .5 / radialProfile.length, peak);
       gl.uniform4fv(uniform.filmFinish, finishChannels(this.filmColour, transparent ? .04 : .82));
       gl.uniform4fv(uniform.baseFinish, finishChannels(substrateColour, substrateMetal));
-      const filmOptics = FILM_OPTICS[film.name] ?? SUBSTRATE_OPTICS.silicon;
+      const filmOptics = opticsTable ?? SUBSTRATE_OPTICS.silicon;
       const substrateOptics = SUBSTRATE_OPTICS[wafer] ?? SUBSTRATE_OPTICS.silicon;
       gl.uniform3fv(uniform.filmOpticsN, Float32Array.from(filmOptics, ([n]) => n));
       gl.uniform3fv(uniform.filmOpticsK, Float32Array.from(filmOptics, ([, k]) => k));
       gl.uniform3fv(uniform.substrateOpticsN, Float32Array.from(substrateOptics, ([n]) => n));
       gl.uniform3fv(uniform.substrateOpticsK, Float32Array.from(substrateOptics, ([, k]) => k));
-      gl.uniform1f(uniform.filmInterference, FILM_OPTICS[film.name] ? 1 : 0);
+      gl.uniform1f(uniform.filmInterference, opticsTable ? 1 : 0);
       gl.uniform1f(uniform.substrateRoughness, substrateRoughness);
       gl.uniform1f(uniform.baseTransmission, transmission);
       gl.uniform4f(uniform.filmState, roughness, coverage, voidFraction, -Math.expm1(-scatter));

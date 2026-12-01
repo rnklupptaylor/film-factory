@@ -48,6 +48,10 @@ export const FILM_OPTICS = {
   'Amorphous silicon': [[4.25, .15], [4.55, .55], [4.45, 1.45]],
   'Tin oxide': [[1.94, 0], [1.98, 0], [2.04, 0]],
   'Amorphous alumina': [[1.64, 0], [1.65, 0], [1.66, 0]],
+  // Wet Lab films: Ni from Johnson and Christy; CdS from Treharne et al. (2011),
+  // both via refractiveindex.info.
+  Nickel: [[1.99, 4.21], [1.92, 3.62], [1.73, 2.94]],
+  'Cadmium sulfide': [[2.37, 0], [2.49, 0], [2.54, .31]],
 };
 
 export const SUBSTRATE_OPTICS = {
@@ -57,6 +61,10 @@ export const SUBSTRATE_OPTICS = {
   steel: [[2.65, 3.30], [2.60, 3.20], [2.55, 3.05]],
   polycarbonate: [[1.578, 0], [1.585, 0], [1.596, 0]],
   kapton: [[1.70, .024], [1.76, .093], [1.88, .27]],
+  aluminium: [[1.30, 7.11], [.92, 6.24], [.59, 5.35]],
+  copper: [[.24, 3.63], [1.01, 2.58], [1.24, 2.39]],
+  abs: [[1.54, .02], [1.55, .02], [1.56, .02]],
+  pcb: [[1.55, .05], [1.56, .06], [1.58, .08]],
 };
 
 const TWO_PI = 2 * Math.PI;
@@ -87,7 +95,7 @@ function interfaceReflectance([n, k]) {
 
 // Exact normal-incidence reflectance of air / film / substrate, [R650, R550, R450].
 export function stackReflectance(film, thicknessNm, substrate) {
-  const optics = FILM_OPTICS[film], base = SUBSTRATE_OPTICS[substrate] ?? SUBSTRATE_OPTICS.silicon;
+  const optics = Array.isArray(film) ? film : FILM_OPTICS[film], base = SUBSTRATE_OPTICS[substrate] ?? SUBSTRATE_OPTICS.silicon;
   if (!optics) return base.map(interfaceReflectance);
   return optics.map(([n, k], index) => {
     const lambda = WAVELENGTHS_NM[index];

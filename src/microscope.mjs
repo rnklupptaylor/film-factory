@@ -200,10 +200,11 @@ export class FilmMicroscope {
     this.scheduleDraw();
   }
 
-  request(key, segments, reference) {
+  // A ready-made model (e.g. a pore array) can be passed instead of segments.
+  request(key, segments, reference, model) {
     if (this.key === key) return;
     this.key = key;
-    const request = { segments, reference };
+    const request = model ? { model } : { segments, reference };
     if (this.busy) this.next = request;
     else this.dispatch(request);
   }
@@ -211,7 +212,8 @@ export class FilmMicroscope {
   dispatch(request) {
     this.active = request;
     this.busy = true;
-    if (this.worker) this.worker.postMessage(request);
+    if (request.model) this.fallback = setTimeout(() => this.display(request.model), 0);
+    else if (this.worker) this.worker.postMessage(request);
     else this.fallback = setTimeout(() => this.display(makeMorphology(request)), 0);
   }
 
@@ -235,7 +237,8 @@ export class FilmMicroscope {
     const model = this.model;
     const grains = this.style === 'grains';
     const shape = grains ? (model.grainCount
-      ? `${model.grainCount} exposed grains · median diameter ${model.medianDiameter.toFixed(1)} cells`
+      ? (model.grainCount === 1 ? 'One continuous crystal (no grain boundaries)'
+        : `${model.grainCount} exposed grains · median diameter ${model.medianDiameter.toFixed(1)} cells`)
       : 'No exposed crystalline grains')
       : `${Math.round(model.coverage * 100)}% area covered · ${Math.round(model.voidFraction * 100)}% voids in envelope`;
     const roughness = model.roughnessNm > 0 && model.roughnessNm < .1 ? '&lt; 0.1' : `≈ ${model.roughnessNm.toFixed(1)}`;

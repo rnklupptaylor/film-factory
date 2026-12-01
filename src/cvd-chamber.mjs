@@ -1,14 +1,14 @@
 // Schematic reactors for The Reaction Room (CVD). Drawings are not to scale.
 
-const cvdArrow = (d) => `<path class="cvd-leader" d="${d}" marker-end="url(#cvd-arrowhead)"/>`;
+export const cvdArrow = (d) => `<path class="cvd-leader" d="${d}" marker-end="url(#cvd-arrowhead)"/>`;
 
-function cvdNote(label, x, y, leader = '', anchor = 'start', detail = '') {
+export function cvdNote(label, x, y, leader = '', anchor = 'start', detail = '') {
   return `<g class="chamber-annotation">${leader ? cvdArrow(leader) : ''}
     <text class="chamber-label minor" x="${x}" y="${y}" text-anchor="${anchor}">${label}</text>
     ${detail ? `<text class="chamber-label minor cvd-detail" x="${x}" y="${y + 14}" text-anchor="${anchor}">${detail}</text>` : ''}</g>`;
 }
 
-function cvdBox(x, y, w, title, value, kind = 'heat') {
+export function cvdBox(x, y, w, title, value, kind = 'heat') {
   return `<g class="cvd-box ${kind}"><rect x="${x}" y="${y}" width="${w}" height="40" rx="7"/>
     <text class="cvd-box-title" x="${x + 8}" y="${y + 16}">${title}</text>
     <text class="cvd-box-value" x="${x + 8}" y="${y + 32}">${value}</text></g>`;
@@ -25,7 +25,7 @@ function cvdPump(x, y, label = 'To pump') {
 }
 
 // Moving gas parcels along a path, shown while a Growth run is active.
-function cvdFlow(id, d, cls, count, seconds, animate) {
+export function cvdFlow(id, d, cls, count, seconds, animate) {
   const path = `<path id="${id}" class="cvd-flow-path" d="${d}"/>`;
   if (!animate) return path;
   const dots = Array.from({ length: count }, (_, i) =>
@@ -49,7 +49,7 @@ function cvdBoundaryLayer(x0, x1, yTop, thickness, grow) {
     <path class="cvd-boundary-edge" d="M${pts.join('L')}"/>`;
 }
 
-const cvdDefs = `<defs>
+export const cvdDefs = `<defs>
   <marker id="cvd-arrowhead" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#b6cbe2"/></marker>
   <radialGradient id="cvd-plasma"><stop offset="0" stop-color="#d8a4ff" stop-opacity=".75"/><stop offset="1" stop-color="#8f6bd9" stop-opacity=".08"/></radialGradient>
   <radialGradient id="cvd-glow"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="#ffb24a" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
@@ -57,7 +57,7 @@ const cvdDefs = `<defs>
   <linearGradient id="cvd-hot" x2="0" y2="1"><stop stop-color="#ff9a4d" stop-opacity=".35"/><stop offset="1" stop-color="#ff9a4d" stop-opacity=".05"/></linearGradient>
 </defs>`;
 
-const cvdFmt = (x, d = 0) => Number(x.toFixed(d)).toString().replace('-', '−');
+export const cvdFmt = (x, d = 0) => Number(x.toFixed(d)).toString().replace('-', '−');
 
 // --- Individual reactors ----------------------------------------------------
 
