@@ -251,6 +251,7 @@ select {
 .plot-caption { color: var(--muted); font-size: .82rem; min-height: 2.25em; }
 .chart text { fill: var(--muted); font: 13px system-ui, sans-serif; }
 .chart text.major { fill: var(--ink); font-weight: 690; }
+.chart text.chart-note { font-size: 11px; fill: var(--ink); }
 .gauge-label, .gauge-unit { fill: #c8d8e6; font: 10px system-ui, sans-serif; }
 .gauge-digits { fill: #9af4cc; font: 690 11px var(--mono); }
 .gas-valve-state, .holder-controller { font: 600 10px system-ui, sans-serif; fill: #c1d4e5; }
@@ -891,3 +892,57 @@ dialog::backdrop { background: #0c1935a0; }
 .wet-al { fill: #b8c0ca; } .wet-oxide { fill: #e8ecef; stroke: var(--line); } .wet-barrier { fill: #9fb4c8; }
 .wet-pore { fill: #4a5568; } .wet-pore-col { fill: #4a5568; }
 .wet-part-2d { fill: var(--substrate); opacity: .55; }
+/* The Inspection Room (characterisation) */
+.chr-sample { fill: #6c7a8c; stroke: #a9b8cb; }
+.chr-film { stroke: #ffffff55; stroke-width: .6; }
+.chr-part { fill: #1b2d49; stroke: #b6cbe2; stroke-width: 1.6; }
+.chr-diamond { fill: #e9f3ff; stroke: #9fc3e6; }
+.chr-beam { fill: none; stroke-width: 3; stroke-linecap: round; }
+.chr-beam.light { stroke: #ffe07a; }
+.chr-beam.xray { stroke: #c9b6ff; }
+.chr-beam.electron { stroke: #7fe0b5; }
+.chr-load { fill: none; stroke: #ffb27a; stroke-width: 2.4; }
+.chr-pol { fill: none; stroke: #ffe07a; stroke-width: 2; }
+.chr-electron { fill: #7fe0b5; }
+.chr-laser { fill: none; stroke: #ff6b6b; stroke-width: 1.8; stroke-dasharray: 5 3; }
+.chr-bare { fill: #6c7a8c; }
+.chr-cut { fill: none; stroke: #0e1a2b; stroke-width: 2; }
+.chr-tape { fill: #f2e6b8aa; stroke: #e9d79a; }
+.chr-track { fill: none; stroke: #0e1a2b; stroke-width: 4; stroke-linecap: round; }
+.chr-crack { fill: none; stroke: #ff6b6b; stroke-width: 2.4; }
+.chr-svg .cvd-lamp { fill: #fff6d0; }
+.chr-sub-2d { fill: #8d939c; }
+.chr-bare-2d { fill: #8d939c; }
+.chr-cut-2d { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: .7; }
+.chr-groove-2d { fill: #00000040; }
+.chr-crack-2d { fill: none; stroke: #00000080; stroke-width: 1.2; }
+.chr-chip-2d { fill: #8d939c; }
+.chr-sample-note { display: grid; gap: .1rem; }
+.chr-sample-note span { display: block; }
+.chr-model-error { margin: .2rem 0 0; font-size: .8rem; color: var(--muted); }
+.chr-model-error b { color: var(--ink); font-family: var(--mono); }
+.chr-fit-actions { display: flex; gap: .4rem; margin-top: .35rem; }
+.chr-image { position: relative; width: min(100%, 360px); aspect-ratio: var(--ratio, 1); margin: auto; }
+.chr-image img { display: block; width: 100%; height: 100%; image-rendering: pixelated; border-radius: 4px; }
+.chr-image svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chr-greybar { display: flex; align-items: center; gap: .45rem; font-size: .76rem; color: var(--muted); font-family: var(--mono); }
+.chr-greybar i { flex: 1; height: 10px; border-radius: 3px; background: linear-gradient(90deg, #000, #fff); border: 1px solid var(--line); }
+.chr-experiment-sample { flex: 1 1 auto; min-width: 0; font-size: .84rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chr-transport { flex: 0 1 26rem; grid-template-columns: auto minmax(1.5rem, 1fr) auto; }
+@media (max-width: 650px) {
+  #chr-transport { grid-template-columns: auto auto; }
+  .chr-experiment-sample { font-size: .76rem; }
+}
+.chr-sources { font-size: .76rem; color: var(--muted); }
+.chr-sources summary { cursor: pointer; width: max-content; }
+.chr-sources .cvd-sources { margin: .3rem 0 0; display: grid; gap: .15rem; }
+.chr-svg .cvd-dimension { fill: none; }
+@media (max-width: 650px) {
+  .chr-lab .technique-nav, .wet-lab .technique-nav { flex-wrap: wrap; }
+  .chr-lab .technique-nav button, .wet-lab .technique-nav button { flex: 1 1 auto; white-space: nowrap; padding-inline: .5rem; }
+  .cvd-lab .cvd-results { overflow-y: auto; }
+  .cvd-lab .cvd-results > .graphic:not([hidden]) { flex: none; height: clamp(230px, 70vw, 330px); }
+  .cvd-lab .cvd-results > .cvd-extra { flex: none; overflow: visible; }
+  .cvd-lab .cvd-results > :is(.lab-model-view, .lab-lightbox-view) { flex: none; }
+  .cvd-lab .cvd-results .micrograph { flex: none; height: clamp(250px, 78vw, 360px); }
+}

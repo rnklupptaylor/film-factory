@@ -39,9 +39,9 @@ export function labelledPointsMarkup(markers, position, right, top) {
   }).join('');
 }
 
-export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = false, xLog = false, lines = [], dots, marker, baseline }) {
+export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = false, xLog = false, lines = [], dots, marker, baseline, xReverse = false, labels = [], vlines = [], scatter = [] }) {
   const x0 = 59, x1 = 365, y0 = 38, y1 = 244;
-  const px = (x) => x0 + (x1 - x0) * (x - xDomain[0]) / (xDomain[1] - xDomain[0]);
+  const px = (x) => (xReverse ? x1 - (x1 - x0) * (x - xDomain[0]) / (xDomain[1] - xDomain[0]) : x0 + (x1 - x0) * (x - xDomain[0]) / (xDomain[1] - xDomain[0]));
   const py = (y) => y1 - (y1 - y0) * (y - yDomain[0]) / (yDomain[1] - yDomain[0]);
   const tickLabel = (value, logarithmic) => {
     if (logarithmic) return sci(10 ** value, 0);
@@ -60,10 +60,14 @@ export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = fal
   const curves = lines.map((line) => `<path d="${pointsPath(line.points, px, py)}" stroke="${line.stroke ?? PALETTE[line.colour ?? 0]}" stroke-width="${line.dashed ? 2 : 2.8}" ${line.dashed ? 'stroke-dasharray="6 5"' : ''} fill="none" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
   const cursor = marker ? `<path d="M${px(marker[0])} ${y0}V${y1}" stroke="var(--muted)" stroke-opacity=".5" stroke-dasharray="3 4"/><circle cx="${px(marker[0])}" cy="${py(marker[1])}" r="5" fill="var(--plot)" stroke="var(--surface)" stroke-width="2"/>` : '';
   const points = dots ? labelledPointsMarkup(dots, ([x, y]) => [px(x), py(y)], x1, y0) : '';
+  const spots = scatter.map(({ points: pts, fill = 'var(--ink)', r = 2.1 }) => pts.map(([x, y]) => `<circle cx="${px(x).toFixed(1)}" cy="${py(y).toFixed(1)}" r="${r}" fill="${fill}" fill-opacity=".75"/>`).join('')).join('');
+  const clampY = (y) => Math.min(y1 - 4, Math.max(y0 + 10, y));
+  const marks = vlines.map(({ x, label, stroke = 'var(--muted)' }, i) => `<path d="M${px(x).toFixed(1)} ${y0}V${y1}" stroke="${stroke}" stroke-dasharray="4 4"/>${label ? `<text class="chart-note" x="${(px(x) + 3).toFixed(1)}" y="${y0 + 11 + 13 * (i % 2)}">${label}</text>` : ''}`).join('')
+    + labels.map(({ x, y, text, anchor = 'middle' }) => `<text class="chart-note" x="${px(x).toFixed(1)}" y="${clampY(py(y) - 6).toFixed(1)}" text-anchor="${anchor}">${text}</text>`).join('');
   return `<svg class="chart" viewBox="0 0 390 295" role="img" aria-label="${title}. ${yLabel} by ${xLabel}.">
     <text class="major" x="11" y="19">${yLabel}</text>${grid}
     ${baseline !== undefined ? `<path d="M${x0} ${py(baseline)}H${x1}" stroke="var(--muted)" stroke-dasharray="4 5" opacity=".55"/>` : ''}
-    <path d="M${x0} ${y0}V${y1}H${x1}" stroke="var(--muted)" opacity=".55" fill="none"/>${curves}${cursor}${points}
+    <path d="M${x0} ${y0}V${y1}H${x1}" stroke="var(--muted)" opacity=".55" fill="none"/>${spots}${curves}${marks}${cursor}${points}
     <text class="major" x="212" y="286" text-anchor="middle">${xLabel}</text>
   </svg>`;
 }

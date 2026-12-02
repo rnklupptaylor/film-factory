@@ -105,6 +105,26 @@
           <span class="mode-action">Open mode</span>
         </div>
       </a>
+      <a class="mode-card" href="#char">
+        <div class="mode-art chr-art">
+          <svg viewBox="0 0 520 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><pattern id="chr-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#d6c7e8" stroke-opacity=".2"/></pattern></defs>
+            <rect width="520" height="230" fill="url(#chr-grid)"/>
+            <rect x="120" y="168" width="280" height="26" rx="3" fill="#465b66"/>
+            <rect x="260" y="160" width="140" height="8" fill="#5a4fb0"/>
+            <path d="M170 60L262 160L354 60" fill="none" stroke="#ffe07a" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="158" cy="48" r="16" fill="#fff6d0"/>
+            <rect x="344" y="36" width="44" height="34" rx="6" fill="#2a2343" stroke="#c9b6ff" stroke-width="2"/>
+            <rect x="196" y="88" width="28" height="12" rx="2" fill="#2a2343" stroke="#c9b6ff" transform="rotate(48 210 94)"/>
+            <ellipse cx="318" cy="96" rx="14" ry="7" fill="none" stroke="#ffe07a" stroke-width="2" transform="rotate(-30 318 96)"/>
+          </svg>
+        </div>
+        <div class="mode-description">
+          <h2>The Inspection Room (characterisation)</h2>
+          <p>Profilometry, ellipsometry, X-rays, microscopy and adhesion tests</p>
+          <span class="mode-action">Open mode</span>
+        </div>
+      </a>
     </nav>
   </main>
 
@@ -393,6 +413,71 @@
     </div>
   </main>
 
+  <main id="char" class="lab cvd-lab chr-lab" hidden>
+    <div class="lab-top">
+      <div>
+        <p class="eyebrow" id="char-title" tabindex="-1">The Inspection Room (characterisation)</p>
+        <h1 id="chr-method-title"></h1>
+      </div>
+      <nav class="seg technique-nav" id="chr-techniques" aria-label="Characterisation technique"></nav>
+    </div>
+    <p id="chr-summary" class="summary"></p>
+    <nav class="seg mobile-nav cvd-mobile-nav" id="chr-mobile-nav" aria-label="Workspace view">
+      <button type="button" data-cvd-mobile="settings" aria-pressed="false">Settings</button>
+      <button type="button" data-cvd-mobile="chamber" aria-pressed="true">Instrument</button>
+      <button type="button" data-cvd-mobile="plots" aria-pressed="false">Data &amp; analysis</button>
+    </nav>
+    <div class="workspace" id="chr-workspace" data-mobile="chamber">
+      <section class="panel controls" aria-labelledby="chr-controls-title">
+        <div class="panel-header"><h2 id="chr-controls-title">Measurement settings</h2></div>
+        <div id="chr-settings" class="process-settings">
+          <label class="setting-select method-control"><span>Method</span><select id="chr-method"></select></label>
+          <label class="setting-select"><span>Sample</span><select id="chr-sample"></select></label>
+          <p id="chr-sample-note" class="cvd-reaction chr-sample-note"></p>
+          <div id="chr-options" class="cvd-options"></div>
+          <fieldset class="source-settings" id="chr-instrument">
+            <legend>Instrument</legend>
+            <div id="chr-sliders" class="source-sliders"></div>
+          </fieldset>
+          <fieldset class="source-settings chr-model" id="chr-model" hidden>
+            <legend>Layer model</legend>
+            <div id="chr-model-sliders" class="source-sliders"></div>
+            <div class="chr-fit-actions"><button id="chr-fit" class="button primary" type="button">Fit</button><button id="chr-model-reset" class="button" type="button">Start again</button></div>
+            <p id="chr-model-error" class="chr-model-error"></p>
+          </fieldset>
+        </div>
+        <p class="hardware-note" id="chr-hardware"></p>
+      </section>
+      <section class="panel chamber" aria-labelledby="chr-chamber-title">
+        <div class="panel-header"><h2 id="chr-chamber-title">Instrument</h2><span class="section-meta">Schematic, not to scale</span></div>
+        <div class="chamber-stage">
+          <div class="chamber-tools">
+            <button type="button" id="chr-labels" aria-controls="chr-bench-art" aria-pressed="true">Labels</button>
+            <span id="chr-status">Ready</span>
+          </div>
+          <div id="chr-bench-art" class="chamber-art"></div>
+        </div>
+      </section>
+      <section class="panel results cvd-results" aria-labelledby="chr-results-title">
+        <div class="panel-header"><h2 id="chr-results-title">Data &amp; analysis</h2><span id="chr-plot-meta" class="section-meta"></span></div>
+        <nav class="seg plot-nav" id="chr-plot-nav" aria-label="Data and analysis views"></nav>
+        <div id="chr-graphic" class="graphic"></div>
+        <div id="chr-extra" class="cvd-extra"></div>
+        <p id="chr-caption" class="plot-caption"></p>
+        <details class="chr-sources"><summary>Sources</summary><div id="chr-source-list"></div></details>
+      </section>
+    </div>
+    <dl id="chr-metrics" class="metrics" aria-label="Measurement results"></dl>
+    <div class="experiment-bar" id="chr-experiment-bar">
+      <span id="chr-experiment-sample" class="chr-experiment-sample"></span>
+      <div class="transport" id="chr-transport">
+        <button id="chr-measure" class="button primary" type="button">Measure</button>
+        <progress id="chr-progress" max="1" value="1" aria-label="Measurement progress"></progress>
+        <span id="chr-clock" class="clock">Data shown</span>
+      </div>
+    </div>
+  </main>
+
   %%THEORY.HTML%%
   %%STOCKER.HTML%%
 
@@ -435,6 +520,9 @@
   %%WET-MODEL.MJS%%
   %%WET-CELL.MJS%%
   %%WET-APP.MJS%%
+  %%CHAR-MODEL.MJS%%
+  %%CHAR-BENCH.MJS%%
+  %%CHAR-APP.MJS%%
   </script>
 </body>
 </html>
