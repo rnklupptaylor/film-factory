@@ -941,6 +941,50 @@ dialog::backdrop { background: #0c1935a0; }
 .chr-track { fill: none; stroke: #0e1a2b; stroke-width: 4; stroke-linecap: round; }
 .chr-crack { fill: none; stroke: #ff6b6b; stroke-width: 2.4; }
 .chr-svg .cvd-lamp { fill: #fff6d0; }
+.chr-arm { fill: none; stroke: #b6cbe2; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chr-coil { fill: #3b2f1e; stroke: #d7a35a; stroke-width: 1.4; }
+.chr-coil.small { fill: #3b2f1e; }
+.chr-winding { stroke: #d7a35a; stroke-width: 1; opacity: .7; }
+.chr-core { fill: #9aa6b4; stroke: #e3ecf6; }
+.chr-scope rect { fill: #0c1a2a; stroke: #557575; }
+.chr-scope text { fill: #c8d8e6; font: 11px system-ui, sans-serif; }
+.chr-cursor { stroke: #ffffffaa; stroke-width: 1.2; stroke-dasharray: 3 3; fill: none; }
+.chr-sensor { stroke: #7fe0b5; stroke-width: 3; }
+.chr-lens { fill: #cfe6f566; stroke: #cfe6f5; }
+.chr-piezo { fill: #6d5a8c; stroke: #c9b6ff; stroke-width: .8; }
+.chr-ref-plate { stroke: #cfe6f5; stroke-width: 1.5; }
+.chr-ref-mirror { fill: #e3ecf6; }
+.chr-bs-plate { stroke: #cfe6f5; stroke-width: 2.5; stroke-dasharray: 5 2; }
+.chr-beam.thin { stroke-width: 1.8; }
+.chr-pol.faint { stroke-width: 1; opacity: .5; }
+.chr-gonio { fill: none; stroke: #b6cbe2; stroke-opacity: .35; stroke-width: 6; }
+.chr-slit { fill: #e3ecf6; }
+.chr-anode { fill: #d7a35a; }
+.chr-hemi { fill: none; stroke: #b6cbe2; stroke-width: 6; stroke-opacity: .8; }
+.chr-mcp { fill: #7fe0b5; }
+.chr-electron.lost { fill: #7fe0b5; opacity: .45; }
+.chr-electron.bse { fill: #ffe07a; }
+.chr-meter { fill: #0c1a2a; stroke: #557575; }
+.chr-meter-fill { fill: #9af4cc; }
+.chr-level { stroke: #b6cbe2; stroke-width: 1.4; }
+.chr-level.core { stroke: #ffb27a; stroke-width: 2.4; }
+.chr-level-text { fill: #c8d8e6; font: 10px system-ui, sans-serif; }
+.chr-column { fill: #1b2d49; stroke: #b6cbe2; stroke-width: 1.6; fill-opacity: .7; }
+.chr-filament { fill: none; stroke: #ffb27a; stroke-width: 2.5; }
+.chr-cone { fill: #7fe0b522; stroke: none; }
+.chr-trajectory { fill: none; stroke: #7fe0ff; stroke-width: 1; opacity: .75; }
+.chr-grid { stroke: #ffe07a; stroke-width: 2; stroke-dasharray: 2 2; }
+.chr-xray-wave { fill: none; stroke: #c9b6ff; stroke-width: 1.6; stroke-dasharray: 5 4; }
+.chr-piezo-tube { fill: #3a2f52; stroke: #c9b6ff; stroke-width: 1.4; }
+.chr-cantilever { fill: none; stroke: #e3ecf6; stroke-width: 4; stroke-linecap: round; }
+.chr-eraser { fill: #f2b8c6aa; stroke: #f2b8c6; }
+.chr-tape-line { stroke: #f2e6b8; stroke-width: 6; stroke-linecap: round; opacity: .9; }
+.chr-lens-glass { fill: #cfe6f522; stroke: #e3ecf6; stroke-width: 3; }
+.chr-groove { fill: #0e1a2b99; stroke: #0e1a2b; stroke-width: .8; }
+.chr-chip { fill: #6c7a8c; stroke: #0e1a2b; stroke-width: .6; }
+.chr-tick { fill: #ffe0b0; font: 10px system-ui, sans-serif; }
+.chr-ae { fill: none; stroke: #ff6b6b; stroke-width: 1.4; }
+.chr-notch { stroke: #0e1a2b; stroke-width: 3; }
 .chr-sub-2d { fill: #8d939c; }
 .chr-bare-2d { fill: #8d939c; }
 .chr-cut-2d { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: .7; }

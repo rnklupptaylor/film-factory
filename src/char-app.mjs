@@ -251,12 +251,26 @@ function charLab() {
     if (bench) renderBench();
   }
 
+  // Numbers the instrument drawing shows live while it measures (readouts, the
+  // stylus path, the AFM line being scanned).
+  const pick = (arr, n) => Array.from({ length: n }, (_, i) => arr[Math.round(i * (arr.length - 1) / (n - 1))]);
   function benchData() {
-    if (method === 'sem') return { rangeNm: chrKanaya(mainFilm().mat, settings.kV, mainFilm().porosity ?? 0), filmNm: chrFilmThickness(sample()) };
-    if (method === 'tape') return { removedCells: (measuring && progress < 0.6 ? [] : chrTapeCells(sampleId, tape())) };
-    if (method === 'scratch') { const r = scratch(), m = Number(settings.maxLoad); return { lc: [r.Lc1 / m, r.Lc2 / m, r.Lc3 / m] }; }
-    if (method === 'bend') { const f = measuring ? progress : 1; return { crackPx: 120 * Math.min(1, Math.max(0, (f - 0.35) / 0.5)) }; }
-    return {};
+    switch (method) {
+      case 'stylus': { const d = stylus(); const idx = pick(d.trace.xs.map((_, i) => i), 161);
+        return { stepNm: d.step.step, x: idx.map((i) => d.trace.xs[i]), truth: idx.map((i) => d.trace.truth[i]), measured: idx.map((i) => d.trace.measured[i]) }; }
+      case 'csi': { const d = csi(); return { stepNm: d.step, transparent: d.transparent }; }
+      case 'se': return { data: seData() };
+      case 'xrr': return { data: xrrData() };
+      case 'xps': return { peaks: xpsPeaks().map(({ label, BE, area, auger }) => ({ label, BE, area, auger })), hv: CHR_SOURCES_XPS[settings.source].hv };
+      case 'sem': return { rangeNm: chrKanaya(mainFilm().mat, settings.kV, mainFilm().porosity ?? 0), filmNm: chrFilmThickness(sample()), eta: chrBackscatter(mainFilm().mat) };
+      case 'afm': { const { image, Sq } = afm(); const n = image.n, m = 32, step = n / m;
+        const grid = Array.from({ length: m * m }, (_, i) => image.z[Math.floor((i % m) * step) + Math.floor(Math.floor(i / m) * step) * n]);
+        return { grid, m, Sq, lo: Math.min(...grid), hi: Math.max(...grid) }; }
+      case 'tape': { const t = tape(); return { removedCells: chrTapeCells(sampleId, t), iso: t.iso, pct: t.pct }; }
+      case 'scratch': { const r = scratch(), m = Number(settings.maxLoad); return { lc: [r.Lc1 / m, r.Lc2 / m, r.Lc3 / m], Lc: [r.Lc1, r.Lc2, r.Lc3], pts: pick(r.pts, 161) }; }
+      case 'bend': { const r = bend(); return { pts: r.pts, Pc: r.Pc }; }
+      default: return {};
+    }
   }
 
   function renderBench() {

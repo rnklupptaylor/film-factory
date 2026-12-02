@@ -90,3 +90,35 @@ test('dip and spin coating animations draw every stage without gaps, and multi-l
     }
   }
 });
+
+test('every Inspection Room instrument animates with live readouts and no gaps in the drawing', async () => {
+  const m = await import('../src/char-model.mjs');
+  const { chrBenchMarkup } = await import('../src/char-bench.mjs');
+  const pick = (arr, n) => Array.from({ length: n }, (_, i) => arr[Math.round(i * (arr.length - 1) / (n - 1))]);
+  const tr = m.chrStylusTrace('cu', { forceMg: 3, radiusUm: 2 });
+  const afm = m.chrAfmScan('cu', { scan: 1, tip: 10, mode: 'tapping' }).image;
+  const grid = Array.from({ length: 32 * 32 }, (_, i) => afm.z[(i % 32) * 4 + Math.floor(i / 32) * 4 * afm.n]);
+  const tape = m.chrTapeTest('auSi');
+  const scratch = m.chrScratchTrace('dlc', { substrateH: 7, rate: 100 }, 100);
+  const bend = m.chrBendCurve('cu', { L: 10, b: 5, h: 0.68, inner: 20 });
+  const cases = {
+    stylus: [{ force: 3, radius: 2 }, { stepNm: m.chrStepHeight(tr).step, x: pick(tr.xs, 161), truth: pick(tr.truth, 161), measured: pick(tr.measured, 161) }],
+    csi: [{ objectiveLabel: '20× Mirau' }, { stepNm: m.chrCsiStep('cu').step }],
+    se: [{ theta: 70 }, { data: m.chrSeData('thermalOx', 70) }],
+    xrr: [{ angle: 1 }, { data: m.chrXrrData('thermalOx') }],
+    xps: [{ source: 'al', takeoff: 45 }, { peaks: m.chrXpsPeaks('thermalOx', 'al', 45), hv: 1486.6 }],
+    sem: [{ kV: 5 }, { rangeNm: 300, filmNm: 100, eta: 0.3 }],
+    afm: [{ mode: 'tapping', tip: 10, scan: 1 }, { grid, m: 32, lo: Math.min(...grid), hi: Math.max(...grid) }],
+    tape: [{ spacing: 1 }, { removedCells: m.chrTapeCells('auSi', tape), iso: tape.iso, pct: tape.pct }],
+    scratch: [{ maxLoad: 100, rate: 100 }, { lc: [scratch.Lc1 / 100, scratch.Lc2 / 100, scratch.Lc3 / 100], Lc: [scratch.Lc1, scratch.Lc2, scratch.Lc3], pts: pick(scratch.pts, 161) }],
+    bend: [{ L: 10, b: 5, h: 0.68 }, { pts: bend.pts, Pc: bend.Pc }],
+  };
+  for (const [method, [settings, data]] of Object.entries(cases)) {
+    const frames = [null, ...[0, 0.1, 0.3, 0.5, 0.7, 0.9, 1].map((p) => ({ p, t: 7 * p }))];
+    for (const anim of frames) {
+      const svg = chrBenchMarkup(method, settings, data, '#8899cc', anim);
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/, `${method} ${anim?.p}`);
+      assert.match(svg, /cvd-lcd-digits/, method);
+    }
+  }
+});
