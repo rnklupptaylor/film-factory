@@ -134,7 +134,12 @@ function wetLab() {
 
   function renderChamber() {
     const art = $('wet-chamber-art');
-    art.innerHTML = wetCellMarkup(settings, rates, filmColour(), { animate: running, phase: isCycles() ? silarPhase : null });
+    const coat = isCoating() ? {
+      q: mode === 'growth' ? Math.min(1, elapsed / plannedMinutes()) : null,
+      t: performance.now() / 1000,
+      tint: (nm, n) => stackColourCSS(stackColour([[n, 0], [n * 1.005, 0], [n * 1.012, 0]], nm, lightboxWafer())),
+    } : {};
+    art.innerHTML = wetCellMarkup(settings, rates, filmColour(), { animate: running, phase: isCycles() ? silarPhase : null, coat });
     // A redrawn SVG restarts its SMIL clock; continue from the page clock so bubbles and stirrers keep moving smoothly.
     art.querySelector('svg')?.setCurrentTime?.(performance.now() / 1000);
     art.classList.toggle('hide-labels', !labels);
@@ -617,7 +622,8 @@ function wetLab() {
     if (elapsed >= total - 1e-9) running = false;
     renderClock();
     renderMetrics();
-    if (now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; }
+    // Coating drawings follow the run step by step; the others redraw twice a second.
+    if (isCoating() || now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; }
     if (plot === 'growth' || !running) renderPlot();
     renderRecipeInfo();
     if (running) requestAnimationFrame(frame);

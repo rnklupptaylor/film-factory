@@ -72,3 +72,21 @@ test('anodising is its own technique, and every colouring recipe has a shade, co
   assert.deepEqual(options, Object.keys(WET_ANODISE_COLOURS));
   assert.equal(wetOptions('aaoOxalic').find(([k]) => k === 'colour'), undefined);
 });
+
+test('dip and spin coating animations draw every stage without gaps, and multi-layer runs fire each layer', async () => {
+  const { wetNewSettings, wetRates } = await import('../src/wet-model.mjs');
+  const { wetCellMarkup } = await import('../src/wet-cell.mjs');
+  for (const id of ['silica', 'titania', 'silicaSpin', 'titaniaSpin']) {
+    for (const layers of [1, 3]) {
+      const settings = { ...wetNewSettings(id), layers };
+      const rates = wetRates(settings);
+      const stages = new Set();
+      for (const q of [null, 0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.75, 0.82, 0.9, 0.97, 1]) {
+        const markup = wetCellMarkup(settings, rates, () => '#88a', { animate: true, coat: { q, t: 3.7, tint: () => '#88a' } });
+        assert.doesNotMatch(markup, /NaN|undefined|Infinity/, `${id} q=${q}`);
+        stages.add(markup.match(/Coating \d of \d/)?.[0]);
+      }
+      assert.ok(stages.has(`Coating ${layers} of ${layers}`), id);
+    }
+  }
+});
