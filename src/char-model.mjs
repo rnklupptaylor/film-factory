@@ -118,6 +118,7 @@ export const CHR_METHODS = {
 // spin–orbit splitting (eV), area of the lower-j peak relative to the upper-j
 // peak, sensitivity factor of the whole level (after Wagner et al.)].
 export const CHR_ELEMENTS = {
+  B: { Z: 5, A: 10.81, K: [0.183, 0.188], xps: [['1s', 193.0, 0, 0, 0.13]] },
   C: { Z: 6, A: 12.011, K: [0.277, 0.284], xps: [['1s', 284.8, 0, 0, 0.25]] },
   N: { Z: 7, A: 14.007, K: [0.392, 0.410], xps: [['1s', 397.5, 0, 0, 0.42]] },
   O: { Z: 8, A: 15.999, K: [0.525, 0.543], xps: [['1s', 531.0, 0, 0, 0.66]], auger: 509 },
@@ -133,7 +134,10 @@ export const CHR_ELEMENTS = {
   Fe: { Z: 26, A: 55.845, K: [6.404, 7.112], L: [0.705, 0.707], xps: [['2p', 706.8, 13.1, 0.5, 3.8]] },
   Ni: { Z: 28, A: 58.693, K: [7.478, 8.333], L: [0.851, 0.853], xps: [['2p', 852.7, 17.3, 0.5, 4.5], ['3p', 66.2, 0, 0, 0.5]] },
   Cu: { Z: 29, A: 63.546, K: [8.048, 8.979], L: [0.930, 0.933], xps: [['2p', 932.6, 19.8, 0.5, 6.3], ['3p', 75.1, 0, 0, 0.9]], auger: 918.6 },
+  Ag: { Z: 47, A: 107.87, L: [2.984, 3.351], xps: [['3d', 368.2, 6.0, 2 / 3, 5.5]] },
   Cd: { Z: 48, A: 112.41, L: [3.134, 3.538], xps: [['3d', 405.2, 6.74, 2 / 3, 5.8]] },
+  In: { Z: 49, A: 114.82, L: [3.287, 3.730], xps: [['3d', 444.4, 7.54, 2 / 3, 6.5]] },
+  Sn: { Z: 50, A: 118.71, L: [3.444, 3.929], xps: [['3d', 485.0, 8.41, 2 / 3, 7.2]] },
   Au: { Z: 79, A: 196.97, M: [2.123, 2.206], L: [9.713, 11.919], xps: [['4f', 84.0, 3.67, 0.75, 5.0], ['4d', 335.1, 17.9, 2 / 3, 2.4]] },
 };
 
@@ -161,6 +165,16 @@ export const CHR_MATERIALS = {
   tin: { label: 'TiN', rho: 5.4, xr: [3.033, 19.543], H: 22, E: 450, nu: 0.25, atoms: { Ti: 1, N: 1 }, xps: [['Ti', 1, 455.1, 'TiN'], ['N', 1, 397.0, 'TiN']], att: 0.65, metal: true },
   steel: { label: 'Steel', rho: 7.9, xr: [2.8532, 36.8362], H: 7, E: 210, nu: 0.3, atoms: { Fe: 0.7, Cr: 0.19, Ni: 0.09 }, xps: [['Fe', 0.7, 706.8, 'Fe⁰']], att: 0.55, metal: true },
   glass: { label: 'Soda-lime glass', rho: 2.5, xr: [3.2, 4.6], H: 5.5, E: 70, nu: 0.22, atoms: { Si: 1, O: 2.45, Na: 0.4, Ca: 0.15, Mg: 0.1 }, xps: [['Si', 1, 103.3, 'silicate'], ['O', 2.45, 532.3, 'silicate']], att: 1, optics: 'glass' },
+  // Films and substrates of the Atom Shop (Stocker wafers). X-ray δ from the
+  // electron density (Z/A), β from Cu Kα mass attenuation coefficients;
+  // mechanical values are typical thin-film or bulk values (illustrative).
+  ag: { label: 'Ag', rho: 10.5, xr: [2.79, 26.7], H: 1.0, E: 83, nu: 0.37, atoms: { Ag: 1 }, xps: [['Ag', 1, 368.2, 'Ag⁰']], att: 0.5, metal: true },
+  al: { label: 'Al', rho: 2.70, xr: [3.14, 5.97], H: 0.6, E: 70, nu: 0.35, atoms: { Al: 1 }, xps: [['Al', 1, 72.7, 'Al⁰']], att: 0.9, metal: true },
+  ito: { label: 'ITO (In₂O₃:Sn)', rho: 7.1, xr: [2.81, 24.9], H: 7, E: 120, nu: 0.35, atoms: { In: 1.8, Sn: 0.2, O: 3 }, xps: [['In', 1.8, 444.6, 'In₂O₃'], ['Sn', 0.2, 486.6, 'SnO₂'], ['O', 3, 530.0, 'oxide']], att: 0.75 },
+  insn: { label: 'In–Sn alloy', rho: 7.3, xr: [2.80, 25.5], H: 0.2, E: 15, nu: 0.42, atoms: { In: 0.9, Sn: 0.1 }, xps: [['In', 0.9, 443.8, 'In⁰'], ['Sn', 0.1, 485.0, 'Sn⁰']], att: 0.6, metal: true },
+  boro: { label: 'Borosilicate glass', rho: 2.23, xr: [3.24, 4.0], H: 6, E: 64, nu: 0.2, atoms: { Si: 1, O: 2.3, B: 0.28, Na: 0.09 }, xps: [['Si', 1, 103.3, 'silicate'], ['O', 2.3, 532.6, 'silicate'], ['B', 0.28, 193.0, 'B₂O₃']], att: 1, optics: 'boro' },
+  pc: { label: 'Polycarbonate', rho: 1.20, xr: [3.41, 0.67], H: 0.15, E: 2.4, nu: 0.37, atoms: { C: 16, O: 3 }, xps: [['C', 12, 284.7, 'aromatic C'], ['C', 3, 286.1, 'C–O'], ['C', 1, 290.4, 'O–(C=O)–O'], ['O', 3, 533.0, 'C–O']], att: 1.1, optics: 'pc' },
+  pi: { label: 'Polyimide (Kapton)', rho: 1.42, xr: [3.32, 0.73], H: 0.4, E: 2.5, nu: 0.34, atoms: { C: 22, N: 2, O: 5 }, xps: [['C', 16, 284.6, 'aromatic C'], ['C', 2, 285.7, 'C–N'], ['C', 4, 288.5, 'C=O'], ['N', 2, 400.6, 'imide N'], ['O', 5, 532.0, 'C=O']], att: 1.1, optics: 'pi' },
   adv: { label: 'Adventitious carbon', rho: 1.2, xr: [3.2, 1], atoms: { C: 1, O: 0.2 }, xps: [['C', 0.8, 284.8, 'C–C, C–H'], ['C', 0.12, 286.4, 'C–O'], ['C', 0.08, 288.8, 'O–C=O'], ['O', 0.2, 532.5, 'C–O']], att: 1.1 },
 };
 
@@ -202,6 +216,8 @@ export const CHR_SAMPLES = {
 };
 
 export const CHR_ADV = { mat: 'adv', t: 0.6, rough: 0 };
+// Native or sputtered alumina (same constants as the ALD film).
+CHR_MATERIALS.alox = { ...CHR_MATERIALS.al2o3, label: 'Al₂O₃' };
 
 export function chrFilm(sample) {
   return sample.layers.find((l) => !l.surface) ?? sample.layers[0];
@@ -278,6 +294,9 @@ export function chrIndex(key, nm, porosity = 0) {
     case 'si3n4': n = chrSellmeier(um, [3.0249, 40314], [0.1353406, 1239.842]); break; // Luke et al.
     case 'al2o3': n = 1.625 + 0.0060 / (um * um); break; // Cauchy, n ≈ 1.64 at 633 nm for ALD Al₂O₃ (illustrative fit)
     case 'glass': n = 1.5130 + 0.0035 / (um * um); break; // soda-lime float glass, n_D ≈ 1.52
+    case 'boro': n = 1.4620 + 0.0032 / (um * um); break; // borosilicate (BOROFLOAT 33), n_d = 1.471
+    case 'pc': n = 1.5640 + 0.0076 / (um * um); break; // polycarbonate, n_d ≈ 1.586
+    case 'pi': n = 1.6600 + 0.0160 / (um * um); break; // polyimide film, n ≈ 1.70 at 633 nm (absorption in the blue ignored, illustrative)
     case 'air': n = 1; break;
     default: [n, k] = chrTable(CHR_NK_TABLES[key], nm);
   }
@@ -1078,4 +1097,49 @@ export function chrScratchTrace(sampleId, opts = {}, maxLoad = 100) {
     pts.push([L, Math.max(0, mu), 0.03 * rand() + burst]);
   }
   return { ...r, pts };
+}
+
+// ------------------------------------------------------------ Stocker wafers
+// Wafers made in the Atom Shop and kept in the Stocker become Inspection Room
+// samples. The film thickness is the wafer's centre thickness and the roughness
+// that of the modelled morphology; adhesion and stress are typical values
+// (illustrative), since the Atom Shop does not model them.
+const CHR_STOCKER_FILMS = {
+  Ag: { mat: 'ag', Gc: 0.5, kind: 'grains' }, Al: { mat: 'al', Gc: 4, kind: 'grains', oxide: { mat: 'alox', t: 2.5 } },
+  Au: { mat: 'au', Gc: 0.4, kind: 'grains' }, Cr: { mat: 'cr', Gc: 10, kind: 'grains' },
+  Cu: { mat: 'cu', Gc: 1.0, kind: 'grains', oxide: { mat: 'cu2o', t: 1.5 } }, Ti: { mat: 'ti', Gc: 10, kind: 'grains' },
+  SiO2: { mat: 'sio2', Gc: 10, kind: 'smooth' }, Al2O3: { mat: 'alox', Gc: 8, kind: 'smooth' }, TiN: { mat: 'tin', Gc: 20, kind: 'grains' },
+  ITO: { mat: 'ito', Gc: 6, kind: 'grains' }, InSn: { mat: 'insn', Gc: 2, kind: 'grains' }, InSnOx: { mat: 'ito', Gc: 4, kind: 'grains' },
+};
+const CHR_STOCKER_SUBSTRATES = {
+  silicon: ['si', 'Si'], borofloat: ['boro', 'borosilicate glass'], silica: ['sio2', 'fused silica'], steel: ['steel', 'steel'],
+  polycarbonate: ['pc', 'polycarbonate'], kapton: ['pi', 'Kapton'],
+};
+
+export function chrStockerSample({ film, centre, roughness, substrate, sputtered, short }) {
+  const spec = CHR_STOCKER_FILMS[film];
+  if (!spec || !(centre > 0.5)) return null;
+  const oxideNm = Number(/^sio2-(\d+)$/.exec(substrate)?.[1] ?? 0);
+  const [sub, subName] = oxideNm ? ['si', `${oxideNm} nm SiO₂ on Si`] : CHR_STOCKER_SUBSTRATES[substrate] ?? CHR_STOCKER_SUBSTRATES.silicon;
+  const rough = Math.max(0.2, roughness ?? 0.5);
+  // A native oxide grows from the metal itself; a very thin film is half oxidised at most.
+  const oxide = spec.oxide ? { ...spec.oxide, t: Number(Math.min(spec.oxide.t, centre / 2).toFixed(2)), rough, surface: true } : null;
+  const t = Number((centre - (oxide ? oxide.t : 0)).toFixed(1));
+  const layers = [...(oxide ? [oxide] : []), { mat: spec.mat, t, rough },
+    ...(oxideNm ? [{ mat: 'sio2', t: oxideNm, rough: 0.25 }] : [])];
+  const label = CHR_MATERIALS[spec.mat].label.split(' (')[0];
+  return {
+    label: `${label}, ${t < 10 ? t : Math.round(t)} nm on ${subName} · ${short}`, from: 'Stocker (Atom Shop)', nominal: `${Math.round(t)} nm ${label} (wafer centre)`,
+    substrate: sub, layers, corr: Math.min(400, Math.max(20, 15 + 0.4 * t)), kind: spec.kind,
+    Gc: spec.Gc, stress: spec.mat === 'tin' ? -2.0 : sputtered ? -0.4 : 0.1, stocker: true,
+  };
+}
+
+// Whether an instrument can measure a sample: ellipsometry needs optical
+// constants of every layer and of the substrate over 300–1000 nm; X-ray
+// reflectivity needs a thin, smooth film.
+export function chrMeasurable(method, sample) {
+  if (method === 'se') return Boolean(CHR_MATERIALS[sample.substrate].optics) && sample.layers.every((l) => l.surface || CHR_MATERIALS[l.mat].optics);
+  if (method === 'xrr') return chrFilmThickness(sample) < 300 && Math.max(...sample.layers.map((l) => l.rough)) < 6;
+  return true;
 }

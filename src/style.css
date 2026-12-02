@@ -954,3 +954,8 @@ dialog::backdrop { background: #0c1935a0; }
 .chart .chart-top { font-size: 10.5px; fill: var(--muted); }
 .chart .chart-top.major { font-size: 11px; fill: var(--ink); }
 .chart-toggle { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--muted); width: max-content; }
+/* Molecules in the Reaction Room */
+.cvd-molecule circle { stroke: rgba(8, 16, 30, .55); stroke-width: .5; }
+.cvd-mol-key { display: inline-flex; align-items: center; gap: .25rem; }
+.cvd-mol-key svg { width: 24px; height: 24px; background: #17233a; border-radius: 50%; }
+.cvd-mol-key small { color: var(--muted); font-size: .72rem; }

@@ -4,7 +4,7 @@ import { WET_TECHNIQUES, WET_METHODS, WET_RECIPES, WET_SOURCES, WET_AGITATION, W
 import { LabFilmViews, labFilmSegments, labHexColour, labPoreMorphology, recipeInfoMarkup } from './film-views.mjs';
 import { wetCellMarkup } from './wet-cell.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
-import { stackColour, stackColourCSS } from './optics.mjs';
+import { THERMAL_OXIDE_NM, stackColour, stackColourCSS } from './optics.mjs';
 
 function wetLab() {
   const $ = (id) => document.getElementById(id);
@@ -58,7 +58,7 @@ function wetLab() {
       case 'displace': return nm > 40 ? '#d4a93c' : '#c7b27a';
       case 'dip': case 'spin': {
         const n = r.n;
-        return stackColourCSS(stackColour([[n, 0], [n * 1.005, 0], [n * 1.012, 0]], nm, settings.substrate === 'si' ? 'silicon' : 'borofloat'));
+        return stackColourCSS(stackColour([[n, 0], [n * 1.005, 0], [n * 1.012, 0]], nm, lightboxWafer()));
       }
       default: return nm > 60 ? '#e2ad1f' : '#ecd27a';
     }
@@ -88,6 +88,7 @@ function wetLab() {
     $('wet-substrate').innerHTML = Object.entries(recipe.substrates).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     $('wet-substrate').value = settings.substrate;
     $('wet-substrate').disabled = Object.keys(recipe.substrates).length === 1;
+    $('wet-oxide-control').hidden = settings.substrate !== 'oxide';
     $('wet-hardware').textContent = info.hardware;
     renderSliders();
     renderDuration();
@@ -173,6 +174,8 @@ function wetLab() {
     species: 'Speciation', kinetics: 'Kinetics', cycle: 'Cycle', morphology: 'Morphology', lightbox: 'Lightbox' };
   const LIGHTBOX_WAFER = { seed: 'copper', copper: 'copper', brass: 'brass', steel: 'steel', abs: 'abs', pcb: 'pcb', glass: 'borofloat', si: 'silicon',
     alu: 'aluminium', al99: 'aluminium', al1050: 'aluminium', al6061: 'aluminium', niP: 'steel', fto: 'borofloat', cigs: 'silicon' };
+  let oxideNm = 300; // thermal oxide under the film, when that substrate is chosen
+  const lightboxWafer = () => settings.substrate === 'oxide' ? `sio2-${oxideNm}` : LIGHTBOX_WAFER[settings.substrate] ?? 'silicon';
   let views = null;
 
   function renderPlotNav() {
@@ -217,7 +220,7 @@ function wetLab() {
     const recipe = rates.recipe;
     const { conditions, basis, pores } = wetGrowthConditions(settings, rates);
     const { nm, sim, segments, reference } = labFilmSegments(conditions, thickness());
-    const key = `wet|${recipeId}|${settings.substrate}|${JSON.stringify(conditions)}|${nm}`;
+    const key = `wet|${recipeId}|${lightboxWafer()}|${JSON.stringify(conditions)}|${nm}`;
     $('wet-graphic').hidden = true;
     $('wet-extra').innerHTML = '';
     if (plot === 'morphology') {
@@ -235,7 +238,7 @@ function wetLab() {
       return;
     }
     const film = lightboxFilm(nm);
-    const gpu = views.showLightbox({ key: `${key}|box|${film.name}|${film.colour}`, segments, reference, nm, film, wafer: LIGHTBOX_WAFER[settings.substrate] ?? 'silicon', name: recipe.label });
+    const gpu = views.showLightbox({ key: `${key}|box|${film.name}|${film.colour}`, segments, reference, nm, film, wafer: lightboxWafer(), name: recipe.label });
     $('wet-plot-meta').textContent = recipe.formula;
     $('wet-caption').innerHTML = `${film.optics || film.name === 'Amorphous alumina' || film.name === 'Cadmium sulfide' ? 'Interference colour from the film thickness and optical constants. ' : ''}Gloss from the modelled roughness. ${gpu ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Simplified view. Drag to tilt.'}`;
   }
@@ -619,7 +622,10 @@ function wetLab() {
   });
   $('wet-method').addEventListener('change', (e) => chooseMethod(e.target.value));
   $('wet-recipe').addEventListener('change', (e) => chooseRecipe(e.target.value));
-  $('wet-substrate').addEventListener('change', (e) => { settings.substrate = e.target.value; update(); });
+  $('wet-substrate').addEventListener('change', (e) => { settings.substrate = e.target.value; $('wet-oxide-control').hidden = settings.substrate !== 'oxide'; update(); });
+  $('wet-oxide').innerHTML = THERMAL_OXIDE_NM.map((nm) => `<option value="${nm}">${nm} nm</option>`).join('');
+  $('wet-oxide').value = oxideNm;
+  $('wet-oxide').addEventListener('change', (e) => { oxideNm = Number(e.target.value); update(); });
   $('wet-reset-recipe').addEventListener('click', () => chooseRecipe(recipeId));
   $('wet-options').addEventListener('change', (e) => {
     const key = e.target.dataset.wetOption;

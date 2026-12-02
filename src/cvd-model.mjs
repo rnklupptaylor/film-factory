@@ -123,7 +123,7 @@ export const CVD_RECIPES = {
     N: 4.99e28, nLabel: 'Si atoms',
     k0: 1e5, Ea: 1.9, // m/s and eV, textbook-style values (illustrative)
     hRef: 0.10, hRefK: 1178.15, hRefFlow: 10, // h_δ = 10 cm/s at 905 °C, 1 atm, 10 slm
-    substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 1000, p: 1013, x: 0.2, flow: 10, tilt: 0, substrate: 'si' },
     sources: ['grove', 'ohring'],
     optics: null,
@@ -135,7 +135,7 @@ export const CVD_RECIPES = {
     precursor: 'SiH₄', precursorMass: 32.12, carrier: 'none (100 % SiH₄)',
     N: 4.99e28, nLabel: 'Si atoms', Ea: 1.7,
     anchor: { T: 620, pg: 40, v: 15 }, // °C, Pa, nm/min (eesemi: 580–650 °C, 25–130 Pa, 10–20 nm/min)
-    substrates: { oxide: 'SiO₂ on Si' },
+    substrates: { oxide: 'Si with thermal SiO₂' },
     defaults: { T: 620, p: 0.40, flowA: 150, flowB: 0, wafers: 100, ramp: 0, reactor: 'hot', substrate: 'oxide' },
     sources: ['eesemi'], optics: 'Polysilicon',
     species: { pre: 'SiH4', by: 'H2' },
@@ -145,7 +145,7 @@ export const CVD_RECIPES = {
     reaction: '3 SiH₂Cl₂ (g) + 4 NH₃ (g) → Si₃N₄ (s) + 6 HCl (g) + 6 H₂ (g)',
     precursor: 'SiH₂Cl₂ (DCS)', precursorMass: 101.0, second: 'NH₃', carrier: 'none',
     N: 4.0e28, nLabel: 'Si atoms (3.1 g cm⁻³ Si₃N₄)',
-    substrates: { si: 'Si (100) wafer' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 776, p: 0.267, flowA: 30, flowB: 180, wafers: 100, ramp: 0, reactor: 'hot', substrate: 'si' },
     sources: ['epfl', 'ualberta', 'cornell'], optics: 'Silicon nitride',
     species: { pre: 'SiH2Cl2', co: 'NH3', by: 'HCl', by2: 'H2' },
@@ -156,7 +156,7 @@ export const CVD_RECIPES = {
     precursor: 'SiH₄', precursorMass: 32.12, second: 'NH₃', excitation: '13.56 MHz RF',
     N: 4.0e28, nLabel: 'Si atoms',
     anchor: { T: 340, p: 1.2, power: 50, flowA: 150, flowB: 50, v: 12.3 }, // 10.2–14.5 nm/min
-    substrates: { si: 'Si (100) wafer' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 340, p: 1.2, power: 50, flowA: 150, flowB: 50, substrate: 'si' },
     thermal: { Ea: 1.45, label: 'LPCVD nitride' },
     sources: ['smietana'], optics: 'Silicon nitride',
@@ -169,7 +169,7 @@ export const CVD_RECIPES = {
     N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)',
     anchor: { T: 430, x: 0.2, v: 50 }, Ea: 0.4, // 10–100 nm/min range (Holzer); T dependence illustrative
     hRef: 0.10, hRefK: 1178.15, hRefFlow: 10,
-    substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 430, p: 1013, x: 0.2, flow: 10, tilt: 0, substrate: 'si' },
     sources: ['holzer', 'ohring'], optics: 'Silica', sticking: 0.3,
     species: { pre: 'SiH4', co: 'O2', carrier: 'N2', by: 'H2O' },
@@ -180,7 +180,7 @@ export const CVD_RECIPES = {
     precursor: 'SiH₄', precursorMass: 32.12, second: 'O₂', carrier: 'none',
     N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)', Ea: 0.6, // apparent Ea illustrative
     anchor: { T: 425, pg: 26.66 * 175 / 300, v: 7 }, // MIT: 425 °C, 200 mTorr, 175 sccm SiH₄ + 125 sccm O₂, ≈ 7 nm/min
-    substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 425, p: 0.267, flowA: 175, flowB: 125, wafers: 50, ramp: 0, reactor: 'hot', substrate: 'si' },
     sources: ['mitLto', 'waterlooLto', 'holzer'], optics: 'Silica', sticking: 0.2,
     species: { pre: 'SiH4', co: 'O2', by: 'H2' },
@@ -191,7 +191,7 @@ export const CVD_RECIPES = {
     precursor: 'TEOS', precursorMass: 208.33, carrier: 'none',
     N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)', Ea: 1.9, // typical literature value (illustrative)
     anchor: { T: 700, pg: 40, v: 22 }, // Georgia Tech: 625–725 °C, 225–350 mTorr, 100–150 sccm, 20–25 nm/min
-    substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 700, p: 0.40, flowA: 125, wafers: 50, ramp: 0, reactor: 'hot', substrate: 'si' },
     sources: ['gatechTeos', 'dtuTeos', 'heitzinger', 'holzer'], optics: 'Silica', sticking: 0.005,
     species: { pre: 'TEOS', by: 'C2H4' },
@@ -213,10 +213,10 @@ export const CVD_RECIPES = {
     precursor: 'SiH₄', precursorMass: 32.12, second: 'N₂O', excitation: '13.56 MHz RF',
     N: 2.2e28, nLabel: 'Si atoms',
     anchor: { T: 250, p: 1.2, power: 22, flowA: 100, flowB: 300, v: 35 }, // UCSB PECVD1: 250 °C, 900 mTorr, 22 W, ≈ 35 nm/min, n = 1.46
-    substrates: { si: 'Si (100) wafer' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 250, p: 1.2, power: 22, flowA: 100, flowB: 300, substrate: 'si' },
     sources: ['ucsbOx', 'ucsbOxAdv'], optics: 'Silica',
-    species: { pre: 'SiH4', co: 'N2O', act: 'SiH3', act2: 'O', by: 'N2' },
+    species: { pre: 'SiH4', co: 'N2O', act: 'SiH3', act2: 'O', by: 'N2', by2: 'H2' },
   },
   pecvdTiC: {
     method: 'pecvd', label: 'TiC from TiCl₄ + CH₄ + H₂', film: 'Titanium carbide', formula: 'TiC',
@@ -297,7 +297,7 @@ export const CVD_RECIPES = {
     reaction: 'A: ‖–OH + Al(CH₃)₃ → ‖–O–Al(CH₃)₂ + CH₄   B: ‖–Al–CH₃ + H₂O → ‖–Al–OH + CH₄',
     precursor: 'TMA', precursorMass: 72.09, second: 'H₂O',
     N: 3.54e28, nLabel: 'Al atoms (3.0 g cm⁻³ amorphous)',
-    substrates: { si: 'Si (100) wafer', poly: 'Polycarbonate' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂', poly: 'Polycarbonate' },
     defaults: { T: 200, pulseA: 1, purgeA: 20, pulseB: 1, purgeB: 20, cycles: 200, substrate: 'si' },
     sources: ['kim2022', 'puurunen', 'groner', 'upennAld'], optics: 'Amorphous alumina',
     species: { pre: 'TMA', co: 'H2O', carrier: 'N2', by: 'CH4' },
@@ -321,7 +321,7 @@ export const CVD_RECIPES = {
     N: 2.87e28, nLabel: 'Ti atoms (3.8 g cm⁻³)',
     window: [[30, .042], [150, .040], [200, .040], [250, .039], [275, .038]], decompC: 275,
     purge: [[100, 40], [150, 20], [200, 10], [250, 5], [300, 3]], satA: 0.02, satB: 0.003, crystalC: 220,
-    substrates: { si: 'Si (100) wafer', glass: 'Float glass' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂', glass: 'Float glass' },
     defaults: { T: 200, pulseA: 0.1, purgeA: 10, pulseB: 0.015, purgeB: 10, cycles: 1000, substrate: 'si' },
     sources: ['upennAld', 'puurunen'], optics: 'Titania',
     species: { pre: 'TDMAT', co: 'H2O', carrier: 'N2', by: 'HNMe2' },
@@ -333,7 +333,7 @@ export const CVD_RECIPES = {
     N: 4.14e28, nLabel: 'Zn atoms (5.6 g cm⁻³)',
     window: [[30, .035], [40, .040], [100, .150], [150, .170], [200, .150], [250, .140]], decompC: 250,
     purge: [[40, 40], [100, 15], [150, 10], [200, 8], [250, 5]], satA: 0.03, satB: 0.05, crystalC: 0,
-    substrates: { si: 'Si (100) wafer', glass: 'Float glass', poly: 'Polycarbonate' },
+    substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂', glass: 'Float glass', poly: 'Polycarbonate' },
     defaults: { T: 150, pulseA: 0.15, purgeA: 10, pulseB: 0.5, purgeB: 20, cycles: 300, substrate: 'si' },
     sources: ['kinnunen', 'puurunen'], optics: 'Zinc oxide',
     species: { pre: 'DEZ', co: 'H2O', carrier: 'N2', by: 'C2H6' },

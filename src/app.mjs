@@ -193,7 +193,7 @@ function renderControls() {
   el('material').innerHTML = config.materials.map((symbol) => option(symbol, `${displaySymbol(symbol)} · ${MATERIALS[symbol].name}`)).join('');
   el('material').value = settings.symbol;
   el('material').disabled = config.materials.length === 1;
-  el('wafer').value = settings.wafer;
+  showWafer();
   el('hardware-note').textContent = config.hardware;
   for (const id of ['preclean', 'compact-preclean']) {
     const button = el(id);
@@ -902,9 +902,26 @@ el('variant').addEventListener('change', (event) => chooseVariant(event.target.v
 el('material').addEventListener('change', (event) => chooseMaterial(event.target.value));
 el('supply-mode').innerHTML = Object.entries(supplyNames).map(([id, name]) => option(id, name)).join('');
 el('supply-mode').addEventListener('change', (event) => changeSupplyMode(event.target.value));
-el('wafer').innerHTML = Object.entries(SUBSTRATES).map(([id, substrate]) => option(id, substrate.name)).join('');
-el('wafer').addEventListener('change', (event) => {
+// Thermally oxidised silicon is one choice in the substrate list, with its oxide thickness in a second list.
+function isThermalOxide(wafer) { return wafer.startsWith('sio2-'); }
+function showWafer() {
+  const thermal = isThermalOxide(settings.wafer);
+  el('wafer').value = thermal ? 'thermal' : settings.wafer;
+  el('oxide-control').hidden = !thermal;
+  if (thermal) el('oxide-thickness').value = settings.wafer;
+}
+el('wafer').innerHTML = Object.entries(SUBSTRATES).filter(([id]) => !isThermalOxide(id)).flatMap(([id, substrate]) =>
+  id === 'silicon' ? [option(id, substrate.name), option('thermal', 'Silicon with thermal oxide')] : [option(id, substrate.name)]).join('');
+el('oxide-thickness').innerHTML = Object.entries(SUBSTRATES).filter(([id]) => isThermalOxide(id)).map(([id, substrate]) => option(id, `${substrate.thermalOxide} nm`)).join('');
+el('oxide-thickness').value = 'sio2-300';
+el('oxide-thickness').addEventListener('change', (event) => {
   settings.wafer = event.target.value;
+  resetRun();
+  compute(true);
+});
+el('wafer').addEventListener('change', (event) => {
+  settings.wafer = event.target.value === 'thermal' ? el('oxide-thickness').value : event.target.value;
+  showWafer();
   resetRun();
   compute(true);
 });

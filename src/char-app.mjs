@@ -3,10 +3,14 @@ import { CHR_TECHNIQUES, CHR_METHODS, CHR_SAMPLES, CHR_SOURCES, CHR_MATERIALS, C
   chrSePeriod, chrXrayIndex, chrCriticalAngle, chrXrrCurve, chrXrrData, chrXrrMse, chrKiessig, chrXpsPeaks, chrXpsComposition, chrXpsSpectrum,
   chrOxideThickness, chrAttenuation, chrXpsLayers, chrKanaya, chrBackscatter, chrEdsLines, chrEdsSpectrum, chrAfmScan, chrRms, chrStylusContact,
   chrStylusTrace, chrStepHeight, chrRaRq, chrCsiStep, chrCsiResolution, chrCsiSq, chrStressEnergy, chrTapeTest, chrTapeCells, chrScratchTrace,
-  chrBendCurve, chrBendG, chrRandom, chrGauss } from './char-model.mjs';
+  chrBendCurve, chrBendG, chrRandom, chrGauss, chrStockerSample, chrMeasurable } from './char-model.mjs';
+import { MATERIALS } from './physics.mjs';
+import { VARIANTS } from './content.mjs';
+import { waferCentre } from './wafer-data.mjs';
+import { makeMorphology } from './microstructure.mjs';
 import { chrBenchMarkup } from './char-bench.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
-import { stackColour, stackColourCSS } from './optics.mjs';
+import { FILM_OPTICS, stackColour, stackColourCSS } from './optics.mjs';
 
 function charLab() {
   const $ = (id) => document.getElementById(id);
@@ -145,7 +149,12 @@ function charLab() {
     $('chr-method').innerHTML = CHR_TECHNIQUES[technique].methods.map((m) => `<option value="${m}">${CHR_METHODS[m].label}</option>`).join('');
     $('chr-method').value = method;
     $('chr-method').disabled = CHR_TECHNIQUES[technique].methods.length === 1;
-    $('chr-sample').innerHTML = info.samples.map((s) => `<option value="${s}">${CHR_SAMPLES[s].label}</option>`).join('');
+    const stocked = stockerSampleIds();
+    const usable = stocked.filter((id) => chrMeasurable(method, CHR_SAMPLES[id]));
+    const stockerGroup = usable.length ? usable.map((s) => `<option value="${s}">${CHR_SAMPLES[s].label}</option>`).join('')
+      : `<option disabled>${stocked.length ? 'No Stocker wafer suits this instrument' : 'Empty: make a wafer in the Atom Shop, then Add to Stocker'}</option>`;
+    $('chr-sample').innerHTML = `<optgroup label="Reference samples">${info.samples.map((s) => `<option value="${s}">${CHR_SAMPLES[s].label}</option>`).join('')}</optgroup>
+      <optgroup label="From the Stocker">${stockerGroup}</optgroup>`;
     $('chr-sample').value = sampleId;
     renderSampleNote();
     const options = [...OPTIONS[method]];
@@ -158,6 +167,37 @@ function charLab() {
     $('chr-hardware').textContent = `${info.hardware} Measures: ${info.measures.toLowerCase()}.`;
     renderModel();
   }
+
+  // Wafers in the Stocker (saved in this browser by the Atom Shop) become samples.
+  const CHR_STOCKER_KEY = 'film-factory-wafer-stocker-v1';
+  const stockerSamples = new Map();
+  function stockerSampleIds() {
+    let wafers = [];
+    try { wafers = JSON.parse(localStorage.getItem(CHR_STOCKER_KEY) ?? 'null')?.wafers ?? []; } catch { wafers = []; }
+    const ids = [];
+    for (const wafer of Array.isArray(wafers) ? wafers : []) {
+      if (!wafer || typeof wafer.id !== 'string' || !Array.isArray(wafer.profile) || !MATERIALS[wafer.film]) continue;
+      const id = `stocker-${wafer.id}`;
+      if (!stockerSamples.has(id)) {
+        let roughness = null;
+        try {
+          if (Array.isArray(wafer.surface?.segments)) roughness = makeMorphology({ segments: wafer.surface.segments, reference: wafer.surface.reference ?? 0, summaryOnly: true }).roughnessNm;
+        } catch { roughness = null; }
+        const made = chrStockerSample({ film: wafer.film, centre: waferCentre(wafer.profile), roughness, substrate: wafer.settings?.wafer,
+          sputtered: VARIANTS[wafer.variant]?.family === 'sputtering', short: wafer.id.slice(-5).toUpperCase() });
+        stockerSamples.set(id, made);
+        if (made) {
+          CHR_SAMPLES[id] = made;
+          const name = MATERIALS[wafer.film].name;
+          const t = chrFilm(made).t;
+          COLOURS[id] = FILM_OPTICS[name] ? stackColourCSS(stackColour(name, t, wafer.settings?.wafer ?? 'silicon')) : MATERIALS[wafer.film].colour ?? '#a0a8b0';
+        }
+      }
+      if (stockerSamples.get(id)) ids.push(id);
+    }
+    return ids;
+  }
+  const sampleAllowed = (id) => CHR_METHODS[method].samples.includes(id) || Boolean(CHR_SAMPLES[id]?.stocker && chrMeasurable(method, CHR_SAMPLES[id]));
 
   function renderSampleNote() {
     const s = sample();
@@ -871,7 +911,7 @@ function charLab() {
     method = next;
     technique = CHR_METHODS[method].family;
     const list = CHR_METHODS[method].samples;
-    sampleId = nextSample ?? (list.includes(sampleId) ? sampleId : list[0]);
+    sampleId = nextSample ?? (sampleAllowed(sampleId) ? sampleId : list[0]);
     settings = { ...DEFAULTS[method] };
     if (method === 'xps') settings.region = defaultRegion();
     model = newModel();
@@ -937,6 +977,7 @@ function charLab() {
     $('chr-workspace').dataset.mobile = b.dataset.cvdMobile;
     for (const x of $('chr-mobile-nav').querySelectorAll('[data-cvd-mobile]')) x.setAttribute('aria-pressed', String(x === b));
   });
+  window.addEventListener('hashchange', () => { if (location.hash.startsWith('#char')) renderSettings(); });
   window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#char') && measuring) { measuring = false; progress = 1; renderClock(); update(); } });
 
   chooseMethod('stylus', 'thermalOx');

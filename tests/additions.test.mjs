@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CVD_RECIPES, cvdNewSettings, cvdRates } from '../src/cvd-model.mjs';
+import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdAldDisplayPhase } from '../src/cvd-chamber.mjs';
+import { stackReflectance, effectiveSubstrateOptics, FILM_OPTICS } from '../src/optics.mjs';
+import { CHR_SAMPLES, chrStockerSample, chrMeasurable, chrXrrCurve, chrXpsPeaks, chrEdsLines, chrSeData } from '../src/char-model.mjs';
+import { SUBSTRATES } from '../src/instruments.mjs';
+
+test('every CVD recipe draws molecules with a legend, and the chamber keeps them in one layer', () => {
+  for (const [id, recipe] of Object.entries(CVD_RECIPES)) {
+    const settings = cvdNewSettings(id);
+    const rates = cvdRates(settings);
+    for (const t of [0.3, 2.1, 5.7]) {
+      const markup = cvdMoleculesMarkup(settings, rates, t, recipe.method);
+      assert.match(markup, /<use href="#cvd-mol-/, id);
+      assert.doesNotMatch(markup, /NaN|undefined/, id);
+    }
+    assert.match(cvdMoleculeLegend(recipe), /precursor/, id);
+    const chamber = cvdChamberMarkup(settings, rates, '#888', { t: 1 });
+    assert.match(chamber, /id="cvd-molecules"/);
+    for (const used of chamber.matchAll(/href="#cvd-mol-([A-Za-z0-9]+)"/g)) assert.match(chamber, new RegExp(`id="cvd-mol-${used[1]}"`), `${id}: ${used[1]}`);
+  }
+  assert.deepEqual([0, 2, 4, 6, 9].map(cvdAldDisplayPhase), ['A', 'P1', 'B', 'P2', 'A']);
+});
+
+test('a thermal oxide substrate is an exact oxide layer under the film', () => {
+  const bare = stackReflectance(null, 0, 'sio2-100');
+  const silica = stackReflectance('Silica', 100, 'silicon');
+  bare.forEach((r, i) => assert.ok(Math.abs(r - silica[i]) < 1e-9));
+  // 100 nm of silica on 200 nm oxide is 300 nm of oxide.
+  const stacked = stackReflectance('Silica', 100, 'sio2-200');
+  const thick = stackReflectance('Silica', 300, 'silicon');
+  stacked.forEach((r, i) => assert.ok(Math.abs(r - thick[i]) < 1e-9));
+  assert.equal(effectiveSubstrateOptics(FILM_OPTICS.Gold, 'silicon'), effectiveSubstrateOptics(FILM_OPTICS.Gold, 'silicon'));
+  for (const nm of [100, 300, 500, 1000]) assert.ok(SUBSTRATES[`sio2-${nm}`].limit > 1000);
+});
+
+test('Stocker wafers become Inspection Room samples that the instruments can measure', () => {
+  const au = chrStockerSample({ film: 'Au', centre: 48, roughness: 1.1, substrate: 'sio2-300', sputtered: false, short: 'AB123' });
+  assert.equal(au.substrate, 'si');
+  assert.deepEqual(au.layers.map((l) => [l.mat, l.t]), [['au', 48], ['sio2', 300]]);
+  const al = chrStockerSample({ film: 'Al', centre: 1, roughness: 0.4, substrate: 'borofloat', sputtered: false, short: 'CD456' });
+  assert.ok(al.layers[0].t <= 0.5 && al.layers[1].t >= 0.5, 'a thin Al film is at most half oxidised');
+  assert.equal(chrStockerSample({ film: 'Ag', centre: 0.1, substrate: 'silicon', short: 'X' }), null);
+  Object.assign(CHR_SAMPLES, { 'stocker-au': au, 'stocker-ag': chrStockerSample({ film: 'Ag', centre: 60, roughness: 2, substrate: 'kapton', short: 'EF789' }) });
+  assert.ok(chrMeasurable('se', au) && !chrMeasurable('se', CHR_SAMPLES['stocker-ag']));
+  assert.ok(chrSeData('stocker-au', 70).every(([, psi, delta]) => Number.isFinite(psi) && Number.isFinite(delta)));
+  assert.ok(chrXrrCurve('stocker-au').every(([, r]) => Number.isFinite(r) && r > 0));
+  for (const id of ['stocker-au', 'stocker-ag']) {
+    assert.ok(chrXpsPeaks(id, 'al', 90).length > 0, id);
+    assert.ok(chrEdsLines(id, 15).lines.length > 0, id);
+  }
+});

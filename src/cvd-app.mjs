@@ -2,9 +2,9 @@ import { CVD_TECHNIQUES, CVD_METHODS, CVD_RECIPES, CVD_SOURCES, CVD_SNO2_DOPING,
   cvdStepCoverage, cvdTrenchProfile, cvdFlowProfile, cvdTemperatureRange, cvdTmgaVapourPressure, cvdLangDiameter, cvdFilamentEfficiency,
   cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions } from './cvd-model.mjs';
 import { LabFilmViews, labFilmSegments, labHexColour, recipeInfoMarkup } from './film-views.mjs';
-import { cvdChamberMarkup } from './cvd-chamber.mjs';
+import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdAldDisplayPhase } from './cvd-chamber.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
-import { stackColour, stackColourCSS } from './optics.mjs';
+import { THERMAL_OXIDE_NM, stackColour, stackColourCSS } from './optics.mjs';
 
 function cvdLab() {
   const $ = (id) => document.getElementById(id);
@@ -25,6 +25,7 @@ function cvdLab() {
   let rates = cvdRates(settings);
   let plot = 'regime';
   let showTemperature = true;
+  let oxideNm = 300; // thermal oxide under the film, when that substrate is chosen
   let mode = 'preview';
   let duration = 30; // min
   let running = false;
@@ -41,9 +42,11 @@ function cvdLab() {
   const previewThickness = () => isAld() ? rates.gpc * settings.cycles : rates.vNmMin * duration;
   const thickness = () => mode === 'preview' ? previewThickness() : grown;
 
+  const lightboxWafer = () => settings.substrate === 'oxide' ? `sio2-${oxideNm}` : substrateOptics[settings.substrate] ?? 'silicon';
+
   function filmColour(nm = thickness()) {
     const recipe = CVD_RECIPES[recipeId];
-    if (recipe.optics && nm > 0.2) return stackColourCSS(stackColour(recipe.optics, nm, substrateOptics[settings.substrate] ?? 'silicon'));
+    if (recipe.optics && nm > 0.2) return stackColourCSS(stackColour(recipe.optics, nm, lightboxWafer()));
     if (nm < 0.2) return 'transparent';
     return neutralFilm[recipe.film] ?? '#8a96a6';
   }
@@ -72,6 +75,7 @@ function cvdLab() {
     $('cvd-substrate').innerHTML = Object.entries(recipe.substrates).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     $('cvd-substrate').value = settings.substrate;
     $('cvd-substrate').disabled = Object.keys(recipe.substrates).length === 1;
+    $('cvd-oxide-control').hidden = settings.substrate !== 'oxide';
     $('cvd-hardware').textContent = info.hardware;
     renderSliders();
     renderDuration();
@@ -113,15 +117,21 @@ function cvdLab() {
   }
 
   // ---------------------------------------------------------------- chamber
-  let aldPhase = null;
+  // Molecules move on a real-time clock while a Growth run is active, and are
+  // shown as a still picture otherwise. ALD shows one slowed-down cycle.
+  const moving = () => running && !reducedMotion.matches;
+  const moleculeTime = () => moving() ? performance.now() / 1000 : isAld() ? 1.2 : 1.7;
+  function renderMolecules() {
+    const layer = document.getElementById('cvd-molecules');
+    if (layer) layer.innerHTML = cvdMoleculesMarkup(settings, rates, moleculeTime(), method);
+  }
   function renderChamber() {
     const art = $('cvd-chamber-art');
-    art.innerHTML = cvdChamberMarkup(settings, rates, filmColour(), { animate: running && !reducedMotion.matches, phase: running && isAld() ? aldPhase : null });
+    const t = moleculeTime();
+    art.innerHTML = cvdChamberMarkup(settings, rates, filmColour(), { animate: moving(), phase: running && isAld() ? cvdAldDisplayPhase(t) : null, t });
     art.classList.toggle('hide-labels', !labels);
     $('cvd-status').textContent = running ? 'Running' : mode === 'preview' ? 'Preview' : elapsed > 0 ? (elapsed >= plannedMinutes() - 1e-9 ? 'Complete' : 'Paused') : 'Standby';
-    const legend = [['precursor', rates.recipe.precursor], ...(rates.recipe.second ? [['second', rates.recipe.second]] : []),
-      ...(method === 'aacvd' ? [['droplet', 'Aerosol']] : []), ...(method === 'hwcvd' ? [['radical', 'Radicals']] : [])];
-    $('cvd-legend').innerHTML = legend.map(([cls, label]) => `<span><i class="cvd-key ${cls}"></i>${label}</span>`).join('');
+    $('cvd-legend').innerHTML = cvdMoleculeLegend(rates.recipe) + (method === 'aacvd' ? '<span><i class="cvd-key droplet"></i>Aerosol droplets</span>' : '');
   }
 
   // ---------------------------------------------------------------- metrics
@@ -411,7 +421,7 @@ function cvdLab() {
     const recipe = rates.recipe;
     const { conditions, basis } = cvdGrowthConditions(settings, rates);
     const { nm, sim, segments, reference } = labFilmSegments(conditions, thickness());
-    const key = `cvd|${recipeId}|${settings.substrate}|${JSON.stringify(conditions)}|${nm}`;
+    const key = `cvd|${recipeId}|${lightboxWafer()}|${JSON.stringify(conditions)}|${nm}`;
     $('cvd-graphic').hidden = true;
     $('cvd-extra').innerHTML = '';
     const tint = recipe.optics ? '#e3eceb' : labHexColour(filmColour(Math.max(50, thickness())));
@@ -421,7 +431,7 @@ function cvdLab() {
       $('cvd-caption').innerHTML = `${basis} Teaching model: the Atom Shop's lattice growth with arrival from the gas phase (less shadowing when the sticking coefficient is low). ${sim < nm ? 'Smooth growth reaches its final roughness within the top layers, so only those are simulated. ' : ''}Heights are to scale; lateral cells are not. ${gpu ? 'Drag or use arrow keys to rotate.' : ''}`;
     } else {
       const film = { name: recipe.optics ?? recipe.film, formula: recipe.formula, colour: tint };
-      const gpu = views.showLightbox({ key: `${key}|box`, segments, reference, nm, film, wafer: substrateOptics[settings.substrate] ?? 'silicon', name: recipe.label });
+      const gpu = views.showLightbox({ key: `${key}|box`, segments, reference, nm, film, wafer: lightboxWafer(), name: recipe.label });
       $('cvd-plot-meta').textContent = recipe.formula;
       $('cvd-caption').innerHTML = `${recipe.optics ? 'Interference colour from the film thickness and optical constants. ' : ''}Gloss from the modelled roughness. ${gpu ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Simplified view. Drag to tilt.'}`;
     }
@@ -520,14 +530,10 @@ function cvdLab() {
     elapsed += step;
     grown += isAld() ? rates.gpc * step / cycleMinutes() : rates.vNmMin * step;
     history.push([elapsed, grown]);
-    if (isAld()) {
-      const into = (elapsed / cycleMinutes()) % 1 * rates.cycleTime;
-      aldPhase = into < settings.pulseA ? 'A' : into < settings.pulseA + settings.purgeA ? 'P1' : into < settings.pulseA + settings.purgeA + settings.pulseB ? 'B' : 'P2';
-    }
     if (elapsed >= total - 1e-9) running = false;
     renderClock();
     renderMetrics();
-    if (now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; }
+    if (now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; } else renderMolecules();
     if (plot === 'growth' || plot === 'profile' || !running) renderPlot();
     renderRecipeInfo();
     if (running) requestAnimationFrame(frame);
@@ -564,7 +570,10 @@ function cvdLab() {
   });
   $('cvd-method').addEventListener('change', (e) => chooseMethod(e.target.value));
   $('cvd-recipe').addEventListener('change', (e) => chooseRecipe(e.target.value));
-  $('cvd-substrate').addEventListener('change', (e) => { settings.substrate = e.target.value; update(); });
+  $('cvd-substrate').addEventListener('change', (e) => { settings.substrate = e.target.value; $('cvd-oxide-control').hidden = settings.substrate !== 'oxide'; update(); });
+  $('cvd-oxide').innerHTML = THERMAL_OXIDE_NM.map((nm) => `<option value="${nm}">${nm} nm</option>`).join('');
+  $('cvd-oxide').value = oxideNm;
+  $('cvd-oxide').addEventListener('change', (e) => { oxideNm = Number(e.target.value); update(); });
   $('cvd-reset-recipe').addEventListener('click', () => chooseRecipe(recipeId));
   $('cvd-options').addEventListener('change', (e) => {
     const key = e.target.dataset.cvdOption;

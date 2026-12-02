@@ -77,55 +77,55 @@ export const WET_METHODS = {
     family: 'plating', label: 'DC electroplating', title: 'Electroplating',
     summary: 'A direct current reduces metal ions at the workpiece, the cathode. Transport through the Nernst diffusion layer limits how fast you can plate a good film.',
     hardware: 'Rectifier with ammeter and voltmeter, soluble anode of the plated metal, heater and agitation.',
-    recipes: ['acidCu', 'watts', 'silver'], plots: ['polar', 'nernst', 'cell', 'hull', 'throw', 'growth', 'film', 'morphology', 'lightbox'],
+    recipes: ['acidCu', 'watts', 'silver'], plots: ['polar', 'nernst', 'cell', 'hull', 'throw', 'growth', 'morphology', 'lightbox'],
   },
   pulse: {
     family: 'plating', label: 'Pulse plating', title: 'Pulse plating',
     summary: 'Short current pulses separated by pauses keep the pulsating diffusion layer thin, so the peak current density can exceed the DC limit.',
     hardware: 'Pulse rectifier, soluble anode, heater and agitation.',
-    recipes: ['acidCuPulse'], plots: ['pulse', 'nernst', 'polar', 'growth', 'film', 'morphology', 'lightbox'],
+    recipes: ['acidCuPulse'], plots: ['pulse', 'nernst', 'polar', 'growth', 'morphology', 'lightbox'],
   },
   anodize: {
     family: 'plating', label: 'Anodisation of aluminium', title: 'Anodisation',
     summary: 'Here the workpiece is the anode. Aluminium is oxidised and the oxide grows both into and out of the surface, so it adheres very well.',
     hardware: 'DC supply with the aluminium part as anode and a lead or stainless steel cathode, cooled acid bath.',
-    recipes: ['aaoSulfuric', 'aaoOxalic', 'barrier'], plots: ['pores', 'growth', 'film', 'morphology', 'lightbox'],
+    recipes: ['aaoSulfuric', 'aaoOxalic', 'barrier'], plots: ['pores', 'growth', 'morphology', 'lightbox'],
   },
   eless: {
     family: 'electroless', label: 'Autocatalytic (reducing agent)', title: 'Electroless plating',
     summary: 'A reducing agent in the bath supplies the electrons. The reaction runs only on a catalytic surface, so there is no power supply and the film is very uniform.',
     hardware: 'Heated bath, part on a rack, filtration. Plastics need etching and Sn/Pd activation first.',
-    recipes: ['niP', 'eCu'], plots: ['driving', 'rate', 'uniform', 'growth', 'film', 'morphology', 'lightbox'],
+    recipes: ['niP', 'eCu'], plots: ['driving', 'rate', 'uniform', 'growth', 'morphology', 'lightbox'],
   },
   displace: {
     family: 'electroless', label: 'Galvanic displacement', title: 'Immersion (displacement) plating',
     summary: 'A less noble substrate dissolves and a more noble metal deposits in its place. Deposition stops once the substrate is covered.',
     hardware: 'Heated immersion bath. No reducing agent and no power supply.',
-    recipes: ['immAu'], plots: ['driving', 'growth', 'film', 'morphology', 'lightbox'],
+    recipes: ['immAu'], plots: ['driving', 'growth', 'morphology', 'lightbox'],
   },
   dip: {
     family: 'solgel', label: 'Dip coating', title: 'Sol-gel dip coating',
     summary: 'The substrate is pulled out of a sol at a constant speed. The entrained liquid dries and gels within seconds and is then fired to an oxide film.',
     hardware: 'Dip coater with motorised stage, sol container, drying cabinet and furnace.',
-    recipes: ['silica', 'titania'], plots: ['chem', 'thickness', 'firing', 'film', 'morphology', 'lightbox'],
+    recipes: ['silica', 'titania'], plots: ['chem', 'thickness', 'firing', 'morphology', 'lightbox'],
   },
   spin: {
     family: 'solgel', label: 'Spin coating', title: 'Sol-gel spin coating',
     summary: 'A drop of sol spreads on a spinning substrate. Centrifugal thinning and evaporation set the thickness.',
     hardware: 'Spin coater with vacuum chuck, pipette, hot plate and furnace.',
-    recipes: ['silicaSpin', 'titaniaSpin'], plots: ['chem', 'thickness', 'firing', 'film', 'morphology', 'lightbox'],
+    recipes: ['silicaSpin', 'titaniaSpin'], plots: ['chem', 'thickness', 'firing', 'morphology', 'lightbox'],
   },
   cbd: {
     family: 'bath', label: 'Chemical bath deposition', title: 'Chemical bath deposition',
     summary: 'Metal ions held by a complexing agent meet a slowly released chalcogenide. Once the solubility product is exceeded the solid grows on the substrate and in the solution.',
     hardware: 'Beaker in a heated oil or water bath, stirrer, substrate holder and thermometer.',
-    recipes: ['cds'], plots: ['species', 'kinetics', 'growth', 'film', 'morphology', 'lightbox'],
+    recipes: ['cds'], plots: ['species', 'kinetics', 'growth', 'morphology', 'lightbox'],
   },
   silar: {
     family: 'bath', label: 'SILAR', title: 'Successive ionic layer adsorption and reaction',
     summary: 'The substrate dips in turn into a cation solution, rinse water, an anion solution and rinse water. Growth happens only on the substrate, cycle by cycle.',
     hardware: 'Four beakers and a programmable dipping arm.',
-    recipes: ['cdsSilar'], plots: ['cycle', 'growth', 'film', 'morphology', 'lightbox'],
+    recipes: ['cdsSilar'], plots: ['cycle', 'growth', 'morphology', 'lightbox'],
   },
 };
 
@@ -216,14 +216,14 @@ export const WET_RECIPES = {
   silica: {
     method: 'dip', label: 'Silica from TEOS', film: 'Sol-gel silica', formula: 'SiO₂', oxide: { M: 60.08, rho: 2200, n: 1.46 },
     reaction: 'Si(OC₂H₅)₄ + 2 H₂O → SiO₂ + 4 C₂H₅OH (hydrolysis and condensation)',
-    substrates: { si: 'Si wafer', glass: 'Float glass' },
+    substrates: { si: 'Si wafer', oxide: 'Si with thermal SiO₂', glass: 'Float glass' },
     defaults: { U: 2, conc: 0.5, r: 4, ethanol: 4, catalyst: 'acid', age: 0, Tfire: 500, layers: 1, substrate: 'si' },
     sources: ['brinker', 'brinkerScherer', 'faustini', 'kozuka'],
   },
   titania: {
     method: 'dip', label: 'Titania from Ti(OⁱPr)₄', film: 'Sol-gel titania', formula: 'TiO₂', oxide: { M: 79.87, rho: 3800, n: 2.45 },
     reaction: 'Ti(OⁱPr)₄ + 2 H₂O → TiO₂ + 4 ⁱPrOH (acetylacetone slows hydrolysis)',
-    substrates: { glass: 'Float glass', si: 'Si wafer' },
+    substrates: { glass: 'Float glass', si: 'Si wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { U: 2, conc: 0.4, r: 2, ethanol: 20, catalyst: 'acid', age: 0, Tfire: 450, layers: 1, substrate: 'glass' },
     sources: ['brinkerScherer', 'kozuka'],
   },
@@ -708,7 +708,7 @@ export function wetDefaultMinutes(recipeId) {
 // amorphous as plated (Mallory and Hajdu); liquid sol-gel films level by surface
 // tension; cluster growth in CBD gives rough, porous films (Lincot).
 const wetLimit = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-const WET_AFFINITY = { seed: .8, copper: .8, brass: .75, niP: .8, steel: .66, alu: .6, al99: .6, al1050: .6, al6061: .6, abs: .3, pcb: .3, glass: .36, fto: .5, cigs: .55, si: .45 };
+const WET_AFFINITY = { seed: .8, copper: .8, brass: .75, niP: .8, steel: .66, alu: .6, al99: .6, al1050: .6, al6061: .6, abs: .3, pcb: .3, glass: .36, fto: .5, cigs: .55, si: .45, oxide: .36 };
 
 export function wetGrowthConditions(settings, rates) {
   const recipe = rates.recipe;

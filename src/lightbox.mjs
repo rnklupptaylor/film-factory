@@ -1,5 +1,5 @@
 import { makeMorphology } from './microstructure.mjs';
-import { FILM_OPTICS, SUBSTRATE_OPTICS, stackColour, stackColourCSS } from './optics.mjs';
+import { FILM_OPTICS, SUBSTRATE_OPTICS, effectiveSubstrateOptics, oxideThickness, stackColour, stackColourCSS } from './optics.mjs';
 
 const FILM_COLOURS = {
   Silver: '#e1e6eb', Aluminium: '#c4ccd1', Gold: '#eec354', Chromium: '#adbabf',
@@ -12,6 +12,12 @@ const SUBSTRATE_FINISH = {
   // Substrates of the Reaction Room and the Wet Lab.
   aluminium: ['#c4ccd1', .85, .06, 0], copper: ['#c98460', .85, .06, 0], brass: ['#c9a84f', .85, .06, 0], abs: ['#d8d3c6', .02, .09, 0], pcb: ['#9c8f4e', .03, .12, 0],
 };
+// Thermally oxidised silicon: polished silicon whose colour is the oxide's interference colour.
+function substrateFinish(wafer) {
+  if (!oxideThickness(wafer)) return SUBSTRATE_FINISH[wafer] ?? SUBSTRATE_FINISH.silicon;
+  const hex = stackColour(null, 0, wafer).map((x) => Math.round(255 * Math.min(1, Math.max(0, x))).toString(16).padStart(2, '0')).join('');
+  return [`#${hex}`, .36, .024, 0];
+}
 const TRANSPARENT_FILMS = new Set(['Indium tin oxide', 'Silica', 'Alumina']);
 
 // Contours and tight bounds of the supplied FAU wordmark, in SVG units.
@@ -469,7 +475,7 @@ export class FilmLightbox {
     this.opticsFilm = film.optics ?? (FILM_OPTICS[film.name] ? film.name : null);
     this.wafer = wafer;
     const transparent = film.transparent ?? (TRANSPARENT_FILMS.has(film.name) || Boolean(opticsTable?.every(([, k]) => k === 0)));
-    const [substrateColour, substrateMetal, substrateRoughness, transmission] = SUBSTRATE_FINISH[wafer] ?? SUBSTRATE_FINISH.silicon;
+    const [substrateColour, substrateMetal, substrateRoughness, transmission] = substrateFinish(wafer);
     this.substrateColour = substrateColour;
     this.transmission = transmission;
     this.transparentFilm = transparent;
@@ -488,7 +494,7 @@ export class FilmLightbox {
       gl.uniform4fv(uniform.filmFinish, finishChannels(this.filmColour, transparent ? .04 : .82));
       gl.uniform4fv(uniform.baseFinish, finishChannels(substrateColour, substrateMetal));
       const filmOptics = opticsTable ?? SUBSTRATE_OPTICS.silicon;
-      const substrateOptics = SUBSTRATE_OPTICS[wafer] ?? SUBSTRATE_OPTICS.silicon;
+      const substrateOptics = effectiveSubstrateOptics(filmOptics, wafer);
       gl.uniform3fv(uniform.filmOpticsN, Float32Array.from(filmOptics, ([n]) => n));
       gl.uniform3fv(uniform.filmOpticsK, Float32Array.from(filmOptics, ([, k]) => k));
       gl.uniform3fv(uniform.substrateOpticsN, Float32Array.from(substrateOptics, ([n]) => n));

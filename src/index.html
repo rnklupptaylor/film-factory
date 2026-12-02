@@ -160,6 +160,7 @@
           </fieldset>
           <div id="distance-control"></div>
           <label class="setting-select"><span id="substrate-label">Substrate</span><select id="wafer" aria-labelledby="substrate-label" aria-describedby="substrate-limit"></select><span id="substrate-limit" class="wafer-limit"></span></label>
+          <label class="setting-select" id="oxide-control" hidden><span>Thermal oxide thickness</span><select id="oxide-thickness"></select></label>
           <div id="substrate-temperature-control"></div>
         </div>
         <p class="hardware-note" id="hardware-note"></p>
@@ -292,6 +293,7 @@
             <div id="cvd-sliders" class="source-sliders"></div>
           </fieldset>
           <label class="setting-select"><span>Substrate</span><select id="cvd-substrate"></select></label>
+          <label class="setting-select" id="cvd-oxide-control" hidden><span>Thermal oxide thickness</span><select id="cvd-oxide"></select></label>
         </div>
         <p class="hardware-note" id="cvd-hardware"></p>
         <div id="cvd-recipe-info" class="recipe-info"></div>
@@ -371,6 +373,7 @@
             <div id="wet-sliders" class="source-sliders"></div>
           </fieldset>
           <label class="setting-select"><span>Substrate</span><select id="wet-substrate"></select></label>
+          <label class="setting-select" id="wet-oxide-control" hidden><span>Thermal oxide thickness</span><select id="wet-oxide"></select></label>
         </div>
         <p class="hardware-note" id="wet-hardware"></p>
         <div id="wet-recipe-info" class="recipe-info"></div>

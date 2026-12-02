@@ -127,7 +127,7 @@ export function effectiveSubstrateOptics(filmOptics, substrate) {
   return filmOptics.map(([n, k], index) => {
     const r = oxideStackAmplitude([n, -k], index, oxideNm);
     const eff = cDiv(cMul([n, -k], [1 - r[0], -r[1]]), [1 + r[0], r[1]]);
-    return [eff[0], Math.max(0, -eff[1])];
+    return [eff[0], -eff[1]]; // k may come out negative: an effective index, not a material
   });
 }
 
