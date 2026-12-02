@@ -21,7 +21,6 @@ function charLab() {
     return Number(value.toPrecision(digits)).toString().replace('-', '−');
   };
   const nmText = (nm) => (Math.abs(nm) >= 1000 ? `${sig(nm / 1000)} µm` : `${sig(nm)} nm`);
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Appearance of each sample (interference colours from the film optics where
   // the film is transparent).
@@ -263,7 +262,7 @@ function charLab() {
   function renderBench() {
     const art = $('chr-bench-art');
     const s = { ...settings, objectiveLabel: CHR_OBJECTIVES[settings.objective]?.label };
-    art.innerHTML = chrBenchMarkup(method, s, benchData(), COLOURS[sampleId], measuring && !reducedMotion.matches ? { p: progress, t: progress * MEASURE_SECONDS } : null);
+    art.innerHTML = chrBenchMarkup(method, s, benchData(), COLOURS[sampleId], measuring ? { p: progress, t: progress * MEASURE_SECONDS } : null);
     art.classList.toggle('hide-labels', !labels);
     $('chr-status').textContent = measuring ? `Measuring ${num(progress * 100, 0)} %` : 'Ready';
   }

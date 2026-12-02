@@ -14,7 +14,6 @@ function cvdLab() {
     if (value !== 0 && (Math.abs(value) < 0.01 || Math.abs(value) >= 1e5)) return sci(value, digits - 1);
     return Number(value.toPrecision(digits)).toString().replace('-', '−');
   };
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const substrateOptics = { si: 'silicon', oxide: 'silicon', glass: 'borofloat', poly: 'polycarbonate', steel: 'steel' };
   const neutralFilm = { 'Gallium arsenide': '#5c6672', 'Titanium carbide': '#b7a77a', 'Chromium carbide': '#a3a9b1', Silicon: '#6f7884' };
 
@@ -119,7 +118,9 @@ function cvdLab() {
   // ---------------------------------------------------------------- chamber
   // Molecules move on a real-time clock while a Growth run is active, and are
   // shown as a still picture otherwise. ALD shows one slowed-down cycle.
-  const moving = () => running && !reducedMotion.matches;
+  // Like the Atom Shop, a run started by the user always animates (the system
+  // reduced-motion setting is not applied to the teaching animation).
+  const moving = () => running;
   const moleculeTime = () => moving() ? performance.now() / 1000 : isAld() ? 1.2 : 1.7;
   function renderMolecules() {
     const layer = document.getElementById('cvd-molecules');
@@ -129,6 +130,8 @@ function cvdLab() {
     const art = $('cvd-chamber-art');
     const t = moleculeTime();
     art.innerHTML = cvdChamberMarkup(settings, rates, filmColour(), { animate: moving(), phase: running && isAld() ? cvdAldDisplayPhase(t) : null, t });
+    // A redrawn SVG restarts its SMIL clock; continue from the page clock so bubbles and stirrers keep moving smoothly.
+    art.querySelector('svg')?.setCurrentTime?.(performance.now() / 1000);
     art.classList.toggle('hide-labels', !labels);
     $('cvd-status').textContent = running ? 'Running' : mode === 'preview' ? 'Preview' : elapsed > 0 ? (elapsed >= plannedMinutes() - 1e-9 ? 'Complete' : 'Paused') : 'Standby';
     $('cvd-legend').innerHTML = cvdMoleculeLegend(rates.recipe) + (method === 'aacvd' ? '<span><i class="cvd-key droplet"></i>Aerosol droplets</span>' : '');

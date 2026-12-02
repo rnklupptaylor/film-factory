@@ -14,7 +14,6 @@ function wetLab() {
     if (value !== 0 && (Math.abs(value) < 0.01 || Math.abs(value) >= 1e5)) return sci(value, digits - 1);
     return Number(value.toPrecision(digits)).toString().replace('-', '−');
   };
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   let technique = 'plating';
   let method = 'dc';
@@ -129,7 +128,9 @@ function wetLab() {
 
   function renderChamber() {
     const art = $('wet-chamber-art');
-    art.innerHTML = wetCellMarkup(settings, rates, filmColour(), { animate: running && !reducedMotion.matches, phase: isCycles() ? silarPhase : null });
+    art.innerHTML = wetCellMarkup(settings, rates, filmColour(), { animate: running, phase: isCycles() ? silarPhase : null });
+    // A redrawn SVG restarts its SMIL clock; continue from the page clock so bubbles and stirrers keep moving smoothly.
+    art.querySelector('svg')?.setCurrentTime?.(performance.now() / 1000);
     art.classList.toggle('hide-labels', !labels);
     $('wet-status').textContent = running ? 'Running' : mode === 'preview' ? 'Preview' : elapsed > 0 ? (elapsed >= plannedMinutes() - 1e-9 ? 'Complete' : 'Paused') : 'Standby';
     const legend = method === 'dc' || method === 'pulse' ? [['precursor', `${rates.recipe.metal === 'Ag' ? 'Ag complex' : `${rates.recipe.metal}²⁺`} ions`]]
