@@ -23,10 +23,19 @@ test('APCVD Si from silane: reaction controlled at low T (35 kcal/mol), transpor
   const grow = cvdGrowthConditions({ ...cvdNewSettings('siEpi'), x: 0.8 }, dusty);
   assert.equal(grow.conditions.single, false);
   assert.ok(grow.conditions.hops <= .3);
-  // Arrhenius slope in the reaction-controlled range is 1.52 eV.
-  const v1 = at(600).vNmMin, v2 = at(620).vNmMin;
-  const ea = Math.log(v2 / v1) / (1 / cvdKelvin(600) - 1 / cvdKelvin(620)) * 8.617e-5;
-  assert.ok(Math.abs(ea - 1.52) < 0.12, `Ea = ${ea}`);
+  // k_r follows Bloem's 1.52 eV and matches the LPCVD polysilicon rate constant at 620 °C.
+  const ea = Math.log(at(700).kr / at(600).kr) / (1 / cvdKelvin(600) - 1 / cvdKelvin(700)) * 8.617333e-5;
+  assert.ok(Math.abs(ea - 1.52) < 0.01, `Ea = ${ea}`);
+  const lp = cvdRates(cvdNewSettings('polySi'));
+  assert.ok(Math.abs(at(620).kr / lp.kr - 1) < 1e-6, `${at(620).kr} vs ${lp.kr}`);
+  // The film degrades gradually as the particle risk grows: no jump between 5 K steps.
+  let last = null;
+  for (let T = 1000; T <= 1200; T += 5) {
+    const s = { ...cvdNewSettings('siEpi'), T };
+    const { hops } = cvdGrowthConditions(s, cvdRates(s)).conditions;
+    if (last) assert.ok(hops / last > .7, `${T} °C: ${last} → ${hops}`);
+    last = hops;
+  }
 });
 
 test('LPCVD polysilicon hits its 15 nm/min anchor at 620 °C and 40 Pa', () => {

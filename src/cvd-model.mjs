@@ -123,9 +123,9 @@ export const CVD_RECIPES = {
     reaction: 'SiH₄ (g) → Si (s) + 2 H₂ (g)',
     precursor: 'SiH₄', precursorMass: 32.12, carrier: 'H₂',
     N: 4.99e28, nLabel: 'Si atoms',
-    // Ea = 35 kcal/mol in the reaction-controlled range (Bloem, 0.1 % SiH₄ in H₂); k0 puts
-    // k_r = h_δ at 850 °C, so 1000 °C epitaxy is transport controlled at ≈ 1 µm/min, as Bloem reports.
-    k0: 6.2e5, Ea: 1.52,
+    // Ea = 35 kcal/mol in the reaction-controlled range (Bloem, 0.1 % SiH₄ in H₂). k0 is set
+    // below so that k_r equals the LPCVD polysilicon anchor at 620 °C: one silane kinetics for both.
+    Ea: 1.52,
     hRef: 0.10, hRefK: 1178.15, hRefFlow: 10, // h_δ = 10 cm/s at 905 °C, 1 atm, 10 slm
     substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
     defaults: { T: 1000, p: 1013, x: 0.1, flow: 10, tilt: 0, substrate: 'si' },
@@ -343,6 +343,14 @@ export const CVD_RECIPES = {
     species: { pre: 'DEZ', co: 'H2O', carrier: 'N2', by: 'C2H6' },
   },
 };
+
+// Silane pyrolysis has one surface rate constant: APCVD silicon takes k_r at 620 °C from
+// the LPCVD polysilicon anchor (15 nm/min at 40 Pa SiH₄) and extrapolates with Bloem's 1.52 eV.
+{
+  const a = CVD_RECIPES.polySi.anchor, aK = a.T + 273.15;
+  const krA = a.v * 1e-9 / 60 * CVD_RECIPES.polySi.N * 1.380649e-23 * aK / a.pg;
+  CVD_RECIPES.siEpi.k0 = krA * Math.exp(CVD_RECIPES.siEpi.Ea / (8.617333262e-5 * aK));
+}
 
 // ---------------------------------------------------------------------------
 // 2-step model (Grove)
@@ -675,8 +683,13 @@ export function cvdRates(settings) {
       ? settings.x / 0.1 * Math.exp(-2.2 / CVD_KB_EV * (1 / kelvin - 1 / 1273.15)) / 1.5
       : pg / 100 * Math.exp(-2.2 / CVD_KB_EV * (1 / kelvin - 1 / 1373));
     out.gasPhase = risk > 3 ? 'High' : risk > 1 ? 'Moderate' : 'Low';
-    if (settings.recipe === 'siEpi' && out.gasPhase === 'High') out.structure = 'Poorly ordered polycrystalline Si: particles from the gas phase fall on the film (hazy, rough)';
-    else if (settings.recipe === 'siEpi' && out.gasPhase === 'Moderate' && settings.substrate === 'si') out.notes.push('Some particles land on the film and disturb the crystal: stacking faults and hillocks.');
+    // Share of the growth disturbed by particles: rises smoothly from 0 (risk 1) to 1 (risk 5), illustrative.
+    out.particles = cvdClamp((risk - 1) / 4, 0, 1);
+    if (settings.recipe === 'siEpi' && out.particles >= .5) out.structure = 'Poorly ordered polycrystalline Si: particles from the gas phase fall on the film (hazy, rough)';
+    else if (settings.recipe === 'siEpi' && out.particles > 0 && settings.substrate === 'si') {
+      out.structure = 'Epitaxial Si with particle defects (stacking faults, hillocks)';
+      out.notes.push('Some particles land on the film and disturb the crystal: stacking faults and hillocks.');
+    }
     if (out.gasPhase !== 'Low') out.warnings.push(`${out.gasPhase} risk of gas-phase nucleation: particles form above the substrate at high p_g.`);
   } else if (method === 'lpcvd') {
     const pTot = settings.p * 100;
@@ -1001,11 +1014,16 @@ export function cvdGrowthConditions(settings, rates) {
   const affinity = Math.min(.92, single ? .92 : recipe.method === 'ald' ? .85 : (CVD_AFFINITY[settings.substrate] ?? .45) + (amorphous ? .2 : 0));
   // Low reactive sticking (reaction control) means little shadowing; ALD none.
   const angularSpread = recipe.method === 'ald' ? 0 : rates.sticking !== undefined ? Math.min(1.1, .2 + 2 * Math.sqrt(rates.sticking)) : 1.1;
-  // Particles nucleated in the gas phase roughen the film and break up the crystal.
-  const dusty = rates.gasPhase === 'High' && recipe.method === 'apcvd';
-  const conditions = { hops: dusty ? Math.min(hops, .3) : hops, angularSpread: dusty ? 1.1 : angularSpread, affinity, amorphous, single, theta: null, dose: 0,
-    ...(micro ? { seeds: 60 } : {}) };
-  const basis = dusty ? 'Gas-phase particles land on the film: many nuclei and a rough, hazy surface.' : single ? 'Epitaxial: the film continues the substrate crystal, so there are no grain boundaries.'
+  // Particles nucleated in the gas phase roughen the film and break up the crystal,
+  // in proportion to the share of growth they disturb (smooth, illustrative).
+  const dust = recipe.method === 'apcvd' ? rates.particles ?? 0 : 0;
+  const dusty = dust >= .5;
+  const dustyHops = dust > 0 ? Math.exp(Math.log(hops) + dust * (Math.log(Math.min(hops, .3)) - Math.log(hops))) : hops;
+  const seedsFrom = (h) => 13 + 19 / (1 + h); // the lattice model's default nucleus count
+  const conditions = { hops: dustyHops, angularSpread: angularSpread + dust * (1.1 - angularSpread), affinity, amorphous, single, theta: null, dose: 0,
+    ...(dust > 0 ? { seeds: Math.round(seedsFrom(dustyHops) + dust * (60 - seedsFrom(dustyHops))) } : micro ? { seeds: 60 } : {}) };
+  const basis = dusty ? 'Gas-phase particles land on the film: many nuclei and a rough, hazy surface.'
+    : dust > 0 ? 'Epitaxial film disturbed by some particles from the gas phase: defects and growing roughness.' : single ? 'Epitaxial: the film continues the substrate crystal, so there are no grain boundaries.'
     : amorphous ? 'Amorphous film: no grains.'
       : micro ? 'Fine-grained film: many nuclei.' : 'Polycrystalline film.';
   return { conditions, basis, structure };
