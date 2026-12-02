@@ -1,4 +1,4 @@
-import { WET_TECHNIQUES, WET_METHODS, WET_RECIPES, WET_SOURCES, WET_AGITATION, WET_SILVER_COMPLEX, WET_F, wetKelvin, wetNewSettings, wetControls, wetOptions,
+import { WET_TECHNIQUES, WET_METHODS, WET_RECIPES, WET_SOURCES, WET_ANODISE_COLOURS, WET_AGITATION, WET_SILVER_COMPLEX, WET_F, wetKelvin, wetNewSettings, wetControls, wetOptions,
   wetRates, wetThickness, wetDefaultMinutes, wetHaringBlum, wetHullCurrent, wetGelTime, wetSolGel, wetCdSpeciation, wetCbd, wetCbdThickness,
   wetElectrolessNi, wetElectrolessCu, wetImmersionGold, wetAnodize, wetGrowthConditions } from './wet-model.mjs';
 import { LabFilmViews, labFilmSegments, labHexColour, labPoreMorphology, recipeInfoMarkup } from './film-views.mjs';
@@ -52,7 +52,7 @@ function wetLab() {
         return settings.complex === 'none' ? '#b9bcbf' : '#e6e9ec';
       case 'anodize':
         if (recipe.control === 'barrier') return stackColourCSS(stackColour('Amorphous alumina', nm, 'aluminium'));
-        return settings.colour === 'dye' ? '#2f6fb3' : settings.colour === 'electrolytic' ? '#6b4a2b' : '#d3d8dd';
+        return (WET_ANODISE_COLOURS[settings.colour] ?? WET_ANODISE_COLOURS.none).hex;
       case 'eless': return recipe.metal === 'Ni' ? '#aaa79f' : '#c27a50';
       case 'displace': return nm > 40 ? '#d4a93c' : '#c7b27a';
       case 'dip': case 'spin': {
@@ -539,13 +539,15 @@ function wetLab() {
     const rows = [['Film', `${recipe.film} (${recipe.formula ?? recipe.metal})`], ['Thickness h', nmText(h)]];
     if (method === 'dc' || method === 'pulse') rows.push(['Appearance', r.quality.label], ['Grain size (estimate)', `≈ ${sig(r.grain, 2)} µm`], ['Current efficiency', `${num(100 * r.eff, 1)} %`], ['Cathode potential', `${num(r.E, 3)} V vs SHE`]);
     if (method === 'anodize') rows.push(['Structure', recipe.control === 'barrier' ? 'Dense amorphous barrier oxide' : `Porous, ${r.order > 0.7 ? 'self-ordered' : 'disordered'} pores`],
-      ['Sealing', settings.seal === 'water' ? 'Boehmite (AlOOH) fills the pores (Ono and Asoh)' : 'Open pores'], ['Colour', { none: 'Clear', dye: 'Organic dye in the pores (lower UV resistance)', electrolytic: 'Sn deposited in the pore bottoms (UV stable)' }[settings.colour]]);
+      ['Sealing', { water: 'Boehmite (AlOOH) fills the pores (Ono and Asoh)', nickel: 'Boehmite fills the pores; 0.5 % nickel acetate in the seal stops dye leaching (Stiller)' }[settings.seal] ?? 'Open pores'],
+      ...(recipe.control === 'current' ? [['Colour', (WET_ANODISE_COLOURS[settings.colour] ?? WET_ANODISE_COLOURS.none).detail]] : []));
     if (method === 'eless' && recipe.metal === 'Ni') rows.push(['Phosphorus', `${num(r.P, 1)} wt% (${r.P > 10.5 ? 'high' : r.P > 4 ? 'medium' : 'low'} P)`],
       ['Structure', settings.heat === 'h400' ? 'Crystalline Ni + Ni₃P' : r.P > 9 ? 'Amorphous' : r.P > 5 ? 'Amorphous + nanocrystalline' : 'Nanocrystalline'],
       ['Hardness (typical)', settings.heat === 'h400' ? '≈ 850–1000 HV' : '≈ 500–650 HV'], ['NaH₂PO₂ used', '≈ 4 mol per mol Ni (Mallory)']);
     if (method === 'dip' || method === 'spin') rows.push(['Refractive index n', num(r.n, 3)], ['Porosity', `${num(100 * r.porosity, 0)} %`], ['Phase', r.phase], ['Critical thickness per coating', `≈ ${nmText(r.critical * 1e9)}`]);
     if (method === 'cbd' || method === 'silar') rows.push(['Band gap (bulk CdS)', '2.42 eV, yellow'], ['Structure', 'Cubic and hexagonal CdS (nanocrystalline)'], ...(method === 'cbd' ? [['Growth mode', r.mode.label]] : []));
-    $('wet-recipe-info').innerHTML = recipeInfoMarkup(rows, r.warnings, r.notes, sources(recipe.sources));
+    const extra = method === 'anodize' ? [...(WET_ANODISE_COLOURS[settings.colour]?.sources ?? []), ...(settings.seal === 'nickel' ? ['stiller', 'heubach'] : [])] : [];
+    $('wet-recipe-info').innerHTML = recipeInfoMarkup(rows, r.warnings, r.notes, sources([...new Set([...recipe.sources, ...extra])]));
   }
 
   // ---------------------------------------------------------------- run

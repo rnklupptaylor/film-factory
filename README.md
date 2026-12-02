@@ -38,7 +38,8 @@ The CVD Theory sections give the 2-step model, h_δ and k_r scaling, reactive st
 
 ## In The Wet Lab
 
-- **Electroplating** covers DC plating of acid copper, Watts nickel and silver with a choice of complexing agent, pulse plating of copper, and anodisation of aluminium in sulfuric or oxalic acid (porous) or a neutral tartrate or borate bath (barrier oxide).
+- **Electroplating** covers DC plating of acid copper, Watts nickel and silver with a choice of complexing agent, and pulse plating of copper.
+- **Anodising** covers aluminium in sulfuric or oxalic acid (porous) or a neutral tartrate or borate bath (barrier oxide), with colouring by organic dyes, electrolytic tin, nickel or copper deposits, or ferric ammonium oxalate and cobalt–permanganate dips, and hot-water or nickel-acetate sealing.
 - **Electroless** covers autocatalytic Ni–P with hypophosphite, formaldehyde-reduced copper on a catalysed board, and galvanic displacement (immersion) gold on nickel.
 - **Sol-gel** covers dip and spin coating of silica and titania, with drying and firing that shrink the film and set its porosity.
 - **Chemical bath** covers CdS from a cadmium salt, thiourea and ammonia, and SILAR with alternating cation and anion dips.

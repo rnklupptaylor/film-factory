@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CVD_RECIPES, cvdNewSettings, cvdRates } from '../src/cvd-model.mjs';
-import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdAldDisplayPhase } from '../src/cvd-chamber.mjs';
+import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdMoleculeGlyph, cvdAldDisplayPhase } from '../src/cvd-chamber.mjs';
 import { stackReflectance, effectiveSubstrateOptics, FILM_OPTICS } from '../src/optics.mjs';
 import { CHR_SAMPLES, chrStockerSample, chrMeasurable, chrXrrCurve, chrXpsPeaks, chrEdsLines, chrSeData } from '../src/char-model.mjs';
 import { SUBSTRATES } from '../src/instruments.mjs';
@@ -12,14 +12,21 @@ test('every CVD recipe draws molecules with a legend, and the chamber keeps them
     const rates = cvdRates(settings);
     for (const t of [0.3, 2.1, 5.7]) {
       const markup = cvdMoleculesMarkup(settings, rates, t, recipe.method);
-      assert.match(markup, /<use href="#cvd-mol-/, id);
+      assert.match(markup, /fill="url\(#cvd-atom-/, id);
       assert.doesNotMatch(markup, /NaN|undefined/, id);
     }
     assert.match(cvdMoleculeLegend(recipe), /precursor/, id);
     const chamber = cvdChamberMarkup(settings, rates, '#888', { t: 1 });
     assert.match(chamber, /id="cvd-molecules"/);
-    for (const used of chamber.matchAll(/href="#cvd-mol-([A-Za-z0-9]+)"/g)) assert.match(chamber, new RegExp(`id="cvd-mol-${used[1]}"`), `${id}: ${used[1]}`);
+    for (const used of chamber.matchAll(/url\(#(cvd-[A-Za-z0-9-]+)\)/g)) assert.match(chamber, new RegExp(`id="${used[1]}"`), `${id}: ${used[1]}`);
+    assert.doesNotMatch(chamber, /NaN|undefined/, id);
+    assert.match(chamber, /class="cvd-pipe-bore"/, id);
+    assert.match(chamber, /Pressure gauge/, id);
   }
+  // Silane is tetrahedral (four H), ammonia a pyramid (three H): both stay distinguishable.
+  const hydrogens = (svg) => (svg.match(/cvd-atom-H\)/g) ?? []).length;
+  assert.equal(hydrogens(cvdMoleculeGlyph('SiH4')), 4);
+  assert.equal(hydrogens(cvdMoleculeGlyph('NH3')), 3);
   assert.deepEqual([0, 2, 4, 6, 9].map(cvdAldDisplayPhase), ['A', 'P1', 'B', 'P2', 'A']);
 });
 
@@ -50,4 +57,18 @@ test('Stocker wafers become Inspection Room samples that the instruments can mea
     assert.ok(chrXpsPeaks(id, 'al', 90).length > 0, id);
     assert.ok(chrEdsLines(id, 15).lines.length > 0, id);
   }
+});
+
+test('anodising is its own technique, and every colouring recipe has a shade, conditions and sources', async () => {
+  const { WET_TECHNIQUES, WET_ANODISE_COLOURS, WET_SOURCES, wetOptions } = await import('../src/wet-model.mjs');
+  assert.deepEqual(WET_TECHNIQUES.anodising.methods, ['anodize']);
+  assert.ok(!WET_TECHNIQUES.plating.methods.includes('anodize'));
+  for (const [key, colour] of Object.entries(WET_ANODISE_COLOURS)) {
+    assert.match(colour.hex, /^#[0-9a-f]{6}$/, key);
+    assert.ok(colour.detail, key);
+    for (const source of colour.sources) assert.ok(WET_SOURCES[source], `${key}: ${source}`);
+  }
+  const options = wetOptions('aaoSulfuric').find(([k]) => k === 'colour')[2].map(([k]) => k);
+  assert.deepEqual(options, Object.keys(WET_ANODISE_COLOURS));
+  assert.equal(wetOptions('aaoOxalic').find(([k]) => k === 'colour'), undefined);
 });

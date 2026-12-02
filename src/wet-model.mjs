@@ -17,6 +17,13 @@ export const WET_SOURCES = {
   ibl: { label: 'Ibl · Some theoretical aspects of pulse electrolysis, Surf. Technol. 10 (1980) 81' },
   domagalski: { label: 'Domagalski, Xifre-Perez & Marsal · Nanoporous anodic alumina (2021)', href: 'https://doi.org/10.3390/nano11020430' },
   ono: { label: 'Ono & Asoh · Hot-water sealing of anodic films, Corros. Sci. 181 (2021) 109221' },
+  heubach: { label: 'Heubach · Sanodal, Sanodure and Sanodye dyes for anodised aluminium, shade card SPA 3001 (2022)', href: 'https://www.omya.com/Documents/Alu/Heubach%20ShadeCard%20Pigments%20Special%20Applications%20Sanodal%20Sanodure%20and%20Sanodye.pdf' },
+  jozefowicz: { label: 'Jozefowicz · Dyeing anodized aluminum, Plat. Surf. Finish. (May 2001) 104', href: 'https://sterc.org/pdf/psf2001/01may104.pdf' },
+  stiller: { label: 'Stiller · Coloring anodized aluminum, Metal Finishing', href: 'https://p2infohouse.org/ref/29/28190.pdf' },
+  grubbs: { label: 'Grubbs · Electrolytic coloring: a primer, Plat. Surf. Finish. (June 2001) 58', href: 'https://nmfrc.org/pdf/psf2001/01jun58.pdf' },
+  snGoldPatent: { label: 'US 4,042,469 · Electrolytic colouring of aluminium in gold (tin bath with thiosulfate)', href: 'https://patents.google.com/patent/US4042469A/en' },
+  niPatent: { label: 'US 3,788,956 · Electrolytic coloring of anodized aluminum (nickel sulfamate bath)', href: 'https://patents.google.com/patent/US3788956A/en' },
+  pearlstein: { label: 'Pearlstein · Ferric ammonium oxalate gold on anodised aluminium, Plat. Surf. Finish. (Feb 1979)' },
   mallory: { label: 'Mallory · Fundamental aspects of electroless nickel plating, in Electroless Plating (AESF 1990)', href: 'https://www.tau.ac.il/~chemlaba/Files/Electroless/12777_01.pdf' },
   chintada: { label: 'Chintada et al. · Electroless Ni–P/Ni–B coatings review (2023)', href: 'https://doi.org/10.3390/ma16186116' },
   gao: { label: 'Gao et al. · Electroless Ni–P on PEEK, Sn/Pd activation (2023)', href: 'https://doi.org/10.3390/coatings13020388' },
@@ -66,7 +73,8 @@ export const WET_SILVER_COMPLEX = {
 // Techniques, methods and recipes
 
 export const WET_TECHNIQUES = {
-  plating: { label: 'Electroplating', methods: ['dc', 'pulse', 'anodize'] },
+  plating: { label: 'Electroplating', methods: ['dc', 'pulse'] },
+  anodising: { label: 'Anodising', methods: ['anodize'] },
   electroless: { label: 'Electroless', methods: ['eless', 'displace'] },
   solgel: { label: 'Sol-gel', methods: ['dip', 'spin'] },
   bath: { label: 'Chemical bath', methods: ['cbd', 'silar'] },
@@ -86,7 +94,7 @@ export const WET_METHODS = {
     recipes: ['acidCuPulse'], plots: ['pulse', 'nernst', 'polar', 'growth', 'morphology', 'lightbox'],
   },
   anodize: {
-    family: 'plating', label: 'Anodisation of aluminium', title: 'Anodisation',
+    family: 'anodising', label: 'Anodisation of aluminium', title: 'Anodisation',
     summary: 'Here the workpiece is the anode. Aluminium is oxidised and the oxide grows both into and out of the surface, so it adheres very well.',
     hardware: 'DC supply with the aluminium part as anode and a lead or stainless steel cathode, cooled acid bath.',
     recipes: ['aaoSulfuric', 'aaoOxalic', 'barrier'], plots: ['pores', 'growth', 'morphology', 'lightbox'],
@@ -299,6 +307,34 @@ export function wetControls(recipeId, settings) {
   }
 }
 
+// Colouring of porous (sulfuric acid) anodic alumina, applied after anodising
+// and before sealing. hex is the shade shown in the app.
+export const WET_ANODISE_COLOURS = {
+  none: { label: 'None (clear)', kind: 'clear', hex: '#d3d8dd', detail: 'Clear oxide', sources: [] },
+  dyeBlack: { label: 'Dye · Sanodal Black 2LW', kind: 'dye', hex: '#2a2c31', sources: ['heubach', 'jozefowicz'],
+    detail: 'Organic dye adsorbed in the pores: 10 g/L (dark shade), pH 5.0–6.0 with sodium acetate and acetic acid, 25–60 °C, 10–35 min' },
+  dyeRed: { label: 'Dye · Sanodal Red B3LW', kind: 'dye', hex: '#b3263a', sources: ['heubach', 'jozefowicz'],
+    detail: 'Organic dye adsorbed in the pores: 5 g/L (dark shade), pH 5.0–6.0 acetate buffer, 25–60 °C, 10–35 min' },
+  dyeYellow: { label: 'Dye · Sanodye Yellow 3GL', kind: 'dye', hex: '#e2b72c', sources: ['heubach', 'jozefowicz'],
+    detail: 'Organic dye adsorbed in the pores: 3 g/L (dark shade), pH 5.0–6.0 acetate buffer, 25–60 °C, 10–35 min' },
+  dyeGreen: { label: 'Dye · Sanodure Green LWN', kind: 'dye', hex: '#2f8f5a', sources: ['heubach', 'jozefowicz'],
+    detail: 'Organic dye adsorbed in the pores: 1 g/L (dark shade), pH 5.0–6.0 acetate buffer, 25–60 °C, 10–35 min' },
+  snChampagne: { label: 'Electrolytic · SnSO₄ + H₂SO₄, 20–25 s', kind: 'electrolytic', hex: '#cbb48d', sources: ['grubbs'],
+    detail: 'Two-step colouring: AC in tin sulfate and sulfuric acid at 21–24 °C deposits tin in the pore bottoms; 20–25 s gives champagne' },
+  snBlack: { label: 'Electrolytic · SnSO₄ + H₂SO₄, 9–10 min', kind: 'electrolytic', hex: '#211d1a', sources: ['grubbs'],
+    detail: 'Two-step colouring: AC in tin sulfate and sulfuric acid at 21–24 °C; 9–10 min fills the pore bottoms with tin and gives black' },
+  snGold: { label: 'Electrolytic · SnSO₄ + thiosulfate, 3 min', kind: 'electrolytic', hex: '#c39434', sources: ['snGoldPatent'],
+    detail: 'SnSO₄ ≥ 1.5 g/L (3–30 g/L preferred) with 0.5–3 g/L thiosulfate and 7–25 g/L formaldehyde, pH ≤ 1.5, 20 °C, AC 12.5 V for 3 min: deep gold' },
+  niBronze: { label: 'Electrolytic · Ni sulfamate, 2 min', kind: 'electrolytic', hex: '#8f6d47', sources: ['niPatent'],
+    detail: 'Nickel sulfamate 220 g/L and boric acid 27 g/L, pH 4.5, 20–25 °C, DC 0.4 A/dm² for 2 min: light bronze (5 min at 0.2–0.8 A/dm²: deep bronze)' },
+  cuRed: { label: 'Electrolytic · CuSO₄ + H₂SO₄', kind: 'electrolytic', hex: '#7c2f2c', sources: ['grubbs'], illustrative: true,
+    detail: 'Copper deposited in the pore bottoms by AC gives red to maroon shades (shade illustrative)' },
+  fao: { label: 'Dip · ferric ammonium oxalate 20 g/L', kind: 'dip', hex: '#c9a03c', sources: ['pearlstein', 'stiller'],
+    detail: 'Freshly anodised part in 20 g/L ferric ammonium oxalate, pH 5.0, 50 °C: iron(III) hydroxide forms in the pores, metallic gold' },
+  coMn: { label: 'Dip · cobalt acetate, then KMnO₄', kind: 'dip', hex: '#7b5b3c', sources: ['stiller'], illustrative: true,
+    detail: 'Pores soaked with cobalt acetate, then reacted with potassium permanganate to a cobalt–manganese oxide: bronze (shade illustrative)' },
+};
+
 export function wetOptions(recipeId) {
   const recipe = WET_RECIPES[recipeId];
   const agitation = ['agitation', 'Agitation', Object.entries(WET_AGITATION).map(([k, a]) => [k, a.label])];
@@ -308,7 +344,8 @@ export function wetOptions(recipeId) {
       return [['additives', 'Additives', [['none', 'None'], ['chloride', recipe.metal === 'Cu' ? 'Chloride only' : 'Wetting agent only'], ['full', 'Brightener and leveller']]], agitation];
     case 'pulse': return [['additives', 'Additives', [['none', 'None'], ['chloride', 'Chloride only']]], agitation];
     case 'anodize': return [
-      ...(recipe.control === 'barrier' ? [] : [['colour', 'Colouring', [['none', 'None (clear)'], ['dye', 'Dip dye (organic)'], ['electrolytic', 'Electrolytic (Sn salt)']]], ['seal', 'Sealing', [['none', 'None'], ['water', 'Hot water, 96–100 °C']]]]),
+      ...(recipe.control === 'current' ? [['colour', 'Colouring', Object.entries(WET_ANODISE_COLOURS).map(([k, c]) => [k, c.label])]] : []),
+      ...(recipe.control === 'barrier' ? [] : [['seal', 'Sealing', [['none', 'None'], ['water', 'Hot water, 96–100 °C'], ['nickel', 'Hot water + nickel acetate']]]]),
     ];
     case 'eless':
       return recipe.metal === 'Ni'
@@ -626,7 +663,11 @@ export function wetRates(settings) {
       if (recipe.control === 'current' && settings.T > 25) out.warnings.push('Warm sulfuric acid dissolves the pore walls: soft, powdery oxide.');
       if (out.hard) out.notes.push('Hard anodising conditions (≤ 5 °C, high current): dense, wear-resistant oxide.');
       if (recipe.control === 'barrier' && settings.U > 450) out.warnings.push('Approaching dielectric breakdown: sparks and local burning.');
-      if (settings.colour !== 'none' && settings.seal === 'none') out.notes.push('Seal after colouring, or the dye bleeds out and fades.');
+      const colour = WET_ANODISE_COLOURS[settings.colour] ?? WET_ANODISE_COLOURS.none;
+      if (colour.kind === 'dye' && settings.seal === 'none') out.warnings.push('Unsealed: the dye bleeds out and fades. Seal after dyeing, preferably with nickel acetate.');
+      else if (colour.kind !== 'clear' && settings.seal === 'none') out.notes.push('Seal after colouring to close the pores against staining and corrosion.');
+      if (colour.kind === 'dye') out.notes.push('Organic dyes fade in sunlight faster than metal deposits from electrolytic colouring.');
+      if (colour.illustrative) out.notes.push('The shade of this colouring is illustrative: the source gives no bath data for it.');
       if (recipe.control !== 'barrier' && settings.substrate !== 'al99') out.notes.push('Alloying elements and impurities disturb the pore order.');
       break;
     }

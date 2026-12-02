@@ -824,6 +824,13 @@ dialog::backdrop { background: #0c1935a0; }
 .cvd-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .3rem; }
 .cvd-mfc rect, .cvd-tank rect:first-child, .cvd-injector rect, .cvd-hg rect { fill: #1b2d49; stroke: #91b6d2; }
 .cvd-mfc text, .cvd-hg text { fill: #d3e2f5; font: 11px system-ui, sans-serif; }
+.cvd-mfc .cvd-lcd { fill: #142b2e; stroke: #557575; }
+.cvd-mfc .cvd-lcd-digits { fill: #9af4cc; font: 690 11px var(--mono); }
+.cvd-mfc .cvd-lcd-unit { fill: #c8d8e6; font: 9px system-ui, sans-serif; }
+.cvd-pipe-wall { fill: none; stroke: #91b6d2; stroke-width: 22; stroke-linejoin: round; stroke-linecap: square; }
+.cvd-pipe-wall.heated { stroke: #ffb27a; }
+.cvd-pipe-wall.cold { stroke: #8fd0ff; }
+.cvd-pipe-bore { fill: none; stroke: #14243c; stroke-width: 18; stroke-linejoin: round; stroke-linecap: square; }
 .cvd-pump circle { fill: #1b2d49; stroke: #91b6d2; stroke-width: 2; }
 .cvd-pump path { fill: none; stroke: #91b6d2; stroke-width: 2; }
 .cvd-box rect { fill: #1b2d49; stroke: #d49f72; }

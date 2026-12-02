@@ -39,8 +39,8 @@ export function labelledPointsMarkup(markers, position, right, top) {
   }).join('');
 }
 
-export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = false, xLog = false, lines = [], dots, marker, baseline, xReverse = false, labels = [], vlines = [], scatter = [], topAxis = null }) {
-  const x0 = 59, x1 = 365, y0 = 38, y1 = 244;
+export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = false, xLog = false, lines = [], dots, marker, baseline, xReverse = false, labels = [], vlines = [], scatter = [], topAxis = null, yLabelSide = false }) {
+  const x0 = yLabelSide ? 80 : 59, x1 = 365, y0 = 38, y1 = 244;
   const px = (x) => (xReverse ? x1 - (x1 - x0) * (x - xDomain[0]) / (xDomain[1] - xDomain[0]) : x0 + (x1 - x0) * (x - xDomain[0]) / (xDomain[1] - xDomain[0]));
   const py = (y) => y1 - (y1 - y0) * (y - yDomain[0]) / (yDomain[1] - yDomain[0]);
   const tickLabel = (value, logarithmic) => {
@@ -72,10 +72,10 @@ export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = fal
     `<path d="M${px(x).toFixed(1)} ${y0}v-5" stroke="var(--muted)"/><text class="chart-top" x="${px(x).toFixed(1)}" y="${y0 - 8}" text-anchor="middle">${text}</text>`).join('')
     + `<path d="M${x0} ${y0}H${x1}" stroke="var(--muted)" opacity=".55"/><text class="chart-top major" x="${x1}" y="18" text-anchor="end">${topAxis.label}</text>` : '';
   return `<svg class="chart" viewBox="0 0 390 295" role="img" aria-label="${title}. ${yLabel} by ${xLabel}.">
-    <text class="major" x="11" y="19">${yLabel}</text>${grid}${top}
+    ${yLabelSide ? `<text class="major" transform="translate(14 ${(y0 + y1) / 2}) rotate(-90)" text-anchor="middle">${yLabel}</text>` : `<text class="major" x="11" y="19">${yLabel}</text>`}${grid}${top}
     ${baseline !== undefined ? `<path d="M${x0} ${py(baseline)}H${x1}" stroke="var(--muted)" stroke-dasharray="4 5" opacity=".55"/>` : ''}
     <path d="M${x0} ${y0}V${y1}H${x1}" stroke="var(--muted)" opacity=".55" fill="none"/>${spots}${curves}${marks}${cursor}${points}
-    <text class="major" x="212" y="286" text-anchor="middle">${xLabel}</text>
+    <text class="major" x="${(x0 + x1) / 2}" y="286" text-anchor="middle">${xLabel}</text>
   </svg>`;
 }
 

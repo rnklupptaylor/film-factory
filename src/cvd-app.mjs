@@ -279,7 +279,7 @@ function cvdLab() {
     const toggle = `<label class="chart-toggle"><input type="checkbox" data-cvd-temperature ${showTemperature ? 'checked' : ''}> Temperature scale on top</label>`;
     return {
       meta: 'log v vs T⁻¹',
-      markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain, topAxis,
+      markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain, topAxis, yLabelSide: true,
         lines: lines.map((l) => ({ ...l, points: clip(l.points) })), marker: [1000 / rates.kelvin, Math.log10(Math.max(rates.vNmMin, 1e-6))] }),
       extra: toggle + legendHtml(legend),
       caption: rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the usual Arrhenius plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
