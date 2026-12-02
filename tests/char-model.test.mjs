@@ -57,7 +57,7 @@ test('stylus: 1 mg scratches gold but not silicon nitride', () => {
   assert.ok(!chrStylusContact('nitride', 1, 2).plastic);
 });
 
-test('adhesion: tape test fails gold without adhesion layer, passes with Ti; scratch in lecture ranges', () => {
+test('adhesion: tape test fails gold without adhesion layer, passes with Ti; scratch in typical ranges', () => {
   assert.equal(chrTapeTest('auSi').iso, 5);
   assert.ok(chrTapeTest('auTi').iso <= 1);
   const dlc = chrScratch('dlc').Lc2, bare = chrScratch('dlcNo').Lc2;

@@ -1,6 +1,6 @@
 # Film Factory
 
-Film Factory is an interactive guide to thin-film deposition. Open **The Atom Shop (PVD)** from the start menu to explore evaporation, sputtering and ion plating in an interactive chamber. Open **The Reaction Room (CVD)** to explore thermal, stimulated and precursor-delivery CVD and atomic layer deposition with the 2-step model from the Thin Film Processing lectures. Open **The Wet Lab (liquid phase)** for electroplating, anodising, electroless plating, sol-gel coating and chemical bath deposition. Open **The Inspection Room (characterisation)** to measure films with profilometry, ellipsometry, X-rays, microscopy and adhesion tests.
+Film Factory is an interactive guide to thin-film deposition. Open **The Atom Shop (PVD)** from the start menu to explore evaporation, sputtering and ion plating in an interactive chamber. Open **The Reaction Room (CVD)** to explore thermal, stimulated and precursor-delivery CVD and atomic layer deposition with the 2-step model of CVD growth. Open **The Wet Lab (liquid phase)** for electroplating, anodising, electroless plating, sol-gel coating and chemical bath deposition. Open **The Inspection Room (characterisation)** to measure films with profilometry, ellipsometry, X-rays, microscopy and adhesion tests.
 
 | Branch | Cloudflare address |
 | --- | --- |
@@ -29,7 +29,7 @@ The Theory page introduces the deposition methods, explains the plots and instru
 
 - **Thermal CVD** covers APCVD of silicon from SiH₄ in H₂ on a flat or tilted susceptor, and LPCVD of polysilicon and silicon nitride in a hot-wall tube or a cold-wall chamber.
 - **Stimulated CVD** covers PECVD of silicon nitride and TiC, hot-wire CVD of amorphous, microcrystalline and polycrystalline silicon, and Hg-sensitised photo-CVD of SiO₂.
-- **Precursor delivery** covers a TMGa bubbler for GaAs MOCVD, direct liquid injection of a Cr precursor, and aerosol-assisted CVD of P-doped SnO₂ with a 1.6 or 2.4 MHz nebuliser.
+- **MOCVD** (metal-organic CVD) compares three ways of delivering the precursor: a TMGa bubbler for GaAs, direct liquid injection of a Cr precursor, and aerosol-assisted CVD of P-doped SnO₂ with a 1.6 or 2.4 MHz nebuliser.
 - **ALD** runs TMA/H₂O cycles for Al₂O₃ with adjustable pulses, purges and temperature to explore the ALD window.
 - **Film and diagnostics** shows the precursor source, growth over time, the regime plot of log v against 1/T, the boundary layer, the thickness profile along the reactor, trench step coverage and film properties. Each recipe lists its published process conditions and sources. Values marked illustrative are trends without a measured anchor.
 
@@ -41,7 +41,7 @@ The CVD Theory sections give the 2-step model, h_δ and k_r scaling, reactive st
 - **Electroless** covers autocatalytic Ni–P with hypophosphite, formaldehyde-reduced copper on a catalysed board, and galvanic displacement (immersion) gold on nickel.
 - **Sol-gel** covers dip and spin coating of silica and titania, with drying and firing that shrink the film and set its porosity.
 - **Chemical bath** covers CdS from a cadmium salt, thiourea and ammonia, and SILAR with alternating cation and anion dips.
-- **Film and diagnostics** shows, depending on the method, the polarisation curve, the Nernst diffusion layer, the cell voltage, a Hull cell, throwing power, growth over time and film properties, using the symbols from the lectures. Each recipe lists its published bath composition and operating window with sources.
+- **Film and diagnostics** shows, depending on the method, the polarisation curve, the Nernst diffusion layer, the cell voltage, a Hull cell, throwing power, growth over time and film properties, using standard electrochemical symbols. Each recipe lists its published bath composition and operating window with sources.
 
 ## In The Inspection Room
 

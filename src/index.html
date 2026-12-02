@@ -80,7 +80,7 @@
         </div>
         <div class="mode-description">
           <h2>The Reaction Room (CVD)</h2>
-          <p>Thermal, stimulated, precursor delivery and ALD</p>
+          <p>Thermal, stimulated, metal-organic CVD and ALD</p>
           <span class="mode-action">Open mode</span>
         </div>
       </a>
@@ -294,6 +294,7 @@
           <label class="setting-select"><span>Substrate</span><select id="cvd-substrate"></select></label>
         </div>
         <p class="hardware-note" id="cvd-hardware"></p>
+        <div id="cvd-recipe-info" class="recipe-info"></div>
       </section>
       <section class="panel chamber" aria-labelledby="cvd-chamber-title">
         <div class="panel-header"><h2 id="cvd-chamber-title">Reactor</h2><span class="section-meta">Schematic</span></div>
@@ -317,7 +318,6 @@
           <button type="button" data-cvd-plot="boundary" aria-pressed="false">Boundary layer</button>
           <button type="button" data-cvd-plot="profile" aria-pressed="false">Profile</button>
           <button type="button" data-cvd-plot="coverage" aria-pressed="false">Step coverage</button>
-          <button type="button" data-cvd-plot="film" aria-pressed="false">Film</button>
           <button type="button" data-cvd-plot="morphology" aria-pressed="false">Morphology</button>
           <button type="button" data-cvd-plot="lightbox" aria-pressed="false">Lightbox</button>
         </nav>
@@ -373,6 +373,7 @@
           <label class="setting-select"><span>Substrate</span><select id="wet-substrate"></select></label>
         </div>
         <p class="hardware-note" id="wet-hardware"></p>
+        <div id="wet-recipe-info" class="recipe-info"></div>
       </section>
       <section class="panel chamber" aria-labelledby="wet-chamber-title">
         <div class="panel-header"><h2 id="wet-chamber-title">Bath</h2><span class="section-meta">Schematic</span></div>

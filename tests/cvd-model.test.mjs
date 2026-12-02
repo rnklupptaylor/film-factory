@@ -6,12 +6,12 @@ import {
   cvdReactionRate, cvdStepCoverage, cvdTmgaVapourPressure, cvdTwoStep,
 } from '../src/cvd-model.mjs';
 
-test('lecture exercise: Si from SiH4 at 905 °C grows about 44 µm/h, reaction controlled', () => {
+test('textbook example: Si from SiH4 at 905 °C grows about 44 µm/h, reaction controlled', () => {
   const recipe = CVD_RECIPES.siEpi;
   const kelvin = cvdKelvin(905);
   const h = cvdMassTransfer(recipe, kelvin, 1013.25);
   const kr = cvdReactionRate(recipe.k0, recipe.Ea, kelvin);
-  const pg = 100 * 133.322; // 100 Torr SiH4, lecture exercise
+  const pg = 100 * 133.322; // 100 Torr SiH4, textbook example
   const { v, ratio } = cvdTwoStep({ h, kr, pg, kelvin, N: recipe.N });
   assert.ok(Math.abs(h - 0.10) < 1e-6);
   assert.ok(ratio < 0.2);

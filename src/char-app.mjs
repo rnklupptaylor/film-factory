@@ -70,6 +70,7 @@ function charLab() {
   let model = {};
   let plot = 'profile';
   let labels = true;
+  const MEASURE_SECONDS = 7;
   let measuring = false;
   let progress = 1;
   let lastFrame = 0;
@@ -214,6 +215,7 @@ function charLab() {
   function benchData() {
     if (method === 'sem') return { rangeNm: chrKanaya(mainFilm().mat, settings.kV, mainFilm().porosity ?? 0), filmNm: chrFilmThickness(sample()) };
     if (method === 'tape') return { removedCells: (measuring && progress < 0.6 ? [] : chrTapeCells(sampleId, tape())) };
+    if (method === 'scratch') { const r = scratch(), m = Number(settings.maxLoad); return { lc: [r.Lc1 / m, r.Lc2 / m, r.Lc3 / m] }; }
     if (method === 'bend') { const f = measuring ? progress : 1; return { crackPx: 120 * Math.min(1, Math.max(0, (f - 0.35) / 0.5)) }; }
     return {};
   }
@@ -221,7 +223,7 @@ function charLab() {
   function renderBench() {
     const art = $('chr-bench-art');
     const s = { ...settings, objectiveLabel: CHR_OBJECTIVES[settings.objective]?.label };
-    art.innerHTML = chrBenchMarkup(method, s, benchData(), COLOURS[sampleId], { animate: measuring && !reducedMotion.matches });
+    art.innerHTML = chrBenchMarkup(method, s, benchData(), COLOURS[sampleId], measuring && !reducedMotion.matches ? { p: progress, t: progress * MEASURE_SECONDS } : null);
     art.classList.toggle('hide-labels', !labels);
     $('chr-status').textContent = measuring ? `Measuring ${num(progress * 100, 0)} %` : 'Ready';
   }
@@ -297,9 +299,9 @@ function charLab() {
   const PLOT_TITLES = { profile: 'Profile', contact: 'Contact', roughness: 'Roughness', signal: 'Correlogram', lateral: 'Lateral resolution', psi: 'Ψ(λ)', delta: 'Δ(λ)', mse: 'Fit error',
     curve: 'Reflectivity', density: 'Density profile', survey: 'Survey', region: 'Detail', depth: 'Depth', volume: 'Interaction volume', eds: 'EDS', contrast: 'Cross-section',
     image: 'Image', line: 'Line profile', stats: 'Heights', grid: 'Lattice', energy: 'Energy balance', trace: 'Signals', track: 'Track', load: 'Load curve' };
-  const SOURCES = { stylus: ['lecture', 'dektak', 'johnson', 'iso25178'], csi: ['lecture', 'degroot', 'ri'], se: ['lecture', 'fujiwara', 'ri'], xrr: ['lecture', 'parratt', 'nevot', 'henke'],
-    xps: ['lecture', 'nistXps', 'moulder', 'wagner', 'seahDench', 'seahSpencer'], sem: ['lecture', 'goldstein', 'kanaya', 'nistXray'], afm: ['lecture', 'villarrubia', 'iso25178'],
-    tape: ['lecture', 'iso2409', 'hutchinson'], scratch: ['lecture', 'astmC1624', 'bull'], bend: ['lecture', 'charalambides', 'dauskardt', 'iec62047'] };
+  const SOURCES = { stylus: ['dektak', 'johnson', 'iso25178'], csi: ['degroot', 'ri'], se: ['fujiwara', 'ri'], xrr: ['parratt', 'nevot', 'henke'],
+    xps: ['nistXps', 'moulder', 'wagner', 'seahDench', 'seahSpencer'], sem: ['goldstein', 'kanaya', 'nistXray'], afm: ['villarrubia', 'iso25178'],
+    tape: ['iso2409', 'hutchinson'], scratch: ['astmC1624', 'bull'], bend: ['charalambides', 'dauskardt', 'iec62047'] };
 
   function renderPlotNav() {
     const plots = CHR_METHODS[method].plots;
@@ -350,7 +352,7 @@ function charLab() {
           lines: [{ points: ideal, dashed: true, stroke: 'var(--muted)' }, { points: pts }] }),
         extra: legendHtml([['var(--plot)', 'Measured trace'], ['var(--muted)', 'Film edge without roughness', true]]) + readout([['Step height (mean film − mean substrate)', nmText(d.step.step)],
           ['Nominal thickness', sample().nominal], ['Groove ploughed by the stylus', d.contact.plastic ? nmText(d.contact.groove) : 'None (elastic contact)'], ['Width of the masked edge', `${num(tr.edge, 1)} µm`]], true),
-        caption: 'The step height is the difference between the mean levels on the film and on the substrate, away from the edge (lecture: a masked edge, lift-off, an etched step or a scratch is needed). A noise floor of 0.3 nm rms is included, about the DektakXT repeatability.',
+        caption: 'The step height is the difference between the mean levels on the film and on the substrate, away from the edge (a masked edge, lift-off, an etched step or a scratch is needed). A noise floor of 0.3 nm rms is included, about the DektakXT repeatability.',
       };
     },
     contact() {
@@ -364,7 +366,7 @@ function charLab() {
           lines: [{ points: [[-2, d.limit], [2, d.limit]], dashed: true, stroke: 'var(--loss)' }, { points: pts }], marker: [Math.log10(settings.force), d.p0] }),
         extra: legendHtml([['var(--loss)', `Yield onset 0.53 H = ${num(d.limit, 2)} GPa`, true], ['var(--plot)', `p₀ for a ${R} µm tip`]]) + readout([['Contact radius a', nmText(d.a)], ['Reduced modulus E*', `${num(d.Estar, 0)} GPa`],
           ['Film hardness H', `${num(d.H, 1)} GPa`], ['Groove depth', d.plastic ? nmText(d.groove) : '0']]),
-        caption: 'Hertz contact of a sphere: p₀ = (6FE*²/(π³R²))<sup>1/3</sup>. Yield begins at p₀ ≈ 1.6 Y with Y ≈ H/3 (Johnson), so soft films such as gold, CdS and porous sol-gel are scratched even at 1 mg. The lecture: not appropriate for sensitive coatings, though the force can be adjusted (0.03–15 mg on a DektakXT). Hardness values typical, approximate.',
+        caption: 'Hertz contact of a sphere: p₀ = (6FE*²/(π³R²))<sup>1/3</sup>. Yield begins at p₀ ≈ 1.6 Y with Y ≈ H/3 (Johnson), so soft films such as gold, CdS and porous sol-gel are scratched even at 1 mg. Stylus profilometry is therefore not ideal for sensitive coatings, though the force can be adjusted (0.03–15 mg on a DektakXT). Hardness values typical, approximate.',
       };
     },
     roughness() {
@@ -379,7 +381,7 @@ function charLab() {
             ...[d.rough.Ra, -d.rough.Ra].map((v) => ({ points: [[xs[0], v], [200, v]], dashed: true, stroke: '#5fae7b' }))] }),
         extra: legendHtml([['#5fae7b', `±R<sub>a</sub> = ${sig(d.rough.Ra, 2)} nm`, true], ['#d08a3c', `±R<sub>q</sub> = ${sig(d.rough.Rq, 2)} nm`, true]])
           + readout([['R<sub>q</sub>/R<sub>a</sub>', num(d.rough.Rq / d.rough.Ra, 2)], ['Tip contact width', `≈ ${num(2 * d.trace.lateral, 2)} µm`], ['Feature size of the film', nmText(sample().corr)], ['rms roughness of the film', `${num(mainFilm().rough, 1)} nm`]]),
-        caption: 'R<sub>a</sub> = (1/L)∫|z(x)|dx and R<sub>q</sub> = √((1/L)∫z(x)²dx) after removing the mean line (lecture; ISO 21920-2). R<sub>q</sub>/R<sub>a</sub> ≈ 1.25 for normally distributed heights. The tip rides over features narrower than its contact width, so a stylus underestimates the roughness of fine-grained films; compare AFM.',
+        caption: 'R<sub>a</sub> = (1/L)∫|z(x)|dx and R<sub>q</sub> = √((1/L)∫z(x)²dx) after removing the mean line (ISO 21920-2). R<sub>q</sub>/R<sub>a</sub> ≈ 1.25 for normally distributed heights. The tip rides over features narrower than its contact width, so a stylus underestimates the roughness of fine-grained films; compare AFM.',
       };
     },
 
@@ -399,7 +401,7 @@ function charLab() {
         extra: legendHtml([['var(--plot)', 'Pixel on the film'], ['var(--muted)', 'Pixel on the bare substrate']]) + readout([['Step height (measured)', nmText(env ? d.envelopeStep : d.step)], ['Nominal', sample().nominal],
           ['Reflections', d.transparent ? `Top surface and buried interface${d.separated ? ' (separate envelopes)' : ' (overlapping envelopes)'}` : 'Top surface only (opaque film)']], true),
         caption: d.transparent
-          ? `${d.separated ? 'The film is thicker than the coherence length, so the buried interface gives a second envelope. Measuring the surface needs the first envelope; the gap between the two is the optical thickness n<sub>g</sub>t. ' : 'The film is thinner than the coherence length (≈ 1.2 µm), so the reflections from the surface and the buried interface overlap and the height is wrong. Here the stronger reflection from the substrate, delayed by the optical thickness of the film, dominates. '}This is the lecture’s limitation “multiple reflections in transparent stacks”; thin-film models are needed (de Groot).`
+          ? `${d.separated ? 'The film is thicker than the coherence length, so the buried interface gives a second envelope. Measuring the surface needs the first envelope; the gap between the two is the optical thickness n<sub>g</sub>t. ' : 'The film is thinner than the coherence length (≈ 1.2 µm), so the reflections from the surface and the buried interface overlap and the height is wrong. Here the stronger reflection from the substrate, delayed by the optical thickness of the film, dominates. '}Multiple reflections in transparent stacks are a known limitation of interferometry; thin-film models are needed (de Groot).`
           : `${env ? 'The envelope peak gives the height without fringe-phase errors but with less precision. ' : 'Phase refinement gives sub-nanometre precision, but light reflected from different materials has a different phase change: here the gold film appears offset by tens of nanometres (de Groot). '}The coherence envelope (≈ 1.2 µm wide) is set by the bandwidth of the white light.`,
       };
     },
@@ -434,7 +436,7 @@ function charLab() {
         markup: chartMarkup({ title: 'Fit error', xLabel: 'Model thickness d (nm)', yLabel: 'Fit error (degrees)', xDomain: [0, dMax], yDomain: yDom, lines: [{ points: pts }], marker: [model.d, modelError()] }),
         extra: readout([['Model thickness d', nmText(model.d)], ['Fit error', `${sig(modelError())}°`], ...(opaque ? [] : [['Δ repeats every', nmText(chrSePeriod(n633, 633, settings.theta)) + ' at 633 nm']])]),
         caption: opaque ? 'The metal is opaque: light does not reach the bottom of the film, so Ψ and Δ hardly change with d and the thickness cannot be found. Ellipsometry measures films that light can pass through.'
-          : 'The fit error has several minima because Δ repeats when the film phase thickness β = 2π(d/λ)n cos θ₁ grows by π. A fit started from a poor guess stops in the nearest minimum. Using many wavelengths makes the right minimum the deepest: the more data, the fewer assumptions (lecture).',
+          : 'The fit error has several minima because Δ repeats when the film phase thickness β = 2π(d/λ)n cos θ₁ grows by π. A fit started from a poor guess stops in the nearest minimum. Using many wavelengths makes the right minimum the deepest: the more data, the fewer assumptions.',
       };
     },
 
@@ -453,7 +455,7 @@ function charLab() {
           scatter: [{ points: dataPts, r: 1.6 }], lines: [{ points: modelPts, stroke: '#d08a3c' }], vlines: [{ x: 2 * thS, label: '2θ<tspan dy="3" font-size="8">c</tspan>' }, { x: settings.angle, stroke: 'var(--plot)' }] }),
         extra: legendHtml([['var(--ink)', 'Measured', false, true], ['#d08a3c', 'Model (Parratt)']]) + readout([['Critical angle θ<sub>c</sub> of the substrate', `${num(thS, 3)}°`], ['θ<sub>c</sub> of the model film', `${num(thF, 3)}°`],
           ['Fringe spacing for d (λ/d)', `${num(fringe, fringe < 0.1 ? 3 : 2)}° in 2θ`], ['Q at the cursor', `${num(4 * Math.PI * Math.sin(settings.angle / 2 * Math.PI / 180) / CHR_CU_KA, 3)} nm⁻¹`]]),
-        caption: 'Below the critical angle all X-rays are reflected. Above it R falls steeply: the Kiessig fringes are finer for thicker films, a lower density gives a smaller θ<sub>c</sub> and weaker fringes, and roughness steepens the decay (lecture). Fit d, ρ and σ with the model sliders or Fit. Footprint (10 mm sample, 0.1 mm beam) and a 10⁻⁸ background included.',
+        caption: 'Below the critical angle all X-rays are reflected. Above it R falls steeply: the Kiessig fringes are finer for thicker films, a lower density gives a smaller θ<sub>c</sub> and weaker fringes, and roughness steepens the decay. Fit d, ρ and σ with the model sliders or Fit. Footprint (10 mm sample, 0.1 mm beam) and a 10⁻⁸ background included.',
       };
     },
     density() {
@@ -532,7 +534,7 @@ function charLab() {
           scatter: [{ points: cut(spec.map(([x, c]) => [x, c / max]).reverse()).reverse(), r: 1.4 }], lines: comps }),
         extra: legendHtml([...states.map((st, i) => [colours[i % 4], st, true]), ['var(--ink)', 'Sum with background']]) + readout([...states.map((st) => [st, `${num(100 * area(st) / total, 0)} % of the ${el} signal`]),
           ...(ox ? [['Oxide thickness d = λ sin θ ln(1 + R/R₀)', `${num(ox.d, 2)} nm (λ = ${num(ox.lambda, 2)} nm)`]] : [])], true),
-        caption: `${CHR_ELEMENTS[el].xps[0][2] > 0 ? 'p, d and f levels are split by spin–orbit coupling into two peaks with fixed area ratio and spacing (lecture). ' : ''}A chemical shift to higher binding energy appears when the atom is bonded to a more electronegative partner such as oxygen (lecture: C 1s 285.0 eV for C–C, 286.5 for C–O, 288.0 for C=O). ${el === 'Si' ? 'Oxide thickness from the Si⁴⁺/Si⁰ ratio as in Seah and Spencer.' : ''}`,
+        caption: `${CHR_ELEMENTS[el].xps[0][2] > 0 ? 'p, d and f levels are split by spin–orbit coupling into two peaks with fixed area ratio and spacing. ' : ''}A chemical shift to higher binding energy appears when the atom is bonded to a more electronegative partner such as oxygen (C 1s: 285.0 eV for C–C, 286.5 for C–O, 288.0 for C=O; NIST XPS database). ${el === 'Si' ? 'Oxide thickness from the Si⁴⁺/Si⁰ ratio as in Seah and Spencer.' : ''}`,
       };
     },
     depth() {
@@ -547,7 +549,7 @@ function charLab() {
           lines: [{ points: curve(90), dashed: true, stroke: 'var(--muted)' }, { points: curve(settings.takeoff) }], vlines: [{ x: 3 * L * Math.sin(settings.takeoff * Math.PI / 180), label: '95 %', stroke: 'var(--plot)' }] }),
         extra: legendHtml([['var(--plot)', `Take-off θ = ${settings.takeoff}°`], ['var(--muted)', 'Normal emission, 90°', true]]) + readout([['Attenuation length λ', `${num(L, 2)} nm in ${CHR_MATERIALS[film.mat].label}`],
           ['Kinetic energy E<sub>k</sub>', `${num(Ek, 0)} eV`], ['95 % of the signal from', `the top ${num(3 * L * Math.sin(settings.takeoff * Math.PI / 180), 1)} nm`]]),
-        caption: 'The X-rays penetrate about 1 mm, but only photoelectrons from the top few nanometres leave without losing energy (lecture). Signal from depth z falls as e<sup>−z/(λ sin θ)</sup>, so tilting the sample to a grazing take-off angle makes the measurement more surface sensitive. λ grows with kinetic energy (Seah and Dench); scaled to 3.0 nm for Si 2p in SiO₂ (Seah and Spencer).',
+        caption: 'The X-rays penetrate about 1 mm, but only photoelectrons from the top few nanometres leave without losing energy. Signal from depth z falls as e<sup>−z/(λ sin θ)</sup>, so tilting the sample to a grazing take-off angle makes the measurement more surface sensitive. λ grows with kinetic energy (Seah and Dench); scaled to 3.0 nm for Si 2p in SiO₂ (Seah and Spencer).',
       };
     },
 
@@ -566,7 +568,7 @@ function charLab() {
           marker: [settings.kV, Math.log10(chrKanaya(film.mat, settings.kV, film.porosity ?? 0) * f)] }),
         extra: legendHtml([['var(--plot)', `In ${CHR_MATERIALS[film.mat].label}`], ['#d08a3c', `In ${CHR_MATERIALS[sub].label}`], ['var(--muted)', `Film thickness ${nmText(tNm)}`, true]])
           + readout([['Back-scatter coefficient η, film', num(chrBackscatter(film.mat), 2)], ['η, substrate', num(chrBackscatter(sub), 2)], ['Share of the EDS signal from the film', `${num(100 * edsFilmShare(), 0)} %`]]),
-        caption: 'R = 0.0276 A E₀<sup>1.67</sup>/(Z<sup>0.889</sup> ρ) µm (Kanaya and Okayama). The interaction volume, not only the beam diameter, limits the resolution of back-scattered and X-ray signals (lecture). For plan-view analysis of a thin film, lower the beam energy until the range is comparable to the film thickness.',
+        caption: 'R = 0.0276 A E₀<sup>1.67</sup>/(Z<sup>0.889</sup> ρ) µm (Kanaya and Okayama). The interaction volume, not only the beam diameter, limits the resolution of back-scattered and X-ray signals (Goldstein et al.). For plan-view analysis of a thin film, lower the beam energy until the range is comparable to the film thickness.',
       };
     },
     eds() {
@@ -622,7 +624,7 @@ function charLab() {
         markup: `<div class="chr-image" style="--ratio:${W / Hh}"><img src="${url}" alt="Simulated back-scattered electron image of the cross-section" width="${W}" height="${Hh}">
           <svg viewBox="0 0 ${W} ${Hh}" aria-hidden="true"><path d="M${W - 12 - barPx} 24h${barPx}" stroke="#fff" stroke-width="3"/><text x="${W - 12 - barPx / 2}" y="17" text-anchor="middle" fill="#fff" font-size="10">${nmText(bar)}</text></svg></div>`,
         extra: readout([...s.layers.map((l, i) => [`${CHR_MATERIALS[l.mat].label} layer`, `${filmPx[i] >= 2 ? `≈ ${nmText(Math.round(filmPx[i]) * px)}` : `under 2 pixels (${nmText(px)} per pixel)`}`]), ['Field of view', nmText(fov)]], true),
-        caption: 'Simulated cross-section in back-scattered electrons: brightness follows the back-scatter coefficient η, so heavier elements are brighter (greyscale, with shot noise). Count pixels across a layer to measure its thickness; thin interlayers need a higher magnification. Real cross-sections need cleaving or a focused ion beam (lecture). Edge blur illustrative.',
+        caption: 'Simulated cross-section in back-scattered electrons: brightness follows the back-scatter coefficient η, so heavier elements are brighter (greyscale, with shot noise). Count pixels across a layer to measure its thickness; thin interlayers need a higher magnification. Real cross-sections need cleaving or a focused ion beam. Edge blur illustrative.',
       };
     },
 
@@ -661,7 +663,7 @@ function charLab() {
         markup: chartMarkup({ title: 'AFM line profile', xLabel: 'Position x (nm)', yLabel: 'Height z (nm)', xDomain: [0, scan], yDomain: niceDomain(lo - pad, hi + pad),
           lines: [{ points: truth, dashed: true, stroke: 'var(--muted)' }, { points: cut(meas) }] }),
         extra: legendHtml([['var(--plot)', `Measured, ${settings.tip} nm tip`], ['var(--muted)', 'True surface', true]]),
-        caption: 'The image is the surface dilated by the tip (Villarrubia): a blunt tip cannot enter narrow valleys, so grains look wider and gaps narrower. Lateral resolution: nanometres to ångströms, set by the tip; vertical: set by the piezo scanner (lecture).',
+        caption: 'The image is the surface dilated by the tip (Villarrubia): a blunt tip cannot enter narrow valleys, so grains look wider and gaps narrower. Lateral resolution: nanometres to ångströms, set by the tip; vertical: set by the piezo scanner.',
       };
     },
     stats() {
@@ -698,7 +700,7 @@ function charLab() {
         meta: `${settings.spacing} mm spacing`,
         markup,
         extra: readout([['Result', measuring && progress < 0.6 ? '…' : CHR_ISO2409[t.iso]], ['Recommended spacing for this thickness', `${t.recommended} mm (hard substrate)`]], true),
-        caption: 'The tape test rates adhesion; it does not measure it (lecture). Six cuts in each direction through to the substrate, tape pressed on and pulled off, the lattice compared with the ISO 2409 reference descriptions. Classes 0 and 1 usually count as a pass.',
+        caption: 'The tape test rates adhesion; it does not measure it. Six cuts in each direction through to the substrate, tape pressed on and pulled off, the lattice compared with the ISO 2409 reference descriptions. Classes 0 and 1 usually count as a pass.',
       };
     },
     energy() {
@@ -729,8 +731,8 @@ function charLab() {
         markup: chartMarkup({ title: 'Scratch test signals', xLabel: 'Normal load L (N)', yLabel: 'Friction coefficient µ, acoustic emission', xDomain: [0, maxLoad], yDomain: [0, 0.6],
           lines: [{ points: ae, stroke: '#b071c9' }, { points: mu }], vlines: vl.map(([label, x]) => ({ x, label })) }),
         extra: legendHtml([['var(--plot)', 'Friction coefficient µ = F<sub>t</sub>/F<sub>n</sub>'], ['#b071c9', 'Acoustic emission (a.u.)']]) + readout([['L<sub>c1</sub>', `${num(r.Lc1, 1)} N`], ['L<sub>c2</sub>', `${num(r.Lc2, 1)} N`], ['L<sub>c3</sub>', `${num(r.Lc3, 1)} N`],
-          ['Rating (lecture)', r.rating]]),
-        caption: 'Critical loads: L<sub>c1</sub> first cracks (acoustic bursts), L<sub>c2</sub> first delamination, L<sub>c3</sub> substrate exposed, where the friction rises to that of steel. Lecture: 10–20 N weak, 20–40 N good, above 40 N very good adhesion. Critical loads depend on the film thickness, the substrate hardness and the tip, so they rate practical adhesion. Anchored at L<sub>c2</sub> ≈ 30 N for 2 µm DLC with a Cr interlayer; other values scaled, illustrative.',
+          ['Rating (hard coatings, illustrative)', r.rating]]),
+        caption: 'Critical loads: L<sub>c1</sub> first cracks (acoustic bursts), L<sub>c2</sub> first delamination, L<sub>c3</sub> substrate exposed, where the friction rises to that of steel. Typical guide values (illustrative): 10–20 N weak, 20–40 N good, above 40 N very good adhesion. Critical loads depend on the film thickness, the substrate hardness and the tip, so they rate practical adhesion. Anchored at L<sub>c2</sub> ≈ 30 N for 2 µm DLC with a Cr interlayer; other values scaled, illustrative.',
       };
     },
     track() {
@@ -843,7 +845,7 @@ function charLab() {
     if (!measuring) return;
     const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
-    progress = Math.min(1, progress + dt / 4);
+    progress = Math.min(1, progress + dt / MEASURE_SECONDS);
     if (progress >= 1) measuring = false;
     renderClock();
     renderPlot();

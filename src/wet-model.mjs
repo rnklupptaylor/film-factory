@@ -1,5 +1,5 @@
 // Reduced-order liquid-phase deposition models for The Wet Lab.
-// Symbols follow the Thin Film Processing lectures (parts 2.1–2.4):
+// Electrochemistry and liquid-phase deposition symbols:
 // Faraday's law m = MIt/(zF), the Nernst equation, the Nernst diffusion layer δN,
 // the limiting current IL = zF(cs − ce)AD/δN and the cell voltage
 // E = ΔEa + ηa + IR + ΔEc + ηc. Internal units are SI unless a name says otherwise.
@@ -10,7 +10,6 @@ const wetClamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const wetKelvin = (celsius) => celsius + 273.15;
 
 export const WET_SOURCES = {
-  lecture: { label: 'Klupp Taylor · Thin Film Processing, part 2 (liquid phase)' },
   schlesinger: { label: 'Schlesinger & Paunovic · Modern Electroplating, 5th ed. (Wiley 2010)', href: 'https://doi.org/10.1002/9780470602638' },
   crc: { label: 'CRC Handbook of Chemistry and Physics · ionic diffusion coefficients, Kₛₚ, E°' },
   kalliomaki: { label: 'Kalliomäki et al. · Cu²⁺ diffusion and Nernst layer (2019)', href: 'https://doi.org/10.1016/j.mineng.2019.02.027' },
@@ -53,7 +52,7 @@ export const WET_AGITATION = {
   rotate: { label: 'Cathode rotation (vigorous)', delta: 25e-6 },
 };
 
-// Silver complexes from the lecture table (E° vs SHE).
+// Silver complexes (E° vs SHE, standard tables).
 export const WET_SILVER_COMPLEX = {
   none: { label: 'None · Ag⁺ (AgNO₃)', E0: 0.799, D25: 1.648e-9, logK: 0 },
   ammonia: { label: 'Ammonia · [Ag(NH₃)₂]⁺', E0: 0.38, D25: 1.2e-9, logK: 7.2 },
@@ -136,7 +135,7 @@ const wetAcidCu = {
   bath: '200 g/L CuSO₄·5H₂O, 50 g/L H₂SO₄, 60 mg/L Cl⁻',
   reaction: 'Cathode: Cu²⁺ + 2 e⁻ → Cu · Anode: Cu → Cu²⁺ + 2 e⁻',
   substrates: { seed: 'Si wafer with Cu seed layer', brass: 'Brass', steel: 'Steel (bare)' },
-  sources: ['lecture', 'schlesinger', 'crc', 'kalliomaki'],
+  sources: ['schlesinger', 'crc', 'kalliomaki'],
 };
 
 export const WET_RECIPES = {
@@ -151,7 +150,7 @@ export const WET_RECIPES = {
     reaction: 'Cathode: Ni²⁺ + 2 e⁻ → Ni (side reaction 2 H⁺ + 2 e⁻ → H₂)',
     substrates: { steel: 'Steel', brass: 'Brass', seed: 'Si wafer with Cu seed layer' },
     defaults: { T: 55, j: 4, agitation: 'air', additives: 'full', gap: 5, substrate: 'steel' },
-    sources: ['lecture', 'graves', 'schlesinger', 'crc'],
+    sources: ['graves', 'schlesinger', 'crc'],
   },
   silver: {
     method: 'dc', label: 'Silver with complexing agent', metal: 'Ag', film: 'Silver', formula: 'Ag', z: 1, M: 107.868, rho: 10490, c: 280, E0: -0.51, D25: 1.0e-9,
@@ -160,7 +159,7 @@ export const WET_RECIPES = {
     reaction: 'Cathode: [AgLₙ] + e⁻ → Ag + n L',
     substrates: { brass: 'Brass', copper: 'Copper', steel: 'Steel with Ni undercoat' },
     defaults: { T: 25, j: 0.8, agitation: 'stir', complex: 'cyanide', gap: 5, substrate: 'copper' },
-    sources: ['lecture', 'schlesinger', 'crc'],
+    sources: ['schlesinger', 'crc'],
   },
   acidCuPulse: {
     ...wetAcidCu, method: 'pulse', label: 'Acid copper sulfate',
@@ -172,7 +171,7 @@ export const WET_RECIPES = {
     control: 'current', orderV: [19, 25],
     substrates: { al1050: 'Aluminium 1050 (99.5 % Al)', al6061: 'Aluminium alloy 6061' },
     defaults: { T: 20, j: 1.5, seal: 'water', colour: 'none', substrate: 'al1050' },
-    sources: ['lecture', 'domagalski', 'ono'],
+    sources: ['domagalski', 'ono'],
   },
   aaoOxalic: {
     method: 'anodize', label: 'Oxalic acid (self-ordered)', film: 'Anodic alumina', formula: 'Al₂O₃ (porous)', electrolyte: '0.3 M (COOH)₂',
@@ -180,7 +179,7 @@ export const WET_RECIPES = {
     control: 'voltage', orderV: [40, 40],
     substrates: { al1050: 'Aluminium 1050 (99.5 % Al)', al99: 'High-purity Al (99.999 %)' },
     defaults: { T: 5, U: 40, seal: 'none', colour: 'none', substrate: 'al99' },
-    sources: ['lecture', 'domagalski'],
+    sources: ['domagalski'],
   },
   barrier: {
     method: 'anodize', label: 'Barrier oxide (weak acid)', film: 'Barrier alumina', formula: 'Al₂O₃ (dense)', electrolyte: 'Ammonium tartrate or boric acid, pH ≈ 7',
@@ -188,7 +187,7 @@ export const WET_RECIPES = {
     control: 'barrier',
     substrates: { al99: 'High-purity Al (99.999 %)', al1050: 'Aluminium 1050 (99.5 % Al)' },
     defaults: { T: 20, U: 100, seal: 'none', colour: 'none', substrate: 'al99' },
-    sources: ['lecture', 'domagalski'],
+    sources: ['domagalski'],
   },
   niP: {
     method: 'eless', label: 'Ni–P (acid hypophosphite)', metal: 'Ni', film: 'Nickel–phosphorus', formula: 'Ni–P',
@@ -196,7 +195,7 @@ export const WET_RECIPES = {
     reaction: 'Ni²⁺ + H₂PO₂⁻ + H₂O → Ni + H₂PO₃⁻ + 2 H⁺ (plus P and H₂)',
     substrates: { steel: 'Steel (catalytic)', copper: 'Copper (not catalytic)', abs: 'ABS plastic (not catalytic)', alu: 'Aluminium (zincated)' },
     defaults: { T: 88, pH: 4.8, hypo: 30, lead: 1, load: 1, activation: 'none', heat: 'none', substrate: 'steel' },
-    sources: ['lecture', 'mallory', 'chintada', 'gao'],
+    sources: ['mallory', 'chintada', 'gao'],
   },
   eCu: {
     method: 'eless', label: 'Copper (alkaline formaldehyde)', metal: 'Cu', film: 'Copper', formula: 'Cu',
@@ -204,7 +203,7 @@ export const WET_RECIPES = {
     reaction: 'Cu²⁺(EDTA) + 2 HCHO + 4 OH⁻ → Cu + 2 HCOO⁻ + 2 H₂O + H₂',
     substrates: { abs: 'ABS plastic', pcb: 'Epoxy circuit board (drilled holes)', glass: 'Glass' },
     defaults: { T: 45, pH: 12.5, activation: 'pd', substrate: 'pcb' },
-    sources: ['lecture', 'schlesinger'],
+    sources: ['schlesinger'],
   },
   immAu: {
     method: 'displace', label: 'Immersion gold on nickel (ENIG)', metal: 'Au', film: 'Gold', formula: 'Au',
@@ -212,35 +211,35 @@ export const WET_RECIPES = {
     reaction: '2 Au⁺ + Ni → 2 Au + Ni²⁺',
     substrates: { niP: 'Electroless Ni–P on copper pads', copper: 'Copper' },
     defaults: { T: 85, substrate: 'niP' },
-    sources: ['lecture', 'schlesinger'],
+    sources: ['schlesinger'],
   },
   silica: {
     method: 'dip', label: 'Silica from TEOS', film: 'Sol-gel silica', formula: 'SiO₂', oxide: { M: 60.08, rho: 2200, n: 1.46 },
     reaction: 'Si(OC₂H₅)₄ + 2 H₂O → SiO₂ + 4 C₂H₅OH (hydrolysis and condensation)',
     substrates: { si: 'Si wafer', glass: 'Float glass' },
     defaults: { U: 2, conc: 0.5, r: 4, ethanol: 4, catalyst: 'acid', age: 0, Tfire: 500, layers: 1, substrate: 'si' },
-    sources: ['lecture', 'brinker', 'brinkerScherer', 'faustini', 'kozuka'],
+    sources: ['brinker', 'brinkerScherer', 'faustini', 'kozuka'],
   },
   titania: {
     method: 'dip', label: 'Titania from Ti(OⁱPr)₄', film: 'Sol-gel titania', formula: 'TiO₂', oxide: { M: 79.87, rho: 3800, n: 2.45 },
     reaction: 'Ti(OⁱPr)₄ + 2 H₂O → TiO₂ + 4 ⁱPrOH (acetylacetone slows hydrolysis)',
     substrates: { glass: 'Float glass', si: 'Si wafer' },
     defaults: { U: 2, conc: 0.4, r: 2, ethanol: 20, catalyst: 'acid', age: 0, Tfire: 450, layers: 1, substrate: 'glass' },
-    sources: ['lecture', 'brinkerScherer', 'kozuka'],
+    sources: ['brinkerScherer', 'kozuka'],
   },
   cds: {
     method: 'cbd', label: 'CdS (Cd²⁺, thiourea, ammonia)', film: 'Cadmium sulfide', formula: 'CdS',
     reaction: 'Cd(NH₃)₄²⁺ + SC(NH₂)₂ + 2 OH⁻ → CdS + CN₂H₂ + 4 NH₃ + 2 H₂O',
     substrates: { glass: 'Glass slide', cigs: 'CIGS absorber (solar cell buffer)' },
     defaults: { T: 65, cd: 1.5, tu: 7.5, nh3: 1.5, stir: 'on', substrate: 'glass' },
-    sources: ['lecture', 'lincot', 'obrien', 'rizwan', 'crc'],
+    sources: ['lincot', 'obrien', 'rizwan', 'crc'],
   },
   cdsSilar: {
     method: 'silar', label: 'CdS (CdCl₂ / Na₂S)', film: 'Cadmium sulfide', formula: 'CdS',
     reaction: 'Cd²⁺ (adsorbed) + S²⁻ → CdS',
     substrates: { glass: 'Glass slide', fto: 'FTO glass' },
     defaults: { tA: 20, tB: 20, rinse: 20, cycles: 40, substrate: 'glass' },
-    sources: ['lecture', 'pawar'],
+    sources: ['pawar'],
   },
 };
 WET_RECIPES.silicaSpin = { ...WET_RECIPES.silica, method: 'spin', defaults: { rpm: 3000, conc: 0.5, r: 4, ethanol: 4, catalyst: 'acid', age: 0, Tfire: 500, layers: 1, substrate: 'si' } };
@@ -361,7 +360,7 @@ function wetPlatingCore(settings, recipe, j, limitFactor = 1) {
 }
 
 function wetQuality(ratio) {
-  if (ratio < 0.6) return { key: 'good', label: 'Compact, fine grained', note: 'j/j_L below 0.6 gives good deposits (lecture).' };
+  if (ratio < 0.6) return { key: 'good', label: 'Compact, fine grained', note: 'Rule of thumb: j/j_L below about 0.6 gives compact deposits (boundary illustrative).' };
   if (ratio < 0.9) return { key: 'nodular', label: 'Rougher, nodular', note: 'Close to the limiting current the deposit roughens and grows nodules.' };
   return { key: 'burnt', label: 'Burnt (powdery, dendritic)', note: 'Above the limiting current hydrogen is evolved and the deposit becomes powdery or dendritic.' };
 }
@@ -493,7 +492,7 @@ export function wetPorousIndex(nDense, porosity, organics = 0, nOrganic = 1.45) 
   return Math.sqrt((1 + 2 * L) / (1 - L));
 }
 
-// Gelation time trend as sketched in the lecture (illustrative): slow with too little
+// Gelation time trend (illustrative): slow with too little
 // water (incomplete hydrolysis) and with much water (dilution); more ethanol slows gelation.
 export function wetGelTime(r, ethanol) {
   return 24 * (1 + ethanol / 4) * (8 / r + r / 8) / 2; // hours
@@ -704,7 +703,7 @@ export function wetDefaultMinutes(recipeId) {
 // Inputs for the Atom Shop's lattice growth model (Morphology and Lightbox views).
 // Ions reach the surface by diffusion, so arrival is nearly isotropic. The
 // mappings below are teaching choices (illustrative) that follow the trends in
-// the lecture and the cited sources: additives and j well below j_L give smooth,
+// the cited sources: additives and j well below j_L give smooth,
 // fine-grained deposits; near j_L deposits roughen; high-P electroless Ni–P is
 // amorphous as plated (Mallory and Hajdu); liquid sol-gel films level by surface
 // tension; cluster growth in CBD gives rough, porous films (Lincot).

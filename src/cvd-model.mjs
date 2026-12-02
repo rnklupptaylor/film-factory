@@ -1,5 +1,5 @@
 // Reduced-order CVD models for The Reaction Room.
-// Symbols follow the Thin Film Processing lectures: J_d, J_r, J_ss, C_g, C_s,
+// Symbols of the 2-step (Grove) model: J_d, J_r, J_ss, C_g, C_s,
 // h_δ, k_r, k_ss, p_g, N and v. Internal units are SI.
 
 export const CVD_KB = 1.380649e-23;
@@ -12,7 +12,9 @@ export const cvdKelvin = (celsius) => celsius + 273.15;
 const cvdClamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export const CVD_SOURCES = {
-  lecture: { label: 'Klupp Taylor · Thin Film Processing lectures, CVD 1 and 2 (WS 2025/26)' },
+  ohring: { label: 'Ohring · Materials Science of Thin Films, ch. 6, CVD (Academic Press 2002)', href: 'https://doi.org/10.1016/B978-012524975-1/50010-0' },
+  grove: { label: 'Grove · Physics and Technology of Semiconductor Devices (Wiley 1967): the 2-step CVD model' },
+  janaf: { label: 'NIST-JANAF Thermochemical Tables, 4th ed. (Chase 1998)', href: 'https://janaf.nist.gov/' },
   eesemi: { label: 'eesemi.com · Polysilicon deposition', href: 'https://eesemi.com/polysilicon-deposition.htm' },
   ualberta: { label: 'University of Alberta nanoFAB · LPCVD stoichiometric nitride', href: 'https://confluence.nanofab.ualberta.ca/display/EQ/LPCVD+stoichiometric+nitride' },
   cornell: { label: 'Cornell CNF · B4 nitride furnace recipes', href: 'https://www.cnfusers.cornell.edu/sites/default/files/Equipment-Resources/B4_NitrideFurnaceInstructions.pdf' },
@@ -29,6 +31,17 @@ export const CVD_SOURCES = {
   puurunen: { label: 'Puurunen · Surface chemistry of ALD, TMA/H₂O (2005)', href: 'https://doi.org/10.1063/1.1940727' },
   kim2022: { label: 'Kim et al. · Low-temperature Al₂O₃ ALD (2022)', href: 'https://doi.org/10.1038/s41598-022-09054-7' },
   groner: { label: 'Groner et al. · Low-temperature Al₂O₃ ALD (2004)', href: 'https://doi.org/10.1021/cm0304546' },
+  holzer: { label: 'Holzer · Deposition of SiO₂ (TU Wien thesis, 2.4.2): 10–100 nm/min', href: 'https://www.iue.tuwien.ac.at/phd/holzer/node42.html' },
+  mitLto: { label: 'MIT MTL · LPCVD LTO SOP: 425 °C, 200 mTorr, ≈ 7 nm/min', href: 'https://mtlsites.mit.edu/fabrication/sops/tube6c-LTO.html' },
+  waterlooLto: { label: 'Univ. Waterloo QNFCF · LPCVD LTO, 400–450 °C', href: 'https://uwaterloo.ca/quantum-nano-fabrication-and-characterization-facility/qnc-lab-equipment/lpcvd-lto' },
+  gatechTeos: { label: 'Georgia Tech IEN · LPCVD TEOS oxide: 625–725 °C, 20–25 nm/min', href: 'https://cleanroom.gatech.edu/articles/213' },
+  dtuTeos: { label: 'DTU Nanolab · LPCVD TEOS: 725 °C, 190 mTorr, 10.5 nm/min', href: 'https://labadviser.nanolab.dtu.dk/index.php?oldid=7336' },
+  heitzinger: { label: 'Heitzinger · TEOS deposition mechanism (TU Wien thesis)', href: 'https://iue.tuwien.ac.at/phd/heitzinger/node82.html' },
+  pykaW: { label: 'Pyka · Tungsten CVD rate law, Eₐ = 68.4 kJ/mol (TU Wien thesis)', href: 'https://www.iue.tuwien.ac.at/phd/pyka/node73.html' },
+  ucsbOx: { label: 'UCSB Nanofab · PECVD SiO₂ standard recipe: 250 °C, 35 nm/min, n = 1.46', href: 'https://wiki.nanofab.ucsb.edu/w/images/6/6e/PECVD1-SiO2-standard_recipe_2014.pdf' },
+  ucsbOxAdv: { label: 'UCSB Nanofab · Advanced PECVD SiO₂ at 300 °C: 28 nm/min, n = 1.472', href: 'https://wiki.nanofab.ucsb.edu/w/images/d/d6/AdvPECVD_OXIDE_300C_standard_recipe.pdf' },
+  upennAld: { label: 'UPenn Singh Center · ALD recipes (Al₂O₃, HfO₂, TiO₂): growth per cycle and purge times', href: 'https://www.engineering.upenn.edu/~nanosop/ALD_Recipes.htm' },
+  kinnunen: { label: 'Kinnunen et al. · ZnO ALD from DEZ and H₂O, 30–200 °C (2021)', href: 'https://doi.org/10.3390/coatings11050542' },
 };
 
 // ---------------------------------------------------------------------------
@@ -37,7 +50,7 @@ export const CVD_SOURCES = {
 export const CVD_TECHNIQUES = {
   thermal: { label: 'Thermal CVD', methods: ['apcvd', 'lpcvd'] },
   stimulated: { label: 'Stimulated CVD', methods: ['pecvd', 'hwcvd', 'photo'] },
-  delivery: { label: 'Precursor delivery', methods: ['bubbler', 'dli', 'aacvd'] },
+  delivery: { label: 'MOCVD', methods: ['bubbler', 'dli', 'aacvd'] },
   ald: { label: 'ALD', methods: ['ald'] },
 };
 
@@ -46,19 +59,19 @@ export const CVD_METHODS = {
     family: 'thermal', label: 'APCVD', title: 'Atmospheric pressure CVD',
     summary: 'Gases flow over a heated susceptor at atmospheric pressure. Transport across the boundary layer competes with the surface reaction.',
     hardware: 'Cold-wall horizontal reactor. An RF coil heats the graphite susceptor.',
-    recipes: ['siEpi'], profile: 'susceptor',
+    recipes: ['siEpi', 'apSiO2'], profile: 'susceptor',
   },
   lpcvd: {
     family: 'thermal', label: 'LPCVD', title: 'Low pressure CVD',
     summary: 'Reduced total pressure speeds up transport across the boundary layer. Growth becomes reaction controlled, so temperature uniformity matters most.',
     hardware: 'Hot-wall tube furnace with three heater zones, or a cold-wall single-wafer chamber.',
-    recipes: ['polySi', 'nitride'], profile: 'tube',
+    recipes: ['polySi', 'nitride', 'lto', 'teos', 'tungsten'], profile: 'tube',
   },
   pecvd: {
     family: 'stimulated', label: 'PECVD', title: 'Plasma-enhanced CVD',
     summary: 'Electrons in a plasma break up the precursor molecules, so the film grows at a much lower substrate temperature than in thermal CVD.',
     hardware: 'Parallel-plate reactor. The upper electrode is a gas showerhead.',
-    recipes: ['pecvdSiN', 'pecvdTiC'], profile: null,
+    recipes: ['pecvdSiN', 'pecvdSiO2', 'pecvdTiC'], profile: null,
   },
   hwcvd: {
     family: 'stimulated', label: 'Hot-wire CVD', title: 'Hot-wire CVD',
@@ -73,20 +86,20 @@ export const CVD_METHODS = {
     recipes: ['photoSiO2'], profile: null,
   },
   bubbler: {
-    family: 'delivery', label: 'Bubbler (MOCVD)', title: 'Bubbler delivery for MOCVD',
-    summary: 'A carrier gas bubbles through a liquid metal-organic precursor and leaves saturated with its vapour. Bubbler temperature and carrier flow set the precursor supply.',
+    family: 'delivery', label: 'Bubbler', title: 'MOCVD with a bubbler',
+    summary: 'Metal-organic CVD uses volatile metal-organic precursors; the three methods differ in how the precursor reaches the reactor. Here a carrier gas bubbles through a liquid metal-organic precursor and leaves saturated with its vapour. Bubbler temperature and carrier flow set the precursor supply.',
     hardware: 'Thermostatted TMGa bubbler, heated delivery line and a horizontal cold-wall reactor.',
     recipes: ['gaas'], profile: null,
   },
   dli: {
-    family: 'delivery', label: 'DLICVD', title: 'Direct liquid injection CVD',
-    summary: 'A pulsed injector sprays a precursor solution into a vaporiser. Injection frequency and opening time meter the precursor.',
+    family: 'delivery', label: 'Direct liquid injection (DLICVD)', title: 'MOCVD by direct liquid injection',
+    summary: 'Metal-organic CVD for precursors that are not volatile or stable enough for a bubbler. A pulsed injector sprays a solution of the metal-organic precursor into a vaporiser. Injection frequency and opening time meter the precursor.',
     hardware: 'Pulsed liquid injector, flash vaporiser and hot-wall tube reactor.',
     recipes: ['crc'], profile: 'tube',
   },
   aacvd: {
-    family: 'delivery', label: 'AACVD', title: 'Aerosol-assisted CVD',
-    summary: 'An ultrasonic nebuliser turns a precursor solution into a mist. A carrier gas takes the droplets to the hot substrate.',
+    family: 'delivery', label: 'Aerosol-assisted (AACVD)', title: 'MOCVD by aerosol-assisted CVD',
+    summary: 'Metal-organic CVD for precursors that need not be volatile at all. An ultrasonic nebuliser turns a solution of the metal-organic precursor into a mist. A carrier gas takes the droplets to the hot substrate.',
     hardware: 'Piezoelectric nebuliser, cold-wall reactor with a carbon block heater, top plate 8 mm above the substrate.',
     recipes: ['sno2'], profile: null,
   },
@@ -94,7 +107,7 @@ export const CVD_METHODS = {
     family: 'ald', label: 'Thermal ALD', title: 'Atomic layer deposition',
     summary: 'Two precursors are pulsed in turn and separated by purges. Each self-limiting surface reaction adds a fixed amount per cycle.',
     hardware: 'Cross-flow ALD chamber with fast valves, N₂ purge and a heated chuck.',
-    recipes: ['al2o3'], profile: null,
+    recipes: ['al2o3', 'hfo2', 'tio2', 'zno'], profile: null,
   },
 };
 
@@ -108,12 +121,13 @@ export const CVD_RECIPES = {
     reaction: 'SiH₄ (g) → Si (s) + 2 H₂ (g)',
     precursor: 'SiH₄', precursorMass: 32.12, carrier: 'H₂',
     N: 4.99e28, nLabel: 'Si atoms',
-    k0: 1e5, Ea: 1.9, // m/s and eV, lecture exercise
+    k0: 1e5, Ea: 1.9, // m/s and eV, textbook-style values (illustrative)
     hRef: 0.10, hRefK: 1178.15, hRefFlow: 10, // h_δ = 10 cm/s at 905 °C, 1 atm, 10 slm
     substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
     defaults: { T: 1000, p: 1013, x: 0.2, flow: 10, tilt: 0, substrate: 'si' },
-    sources: ['lecture'],
+    sources: ['grove', 'ohring'],
     optics: null,
+    species: { pre: 'SiH4', carrier: 'H2', by: 'H2' },
   },
   polySi: {
     method: 'lpcvd', label: 'Polysilicon from SiH₄', film: 'Silicon', formula: 'Si',
@@ -123,7 +137,8 @@ export const CVD_RECIPES = {
     anchor: { T: 620, pg: 40, v: 15 }, // °C, Pa, nm/min (eesemi: 580–650 °C, 25–130 Pa, 10–20 nm/min)
     substrates: { oxide: 'SiO₂ on Si' },
     defaults: { T: 620, p: 0.40, flowA: 150, flowB: 0, wafers: 100, ramp: 0, reactor: 'hot', substrate: 'oxide' },
-    sources: ['eesemi', 'lecture'], optics: 'Polysilicon',
+    sources: ['eesemi'], optics: 'Polysilicon',
+    species: { pre: 'SiH4', by: 'H2' },
   },
   nitride: {
     method: 'lpcvd', label: 'Si₃N₄ from SiH₂Cl₂ + NH₃', film: 'Silicon nitride', formula: 'SiNₓ',
@@ -133,6 +148,7 @@ export const CVD_RECIPES = {
     substrates: { si: 'Si (100) wafer' },
     defaults: { T: 776, p: 0.267, flowA: 30, flowB: 180, wafers: 100, ramp: 0, reactor: 'hot', substrate: 'si' },
     sources: ['epfl', 'ualberta', 'cornell'], optics: 'Silicon nitride',
+    species: { pre: 'SiH2Cl2', co: 'NH3', by: 'HCl', by2: 'H2' },
   },
   pecvdSiN: {
     method: 'pecvd', label: 'SiNₓ:H from SiH₄ + NH₃', film: 'Silicon nitride', formula: 'SiNₓ:H',
@@ -143,7 +159,64 @@ export const CVD_RECIPES = {
     substrates: { si: 'Si (100) wafer' },
     defaults: { T: 340, p: 1.2, power: 50, flowA: 150, flowB: 50, substrate: 'si' },
     thermal: { Ea: 1.45, label: 'LPCVD nitride' },
-    sources: ['smietana', 'lecture'], optics: 'Silicon nitride',
+    sources: ['smietana'], optics: 'Silicon nitride',
+    species: { pre: 'SiH4', co: 'NH3', act: 'SiH3', act2: 'NH2', by: 'H2' },
+  },
+  apSiO2: {
+    method: 'apcvd', label: 'SiO₂ from SiH₄ + O₂ in N₂', film: 'Silicon dioxide', formula: 'SiO₂',
+    reaction: 'SiH₄ (g) + 2 O₂ (g) → SiO₂ (s) + 2 H₂O (g)',
+    precursor: 'SiH₄', precursorMass: 32.12, second: 'O₂', carrier: 'N₂',
+    N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)',
+    anchor: { T: 430, x: 0.2, v: 50 }, Ea: 0.4, // 10–100 nm/min range (Holzer); T dependence illustrative
+    hRef: 0.10, hRefK: 1178.15, hRefFlow: 10,
+    substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
+    defaults: { T: 430, p: 1013, x: 0.2, flow: 10, tilt: 0, substrate: 'si' },
+    sources: ['holzer', 'ohring'], optics: 'Silica', sticking: 0.3,
+    species: { pre: 'SiH4', co: 'O2', carrier: 'N2', by: 'H2O' },
+  },
+  lto: {
+    method: 'lpcvd', label: 'SiO₂ (LTO) from SiH₄ + O₂', film: 'Silicon dioxide', formula: 'SiO₂',
+    reaction: 'SiH₄ (g) + O₂ (g) → SiO₂ (s) + 2 H₂ (g)',
+    precursor: 'SiH₄', precursorMass: 32.12, second: 'O₂', carrier: 'none',
+    N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)', Ea: 0.6, // apparent Ea illustrative
+    anchor: { T: 425, pg: 26.66 * 175 / 300, v: 7 }, // MIT: 425 °C, 200 mTorr, 175 sccm SiH₄ + 125 sccm O₂, ≈ 7 nm/min
+    substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
+    defaults: { T: 425, p: 0.267, flowA: 175, flowB: 125, wafers: 50, ramp: 0, reactor: 'hot', substrate: 'si' },
+    sources: ['mitLto', 'waterlooLto', 'holzer'], optics: 'Silica', sticking: 0.2,
+    species: { pre: 'SiH4', co: 'O2', by: 'H2' },
+  },
+  teos: {
+    method: 'lpcvd', label: 'SiO₂ from TEOS', film: 'Silicon dioxide', formula: 'SiO₂',
+    reaction: 'Si(OC₂H₅)₄ (g) → SiO₂ (s) + 4 C₂H₄ (g) + 2 H₂O (g)',
+    precursor: 'TEOS', precursorMass: 208.33, carrier: 'none',
+    N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)', Ea: 1.9, // typical literature value (illustrative)
+    anchor: { T: 700, pg: 40, v: 22 }, // Georgia Tech: 625–725 °C, 225–350 mTorr, 100–150 sccm, 20–25 nm/min
+    substrates: { si: 'Si (100) wafer', oxide: 'SiO₂ on Si' },
+    defaults: { T: 700, p: 0.40, flowA: 125, wafers: 50, ramp: 0, reactor: 'hot', substrate: 'si' },
+    sources: ['gatechTeos', 'dtuTeos', 'heitzinger', 'holzer'], optics: 'Silica', sticking: 0.005,
+    species: { pre: 'TEOS', by: 'C2H4' },
+  },
+  tungsten: {
+    method: 'lpcvd', label: 'W from WF₆ + H₂', film: 'Tungsten', formula: 'W',
+    reaction: 'WF₆ (g) + 3 H₂ (g) → W (s) + 6 HF (g)',
+    precursor: 'WF₆', precursorMass: 297.83, second: 'H₂', carrier: 'none',
+    N: 6.31e28, nLabel: 'W atoms (19.3 g cm⁻³)',
+    rateLaw: { c1: 4.9e-2, c2: 25, EaJ: 68400 }, // R = c1 e^(−Eₐ/RT) p(WF₆) p(H₂)^½ /(1 + c2 p(WF₆)), mol cm⁻² s⁻¹, Torr
+    substrates: { tin: 'Si wafer with TiN adhesion layer' },
+    defaults: { T: 400, p: 53, flowA: 50, flowB: 500, wafers: 25, ramp: 0, reactor: 'cold', substrate: 'tin' },
+    sources: ['pykaW', 'ohring'], optics: 'Tungsten',
+    species: { pre: 'WF6', co: 'H2', by: 'HF' },
+  },
+  pecvdSiO2: {
+    method: 'pecvd', label: 'SiO₂ from SiH₄ + N₂O', film: 'Silicon dioxide', formula: 'SiOₓ:H',
+    reaction: 'SiH₄ + 2 N₂O → SiO₂ (s) + 2 N₂ + 2 H₂ (plasma)',
+    precursor: 'SiH₄', precursorMass: 32.12, second: 'N₂O', excitation: '13.56 MHz RF',
+    N: 2.2e28, nLabel: 'Si atoms',
+    anchor: { T: 250, p: 1.2, power: 22, flowA: 100, flowB: 300, v: 35 }, // UCSB PECVD1: 250 °C, 900 mTorr, 22 W, ≈ 35 nm/min, n = 1.46
+    substrates: { si: 'Si (100) wafer' },
+    defaults: { T: 250, p: 1.2, power: 22, flowA: 100, flowB: 300, substrate: 'si' },
+    sources: ['ucsbOx', 'ucsbOxAdv'], optics: 'Silica',
+    species: { pre: 'SiH4', co: 'N2O', act: 'SiH3', act2: 'O', by: 'N2' },
   },
   pecvdTiC: {
     method: 'pecvd', label: 'TiC from TiCl₄ + CH₄ + H₂', film: 'Titanium carbide', formula: 'TiC',
@@ -153,8 +226,9 @@ export const CVD_RECIPES = {
     illustrativeRate: 6, // nm/min at 450 °C, illustrative scale
     substrates: { si: 'Si (100) wafer', glass: 'Float glass' },
     defaults: { T: 450, p: 1.3, power: 100, flowA: 5, flowB: 20, substrate: 'si' },
-    gibbs: { a: 286, b: 0.23 }, // ΔG = 286 − 0.23 T kJ/mol, lecture
-    sources: ['kim2018', 'lecture'], optics: null,
+    gibbs: { a: 286, b: 0.23 }, // ΔG = 286 − 0.23 T kJ/mol from JANAF data
+    sources: ['kim2018', 'janaf'], optics: null,
+    species: { pre: 'TiCl4', co: 'CH4', carrier: 'H2', act: 'TiCl3', by: 'HCl' },
   },
   hwSi: {
     method: 'hwcvd', label: 'Si from SiH₄ (+ H₂)', film: 'Silicon', formula: 'Si:H',
@@ -168,7 +242,8 @@ export const CVD_RECIPES = {
       poly: { label: 'poly-Si:H (W)', wire: 'W', Tw: 1800, d: 40, T: 500, R: 15, p: 0.1, v: 5 },
     },
     defaults: { preset: 'amorphous', wire: 'Ta', Tw: 1700, d: 50, T: 250, R: 0, p: 0.02, substrate: 'glass' },
-    sources: ['schropp', 'lecture'], optics: 'Amorphous silicon',
+    sources: ['schropp'], optics: 'Amorphous silicon',
+    species: { pre: 'SiH4', carrier: 'H2', act: 'Si', act2: 'H', by: 'H2' },
   },
   photoSiO2: {
     method: 'photo', label: 'SiO₂ from SiH₄ + N₂O', film: 'Silicon dioxide', formula: 'SiO₂',
@@ -178,7 +253,8 @@ export const CVD_RECIPES = {
     anchor: { vMin: 15, vMax: 40 }, // nm/min, Rogers
     substrates: { si: 'Si (100) wafer', poly: 'Polycarbonate' },
     defaults: { T: 150, p: 3, lamp: 100, flowA: 2, flowB: 180, substrate: 'si' },
-    sources: ['rogers', 'lecture'], optics: 'Silica',
+    sources: ['rogers'], optics: 'Silica',
+    species: { pre: 'SiH4', co: 'N2O', act: 'O', by: 'N2', by2: 'H2O' },
   },
   gaas: {
     method: 'bubbler', label: 'GaAs from TMGa + AsH₃', film: 'Gallium arsenide', formula: 'GaAs',
@@ -189,7 +265,8 @@ export const CVD_RECIPES = {
     Ea: 1.0, transitionC: 520, // illustrative kinetic regime
     substrates: { gaas: 'GaAs (001) wafer' },
     defaults: { T: 650, p: 150, bubblerT: -10, carrier: 11, bubblerP: 1000, total: 11, line: 30, arsine: 120, substrate: 'gaas' },
-    sources: ['nistTmga', 'pristovsek', 'lecture'], optics: null,
+    sources: ['nistTmga', 'pristovsek'], optics: null,
+    species: { pre: 'TMGa', co: 'AsH3', carrier: 'H2', by: 'CH4' },
   },
   crc: {
     method: 'dli', label: 'CrCₓ from Cr(C₆H₆)₂ in toluene', film: 'Chromium carbide', formula: 'CrCₓ',
@@ -200,7 +277,8 @@ export const CVD_RECIPES = {
     illustrativeRate: 1.6 / 60 * 1000, // nm/min at 450 °C, 70 mbar, 0.8 sccm BBC (illustrative scale)
     substrates: { steel: 'Stainless steel', si: 'Si (100) wafer' },
     defaults: { T: 450, p: 70, freq: 10, open: 2, conc: 0.36, n2: 500, vaporiser: 180, substrate: 'steel' },
-    sources: ['michau', 'lecture'], optics: null,
+    sources: ['michau'], optics: null,
+    species: { pre: 'BBC', carrier: 'N2', by: 'C6H6' },
   },
   sno2: {
     method: 'aacvd', label: 'SnO₂:P from BuSnCl₃ + OP(OEt)₃', film: 'Tin oxide', formula: 'SnO₂:P',
@@ -211,7 +289,8 @@ export const CVD_RECIPES = {
     Ea: 0.5, // illustrative outside the published 550 °C point
     substrates: { glass: 'Float glass with SiO₂ barrier' },
     defaults: { T: 550, conc: 0.055, flow: 1.0, freq: 1.6, doping: '0.5', substrate: 'glass' },
-    sources: ['powell', 'lang', 'lecture'], optics: 'Tin oxide',
+    sources: ['powell', 'lang'], optics: 'Tin oxide',
+    species: { pre: 'MBTC', co: 'O2', carrier: 'N2', by: 'HCl' },
   },
   al2o3: {
     method: 'ald', label: 'Al₂O₃ from TMA + H₂O', film: 'Aluminium oxide', formula: 'Al₂O₃',
@@ -220,12 +299,49 @@ export const CVD_RECIPES = {
     N: 3.54e28, nLabel: 'Al atoms (3.0 g cm⁻³ amorphous)',
     substrates: { si: 'Si (100) wafer', poly: 'Polycarbonate' },
     defaults: { T: 200, pulseA: 1, purgeA: 20, pulseB: 1, purgeB: 20, cycles: 200, substrate: 'si' },
-    sources: ['kim2022', 'puurunen', 'groner', 'lecture'], optics: 'Amorphous alumina',
+    sources: ['kim2022', 'puurunen', 'groner', 'upennAld'], optics: 'Amorphous alumina',
+    species: { pre: 'TMA', co: 'H2O', carrier: 'N2', by: 'CH4' },
+  },
+  hfo2: {
+    method: 'ald', label: 'HfO₂ from TDMAHf + H₂O', film: 'Hafnium oxide', formula: 'HfO₂',
+    reaction: 'A: ‖–OH + Hf(NMe₂)₄ → ‖–O–Hf(NMe₂)₃ + HNMe₂   B: ‖–Hf–NMe₂ + H₂O → ‖–Hf–OH + HNMe₂',
+    precursor: 'TDMAHf', precursorMass: 354.8, second: 'H₂O',
+    N: 2.72e28, nLabel: 'Hf atoms (9.5 g cm⁻³)',
+    window: [[30, .118], [100, .112], [150, .104], [200, .101], [250, .098], [300, .095]], decompC: 300,
+    purge: [[100, 60], [150, 20], [200, 10], [250, 5], [300, 3]], satA: 0.05, satB: 0.003, crystalC: 250,
+    substrates: { si: 'Si (100) wafer' },
+    defaults: { T: 200, pulseA: 0.2, purgeA: 10, pulseB: 0.015, purgeB: 10, cycles: 300, substrate: 'si' },
+    sources: ['upennAld', 'puurunen'], optics: 'Hafnia',
+    species: { pre: 'TDMAHf', co: 'H2O', carrier: 'N2', by: 'HNMe2' },
+  },
+  tio2: {
+    method: 'ald', label: 'TiO₂ from TDMAT + H₂O', film: 'Titanium dioxide', formula: 'TiO₂',
+    reaction: 'A: ‖–OH + Ti(NMe₂)₄ → ‖–O–Ti(NMe₂)₃ + HNMe₂   B: ‖–Ti–NMe₂ + H₂O → ‖–Ti–OH + HNMe₂',
+    precursor: 'TDMAT', precursorMass: 224.2, second: 'H₂O',
+    N: 2.87e28, nLabel: 'Ti atoms (3.8 g cm⁻³)',
+    window: [[30, .042], [150, .040], [200, .040], [250, .039], [275, .038]], decompC: 275,
+    purge: [[100, 40], [150, 20], [200, 10], [250, 5], [300, 3]], satA: 0.02, satB: 0.003, crystalC: 220,
+    substrates: { si: 'Si (100) wafer', glass: 'Float glass' },
+    defaults: { T: 200, pulseA: 0.1, purgeA: 10, pulseB: 0.015, purgeB: 10, cycles: 1000, substrate: 'si' },
+    sources: ['upennAld', 'puurunen'], optics: 'Titania',
+    species: { pre: 'TDMAT', co: 'H2O', carrier: 'N2', by: 'HNMe2' },
+  },
+  zno: {
+    method: 'ald', label: 'ZnO from DEZ + H₂O', film: 'Zinc oxide', formula: 'ZnO',
+    reaction: 'A: ‖–OH + Zn(C₂H₅)₂ → ‖–O–Zn(C₂H₅) + C₂H₆   B: ‖–Zn–C₂H₅ + H₂O → ‖–Zn–OH + C₂H₆',
+    precursor: 'DEZ', precursorMass: 123.5, second: 'H₂O',
+    N: 4.14e28, nLabel: 'Zn atoms (5.6 g cm⁻³)',
+    window: [[30, .035], [40, .040], [100, .150], [150, .170], [200, .150], [250, .140]], decompC: 250,
+    purge: [[40, 40], [100, 15], [150, 10], [200, 8], [250, 5]], satA: 0.03, satB: 0.05, crystalC: 0,
+    substrates: { si: 'Si (100) wafer', glass: 'Float glass', poly: 'Polycarbonate' },
+    defaults: { T: 150, pulseA: 0.15, purgeA: 10, pulseB: 0.5, purgeB: 20, cycles: 300, substrate: 'si' },
+    sources: ['kinnunen', 'puurunen'], optics: 'Zinc oxide',
+    species: { pre: 'DEZ', co: 'H2O', carrier: 'N2', by: 'C2H6' },
   },
 };
 
 // ---------------------------------------------------------------------------
-// Lecture 2-step model
+// 2-step model (Grove)
 
 // h_δ = D/δ ∝ T^3/2 / p. δ shrinks as the inlet flow rises (∝ flow^-1/2).
 export function cvdMassTransfer(recipe, kelvin, pMbar, flowSlm = recipe.hRefFlow ?? 10) {
@@ -239,7 +355,7 @@ export function cvdReactionRate(k0, EaEv, kelvin) {
   return k0 * Math.exp(-EaEv / (CVD_KB_EV * kelvin));
 }
 
-// Steady-state flux and growth velocity from the lecture:
+// Steady-state flux and growth velocity of the 2-step model:
 // J_ss = h_δ k_r /(h_δ + k_r) C_g,  v = J_ss / N,  C_g = p_g / kT,  C_s = h_δ C_g /(h_δ + k_r)
 export function cvdTwoStep({ h, kr, pg, kelvin, N }) {
   const Cg = pg / (CVD_KB * kelvin);
@@ -348,13 +464,22 @@ export const CVD_SNO2_DOPING = {
 // ALD growth per cycle of Al₂O₃ (nm) in the window: 0.09 nm at 80 °C, 0.11 nm at ≥150 °C
 // (Kim et al. 2022), about 0.09 nm at 300 °C (Puurunen 2005).
 const cvdAldGpc = [[30, .08], [80, .09], [150, .11], [250, .11], [300, .09], [350, .08]];
-export function cvdAldWindowGpc(celsius) {
-  const t = cvdClamp(celsius, cvdAldGpc[0][0], cvdAldGpc.at(-1)[0]);
-  for (let i = 1; i < cvdAldGpc.length; i++) {
-    const [t0, g0] = cvdAldGpc[i - 1], [t1, g1] = cvdAldGpc[i];
+export function cvdAldWindowGpc(celsius, table = cvdAldGpc) {
+  const t = cvdClamp(celsius, table[0][0], table.at(-1)[0]);
+  for (let i = 1; i < table.length; i++) {
+    const [t0, g0] = table[i - 1], [t1, g1] = table[i];
     if (t <= t1) return g0 + (t - t0) / (t1 - t0) * (g1 - g0);
   }
-  return cvdAldGpc.at(-1)[1];
+  return table.at(-1)[1];
+}
+// Purge time needed, interpolated in log from a recipe's published waits.
+function cvdAldPurgeFromTable(celsius, table) {
+  const t = cvdClamp(celsius, table[0][0], table.at(-1)[0]);
+  for (let i = 1; i < table.length; i++) {
+    const [t0, p0] = table[i - 1], [t1, p1] = table[i];
+    if (t <= t1) return Math.exp(Math.log(p0) + (t - t0) / (t1 - t0) * (Math.log(p1) - Math.log(p0)));
+  }
+  return table.at(-1)[1];
 }
 // Purge needed to remove physisorbed water rises at low temperature (illustrative,
 // 40 s at 80 °C as used by Kim et al., 5 s at 200 °C).
@@ -387,12 +512,35 @@ export function cvdControls(recipeId, settings) {
   const method = recipe.method;
   const T = (min, max, step = 5) => ['T', 'Substrate temperature', 'T<sub>s</sub>', '°C', min, max, step];
   switch (method) {
-    case 'apcvd': return [
+    case 'apcvd': return recipeId === 'apSiO2' ? [
+      T(300, 500, 5),
+      ['x', 'SiH₄ in N₂ (O₂ in excess)', 'x', '%', 0.05, 1, 0.05],
+      ['flow', 'Total flow', 'Q', 'slm', 2, 40, 1],
+    ] : [
       T(600, 1300, 5),
       ['x', 'SiH₄ in H₂', 'x', '%', 0.05, 2, 0.05],
       ['flow', 'Total flow', 'Q', 'slm', 2, 40, 1],
     ];
-    case 'lpcvd': return recipeId === 'polySi' ? [
+    case 'lpcvd': if (recipeId === 'lto') return [
+      T(380, 470, 1),
+      ['p', 'Total pressure', 'p', 'mbar', 0.13, 0.53, 0.01],
+      ['flowA', 'SiH₄ flow', 'F<sub>SiH₄</sub>', 'sccm', 50, 300, 5],
+      ['flowB', 'O₂ flow', 'F<sub>O₂</sub>', 'sccm', 25, 400, 5],
+      ...(settings.reactor === 'hot' ? [['wafers', 'Wafers in load', 'n', '', 25, 150, 5], ['ramp', 'Zone ramp', 'ΔT', 'K', 0, 30, 1]] : []),
+    ];
+    if (recipeId === 'teos') return [
+      T(625, 750, 1),
+      ['p', 'Total pressure', 'p', 'mbar', 0.2, 0.67, 0.01],
+      ['flowA', 'TEOS flow', 'F<sub>TEOS</sub>', 'sccm', 30, 200, 5],
+      ...(settings.reactor === 'hot' ? [['wafers', 'Wafers in load', 'n', '', 25, 150, 5], ['ramp', 'Zone ramp', 'ΔT', 'K', 0, 30, 1]] : []),
+    ];
+    if (recipeId === 'tungsten') return [
+      T(300, 500, 5),
+      ['p', 'Total pressure', 'p', 'mbar', 1, 100, 1],
+      ['flowA', 'WF₆ flow', 'F<sub>WF₆</sub>', 'sccm', 5, 150, 5],
+      ['flowB', 'H₂ flow', 'F<sub>H₂</sub>', 'sccm', 50, 1500, 25],
+    ];
+    return recipeId === 'polySi' ? [
       T(540, 700, 2),
       ['p', 'Total pressure', 'p', 'mbar', 0.13, 1.33, 0.01],
       ['flowA', 'SiH₄ flow', 'F', 'sccm', 50, 400, 10],
@@ -404,7 +552,14 @@ export function cvdControls(recipeId, settings) {
       ['flowB', 'NH₃ flow', 'F<sub>NH₃</sub>', 'sccm', 25, 250, 5],
       ...(settings.reactor === 'hot' ? [['wafers', 'Wafers in load', 'n', '', 25, 150, 5], ['ramp', 'Zone ramp', 'ΔT', 'K', 0, 30, 1]] : []),
     ];
-    case 'pecvd': return recipeId === 'pecvdSiN' ? [
+    case 'pecvd': if (recipeId === 'pecvdSiO2') return [
+      T(100, 400, 5),
+      ['power', 'RF power', 'P', 'W', 5, 100, 1],
+      ['p', 'Pressure', 'p', 'mbar', 0.5, 2.5, 0.05],
+      ['flowA', 'SiH₄ flow', 'F<sub>SiH₄</sub>', 'sccm', 20, 300, 5],
+      ['flowB', 'N₂O flow', 'F<sub>N₂O</sub>', 'sccm', 50, 1500, 10],
+    ];
+    return recipeId === 'pecvdSiN' ? [
       T(100, 400, 5),
       ['power', 'RF power', 'P', 'W', 10, 150, 5],
       ['p', 'Pressure', 'p', 'mbar', 0.5, 2.5, 0.05],
@@ -454,11 +609,11 @@ export function cvdControls(recipeId, settings) {
     ];
     case 'ald': return [
       T(30, 350, 5),
-      ['pulseA', 'TMA pulse', 't<sub>A</sub>', 's', 0.01, 2, 0.01],
-      ['purgeA', 'Purge after TMA', 't<sub>P1</sub>', 's', 0.5, 60, 0.5],
+      ['pulseA', `${recipe.precursor} pulse`, 't<sub>A</sub>', 's', 0.01, 2, 0.01],
+      ['purgeA', `Purge after ${recipe.precursor}`, 't<sub>P1</sub>', 's', 0.5, 90, 0.5],
       ['pulseB', 'H₂O pulse', 't<sub>B</sub>', 's', 0.01, 2, 0.01],
-      ['purgeB', 'Purge after H₂O', 't<sub>P2</sub>', 's', 0.5, 60, 0.5],
-      ['cycles', 'Number of cycles', 'N<sub>cycle</sub>', '', 10, 1000, 10],
+      ['purgeB', 'Purge after H₂O', 't<sub>P2</sub>', 's', 0.5, 90, 0.5],
+      ['cycles', 'Number of cycles', 'N<sub>cycle</sub>', '', 10, 3000, 10],
     ];
     default: return [];
   }
@@ -469,7 +624,8 @@ export function cvdOptions(recipeId) {
   const recipe = CVD_RECIPES[recipeId];
   switch (recipe.method) {
     case 'apcvd': return [['tilt', 'Susceptor', [[0, 'Flat'], [1, 'Tilted (Eversteyn)']]]];
-    case 'lpcvd': return [['reactor', 'Reactor', [['hot', 'Hot-wall tube furnace'], ['cold', 'Cold-wall single wafer']]]];
+    case 'lpcvd': return recipeId === 'tungsten' ? [['reactor', 'Reactor', [['cold', 'Cold-wall single wafer']]]]
+      : [['reactor', 'Reactor', [['hot', 'Hot-wall tube furnace'], ['cold', 'Cold-wall single wafer']]]];
     case 'hwcvd': return [['preset', 'Schropp condition', Object.entries(recipe.presets).map(([k, v]) => [k, v.label])], ['wire', 'Filament', [['Ta', 'Tantalum'], ['W', 'Tungsten']]]];
     case 'aacvd': return [['doping', 'P in solution', Object.entries(CVD_SNO2_DOPING).map(([k, v]) => [k, v.label])], ['freq', 'Nebuliser', [[1.6, '1.6 MHz'], [2.4, '2.4 MHz']]]];
     default: return [];
@@ -493,10 +649,22 @@ export function cvdRates(settings) {
     const pTot = settings.p * 100;
     const pg = settings.pgFix ?? pTot * settings.x / 100;
     const h = cvdMassTransfer(recipe, kelvin, settings.p, settings.flow);
-    const kr = cvdReactionRate(recipe.k0, recipe.Ea, kelvin);
+    let kr;
+    if (recipe.anchor) {
+      // Calibrate k_r so that the anchor conditions give the anchor rate.
+      const a = recipe.anchor, aK = cvdKelvin(a.T);
+      const hA = cvdMassTransfer(recipe, aK, 1013, recipe.hRefFlow);
+      const kss = a.v * 1e-9 / 60 * recipe.N * CVD_KB * aK / (101300 * a.x / 100);
+      const krA = kss * hA / Math.max(hA - kss, 1e-12);
+      kr = krA * Math.exp(-recipe.Ea / CVD_KB_EV * (1 / kelvin - 1 / aK));
+      out.illustrative = true;
+    } else kr = cvdReactionRate(recipe.k0, recipe.Ea, kelvin);
     Object.assign(out, cvdTwoStep({ h, kr, pg, kelvin, N: recipe.N }), { h, kr, pg, pTot });
-    out.sticking = 4 * kr / vbar;
-    out.structure = settings.substrate === 'si' ? (settings.T >= 900 ? 'Epitaxial Si on Si (100)' : 'Si (epitaxial quality falls at low temperature)') : 'Polycrystalline Si on SiO₂';
+    out.sticking = recipe.sticking ?? 4 * kr / vbar;
+    if (settings.recipe === 'apSiO2') {
+      out.structure = 'Amorphous SiO₂';
+      out.notes.push('APCVD oxide from silane conformality is poor: reactive intermediates stick near the top of features.');
+    } else out.structure = settings.substrate === 'si' ? (settings.T >= 900 ? 'Epitaxial Si on Si (100)' : 'Si (epitaxial quality falls at low temperature)') : 'Polycrystalline Si on SiO₂';
     // Homogeneous nucleation risk (qualitative): grows with p_g and temperature.
     const risk = pg / 100 * Math.exp(-2.2 / CVD_KB_EV * (1 / kelvin - 1 / 1373));
     out.gasPhase = risk > 3 ? 'High' : risk > 1 ? 'Moderate' : 'Low';
@@ -504,7 +672,38 @@ export function cvdRates(settings) {
   } else if (method === 'lpcvd') {
     const pTot = settings.p * 100;
     let pg, kr, Ea;
-    if (settings.recipe === 'polySi') {
+    if (settings.recipe === 'tungsten') {
+      // Surface rate law (McInerney via Pyka): first order in WF₆ at low p, zero order once saturated; ½ order in H₂.
+      const law = recipe.rateLaw;
+      const fW = settings.flowA / (settings.flowA + settings.flowB);
+      const pTorr = pTot / cvdTorr;
+      const pW = pTorr * fW, pH = pTorr * (1 - fW);
+      const R = law.c1 * Math.exp(-law.EaJ / (8.314462 * kelvin)) * pW * Math.sqrt(pH) / (1 + law.c2 * pW); // mol cm⁻² s⁻¹
+      pg = settings.pgFix ?? pTot * fW;
+      const Cg = pg / (CVD_KB * kelvin);
+      kr = R * cvdAvogadro * 1e4 / Math.max(Cg, 1e-12);
+      Ea = law.EaJ / 96485;
+      out.structure = 'Polycrystalline α-W (bcc)';
+      out.wfOrder = law.c2 * pW > 1 ? 'zero order in WF₆ (surface saturated)' : 'first order in WF₆';
+      if (settings.flowB / settings.flowA < 3) out.warnings.push('H₂:WF₆ below 3:1, the stoichiometric ratio: H₂ limits growth and HF etches the TiN.');
+      out.notes.push('W needs a TiN or TiW adhesion layer: it does not stick to SiO₂, and WF₆ attacks bare Si.');
+    } else if (recipe.anchor && (settings.recipe === 'lto' || settings.recipe === 'teos')) {
+      const fraction = recipe.second ? settings.flowA / (settings.flowA + settings.flowB) : 1;
+      pg = settings.pgFix ?? pTot * fraction;
+      Ea = recipe.Ea;
+      const a = recipe.anchor, aK = cvdKelvin(a.T);
+      const krA = a.v * 1e-9 / 60 * recipe.N * CVD_KB * aK / a.pg;
+      kr = krA * Math.exp(-Ea / CVD_KB_EV * (1 / kelvin - 1 / aK));
+      out.structure = 'Amorphous SiO₂';
+      out.illustrative = true;
+      if (settings.recipe === 'lto') {
+        if (settings.flowB / settings.flowA < 0.5) out.warnings.push('Too little O₂: the oxide becomes silicon-rich and the rate falls.');
+        out.notes.push('LTO is deposited below 450 °C, so it can go over aluminium. Its step coverage is poor and it is densified by annealing.');
+      } else {
+        out.notes.push('TEOS oxide coats steps very conformally. At 725 °C, 190 mTorr and 50 sccm, DTU reports 10.5 nm/min: rates differ between furnaces by about a factor of 2.');
+        if (settings.T > 740) out.warnings.push('Above about 740 °C gas-phase reactions degrade uniformity.');
+      }
+    } else if (settings.recipe === 'polySi') {
       pg = settings.pgFix ?? pTot; // 100 % silane
       Ea = recipe.Ea;
       const a = recipe.anchor, aK = cvdKelvin(a.T);
@@ -530,10 +729,22 @@ export function cvdRates(settings) {
     out.Ea = Ea;
     const h = cvdMassTransfer({ hRef: 0.10, hRefK: 1178.15, hRefFlow: 10 }, kelvin, settings.p);
     Object.assign(out, cvdTwoStep({ h, kr, pg, kelvin, N: recipe.N }), { h, kr, pg, pTot });
-    out.sticking = 4 * kr / vbar;
+    out.sticking = recipe.sticking ?? 4 * kr / vbar;
   } else if (method === 'pecvd') {
     const pTot = settings.p * 100;
-    if (settings.recipe === 'pecvdSiN') {
+    if (settings.recipe === 'pecvdSiO2') {
+      const a = recipe.anchor;
+      const fP = (1 - Math.exp(-settings.power / 25)) / (1 - Math.exp(-a.power / 25));
+      const fGas = (settings.flowA / a.flowA) ** 0.6 * (settings.p / a.p) ** 0.5 * Math.min(1, (settings.flowB / settings.flowA) / 2) ** 0.3;
+      const fT = Math.exp(-0.05 / CVD_KB_EV * (1 / kelvin - 1 / cvdKelvin(a.T)));
+      out.v = a.v * fP * fGas * fT * 1e-9 / 60;
+      const ratio = settings.flowB / settings.flowA;
+      out.oxide = { n: cvdClamp(1.46 + 0.06 * Math.max(0, 3 - ratio) - 0.01 * (settings.T - a.T) / 50, 1.44, 1.75), ratio };
+      out.structure = 'Amorphous hydrogenated SiOₓ:H';
+      out.illustrative = true;
+      if (ratio < 2) out.warnings.push('N₂O/SiH₄ below about 2: the oxide becomes silicon-rich (higher n, absorbing).');
+      if (settings.T < 200) out.notes.push('Below about 200 °C more hydrogen and Si–OH stay in the film; it etches faster in HF.');
+    } else if (settings.recipe === 'pecvdSiN') {
       const a = recipe.anchor;
       const fP = (1 - Math.exp(-settings.power / 60)) / (1 - Math.exp(-a.power / 60));
       const fGas = (settings.flowA / a.flowA) ** 0.6 * (settings.p / a.p) ** 0.5;
@@ -560,7 +771,7 @@ export function cvdRates(settings) {
       out.v = two.v / ref.v * recipe.illustrativeRate * 1e-9 / 60;
       out.illustrative = true;
       out.structure = settings.T < 400 ? 'fcc TiC, carbon over-stoichiometric' : settings.T < 450 ? 'fcc TiC, near stoichiometric' : 'fcc TiC, stoichiometric, (200) texture';
-      out.gibbs = recipe.gibbs.a - recipe.gibbs.b * kelvin; // kJ/mol, lecture
+      out.gibbs = recipe.gibbs.a - recipe.gibbs.b * kelvin; // kJ/mol (JANAF)
     }
     out.sticking = 0.3; // typical radical reaction probability (illustrative)
   } else if (method === 'hwcvd') {
@@ -638,22 +849,27 @@ export function cvdRates(settings) {
     out.structure = settings.T < 400 ? 'Poorly crystalline SnO₂ (low temperature)' : 'Polycrystalline rutile SnO₂';
     if (settings.T < 450) out.notes.push('The published conditions use 550 °C. Lower temperatures are outside the source data.');
   } else if (method === 'ald') {
-    const gpcSat = cvdAldWindowGpc(settings.T);
-    const satA = 1 - Math.exp(-settings.pulseA / 0.005);
-    const satB = 1 - Math.exp(-settings.pulseB / 0.008);
-    const purgeNeed = cvdAldPurgeNeeded(settings.T);
+    const gpcSat = cvdAldWindowGpc(settings.T, recipe.window ?? cvdAldGpc);
+    const satA = 1 - Math.exp(-settings.pulseA / (recipe.satA ?? 0.005));
+    const satB = 1 - Math.exp(-settings.pulseB / (recipe.satB ?? 0.008));
+    const purgeNeed = recipe.purge ? cvdAldPurgeFromTable(settings.T, recipe.purge) : cvdAldPurgeNeeded(settings.T);
     const purgeShort = Math.max(0, 1 - Math.min(settings.purgeA, settings.purgeB) / purgeNeed);
-    const decomposition = settings.T > 300 ? 0.02 * Math.exp((settings.T - 300) / 25) - 0.02 : 0; // nm per cycle, illustrative
+    const dC = recipe.decompC ?? 300;
+    const decomposition = settings.T > dC ? (0.02 * Math.exp((settings.T - dC) / 25) - 0.02) * (gpcSat / 0.1) : 0; // nm per cycle, illustrative
     const cvdPart = 0.3 * purgeShort * gpcSat + decomposition;
     const gpc = gpcSat * satA * satB + cvdPart;
     const cycleTime = settings.pulseA + settings.purgeA + settings.pulseB + settings.purgeB;
     Object.assign(out, { gpc, gpcSat, satA, satB, purgeNeed, purgeShort, cycleTime, cvdPart });
     out.v = gpc * 1e-9 / cycleTime;
-    out.structure = settings.T < 300 ? 'Amorphous Al₂O₃' : 'Amorphous Al₂O₃ (TMA decomposition contributes)';
+    const crystalline = recipe.crystalC !== undefined && settings.T >= recipe.crystalC;
+    const phase = { al2o3: 'Al₂O₃', hfo2: crystalline ? 'HfO₂, partly crystalline (monoclinic)' : 'HfO₂', tio2: crystalline ? 'TiO₂, anatase crystallites' : 'TiO₂', zno: 'ZnO' }[settings.recipe];
+    out.structure = settings.recipe === 'zno' ? 'Polycrystalline wurtzite ZnO' : crystalline && settings.recipe !== 'al2o3' ? `Polycrystalline ${phase}` : `Amorphous ${phase}`;
+    if (settings.T > dC) out.structure += ` (${recipe.precursor} decomposition contributes)`;
     if (purgeShort > 0.05) out.warnings.push(`Purges shorter than about ${purgeNeed.toFixed(0)} s at this temperature: leftover precursor mixes with the next pulse and gives CVD growth.`);
     if (satA < 0.95 || satB < 0.95) out.notes.push('A pulse is too short to saturate the surface. Growth per cycle drops below the window value.');
-    if (settings.T > 300) out.warnings.push('TMA decomposes above about 300 °C: growth is no longer self-limiting.');
+    if (settings.T > dC) out.warnings.push(`${recipe.precursor} decomposes above about ${dC} °C${recipe.window ? ' (illustrative onset)' : ''}: growth is no longer self-limiting.`);
     if (settings.T < 80) out.notes.push('Below 80 °C long purges are needed to remove water, and films are less dense.');
+    if (recipe.crystalC && settings.recipe !== 'zno') out.notes.push(`Films grown above about ${recipe.crystalC} °C start to crystallise (illustrative boundary).`);
   }
 
   out.vNmMin = out.v * 1e9 * 60;
@@ -757,9 +973,9 @@ export const cvdUnits = { atm: cvdAtm, torr: cvdTorr };
 // half-cycle saturates the surface, which gives the smoothest films. The
 // structure (epitaxial, amorphous, micro- or polycrystalline) follows the
 // model's structure output, which is based on the cited literature.
-const CVD_MELTING_K = { Silicon: 1687, 'Gallium arsenide': 1511, 'Titanium carbide': 3433, 'Tin oxide': 1903,
+const CVD_MELTING_K = { Tungsten: 3695, 'Hafnium oxide': 3031, 'Titanium dioxide': 2116, 'Zinc oxide': 2248, Silicon: 1687, 'Gallium arsenide': 1511, 'Titanium carbide': 3433, 'Tin oxide': 1903,
   'Chromium carbide': 2168, 'Silicon nitride': 2173, 'Silicon dioxide': 1986, 'Aluminium oxide': 2345 };
-const CVD_AFFINITY = { si: .45, oxide: .36, glass: .36, steel: .66, poly: .38, gaas: .45 };
+const CVD_AFFINITY = { tin: .6, si: .45, oxide: .36, glass: .36, steel: .66, poly: .38, gaas: .45 };
 
 export function cvdGrowthConditions(settings, rates) {
   const recipe = rates.recipe;

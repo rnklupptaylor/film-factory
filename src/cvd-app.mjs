@@ -1,7 +1,7 @@
 import { CVD_TECHNIQUES, CVD_METHODS, CVD_RECIPES, CVD_SOURCES, CVD_SNO2_DOPING, CVD_KB, CVD_KB_EV, cvdKelvin, cvdNewSettings, cvdControls, cvdOptions, cvdRates,
   cvdStepCoverage, cvdTrenchProfile, cvdFlowProfile, cvdTemperatureRange, cvdTmgaVapourPressure, cvdLangDiameter, cvdFilamentEfficiency,
   cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions } from './cvd-model.mjs';
-import { LabFilmViews, labFilmSegments, labHexColour } from './film-views.mjs';
+import { LabFilmViews, labFilmSegments, labHexColour, recipeInfoMarkup } from './film-views.mjs';
 import { cvdChamberMarkup } from './cvd-chamber.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
 import { stackColour, stackColourCSS } from './optics.mjs';
@@ -24,6 +24,7 @@ function cvdLab() {
   let settings = cvdNewSettings(recipeId);
   let rates = cvdRates(settings);
   let plot = 'regime';
+  let showTemperature = true;
   let mode = 'preview';
   let duration = 30; // min
   let running = false;
@@ -107,6 +108,7 @@ function cvdLab() {
     recompute();
     renderMetrics();
     renderPlot();
+    renderRecipeInfo();
     if (chamber) renderChamber();
   }
 
@@ -136,8 +138,10 @@ function cvdLab() {
       else values.push(['Activation', method === 'pecvd' ? 'Plasma' : method === 'hwcvd' ? 'Hot wire' : method === 'photo' ? 'UV photons' : 'Thermal', method === 'pecvd' ? recipe.excitation : method === 'hwcvd' ? `${settings.wire} at ${num(settings.Tw, 0)} °C` : method === 'photo' ? '253.7 nm' : '']);
       const extra = {
         apcvd: () => (['Gas-phase particles', r.gasPhase, 'risk']),
-        lpcvd: () => (recipeId === 'nitride' ? ['Film stress', sig(r.nitride.stress, 3), 'MPa tensile'] : ['Structure', settings.T < 580 ? 'Amorphous' : settings.T < 600 ? 'Mixed' : 'Poly', '']),
-        pecvd: () => (recipeId === 'pecvdSiN' ? ['Refractive index n', num(r.nitride.n, 2), 'at 630 nm'] : ['ΔG thermal route', sig(r.gibbs, 3), 'kJ/mol']),
+        lpcvd: () => (recipeId === 'nitride' ? ['Film stress', sig(r.nitride.stress, 3), 'MPa tensile']
+          : recipeId === 'polySi' ? ['Structure', settings.T < 580 ? 'Amorphous' : settings.T < 600 ? 'Mixed' : 'Poly', '']
+            : recipeId === 'tungsten' ? ['Activation energy', num(r.Ea, 2), 'eV (68.4 kJ/mol)'] : ['Activation energy', num(r.Ea, 2), 'eV']),
+        pecvd: () => (recipeId === 'pecvdSiN' ? ['Refractive index n', num(r.nitride.n, 2), 'at 630 nm'] : recipeId === 'pecvdSiO2' ? ['Refractive index n', num(r.oxide.n, 3), 'at 633 nm'] : ['ΔG thermal route', sig(r.gibbs, 3), 'kJ/mol']),
         hwcvd: () => (['Gas utilisation', `${num(100 * r.utilisation, 0)}`, '%']),
         photo: () => (['Lamp', `${settings.lamp}`, '%']),
         bubbler: () => (['V/III ratio', sig(r.vIII, 3), '']),
@@ -162,7 +166,6 @@ function cvdLab() {
     boundary: { title: 'Boundary layer', show: () => rates.h !== undefined && rates.Cg !== undefined },
     profile: { title: 'Profile', show: () => Boolean(CVD_METHODS[method].profile) && !(method === 'lpcvd' && settings.reactor === 'cold') },
     coverage: { title: 'Step coverage', show: () => true },
-    film: { title: 'Film', show: () => true },
     morphology: { title: 'Morphology', show: () => true },
     lightbox: { title: 'Lightbox', show: () => true },
   };
@@ -181,7 +184,7 @@ function cvdLab() {
     renderPlotNav();
     if (plot === 'morphology' || plot === 'lightbox') { renderFilmView(); return; }
     views?.hide();
-    const view = { source: sourceView, growth: growthView, regime: regimeView, boundary: boundaryView, profile: profileView, coverage: coverageView, film: filmView }[plot]();
+    const view = { source: sourceView, growth: growthView, regime: regimeView, boundary: boundaryView, profile: profileView, coverage: coverageView }[plot]();
     $('cvd-plot-meta').textContent = view.meta ?? '';
     $('cvd-graphic').innerHTML = view.markup ?? '';
     $('cvd-graphic').hidden = !view.markup;
@@ -201,14 +204,15 @@ function cvdLab() {
   function regimeView() {
     const recipe = rates.recipe;
     if (isAld()) {
-      const pts = Array.from({ length: 65 }, (_, i) => { const T = 30 + 5 * i; return [T, cvdAldWindowGpc(T)]; });
+      const pts = Array.from({ length: 65 }, (_, i) => { const T = 30 + 5 * i; return [T, cvdAldWindowGpc(T, recipe.window)]; });
+      const yTop = recipe.window ? Math.max(0.05, Math.ceil(Math.max(...recipe.window.map((w) => w[1])) * 1.4 / 0.05) * 0.05) : 0.2;
       const window = pts.map(([T]) => [T, cvdRates({ ...settings, T }).gpc]);
       return {
         meta: 'ALD window',
-        markup: chartMarkup({ title: 'ALD temperature window', xLabel: 'Substrate temperature Tₛ (°C)', yLabel: 'Growth per cycle (nm)', xDomain: [0, 360], yDomain: [0, 0.2],
-          lines: [{ points: pts, dashed: true, stroke: 'var(--muted)' }, { points: window }], marker: [settings.T, rates.gpc] }),
+        markup: chartMarkup({ title: 'ALD temperature window', xLabel: 'Substrate temperature Tₛ (°C)', yLabel: 'Growth per cycle (nm)', xDomain: [0, 360], yDomain: [0, yTop],
+          lines: [{ points: pts, dashed: true, stroke: 'var(--muted)' }, { points: window.map(([T, g]) => [T, Math.min(g, yTop)]) }], marker: [settings.T, Math.min(rates.gpc, yTop)] }),
         extra: legendHtml([['var(--muted)', 'Saturated window', true], ['var(--plot)', 'Your pulses and purges']]),
-        caption: 'Inside the window each cycle adds the same amount. Below it water is removed slowly and films are less dense. Above about 300 °C TMA decomposes and adds CVD growth.',
+        caption: `Inside the window each cycle adds the same amount. Below it water is removed slowly and films are less dense. Above about ${recipe.decompC ?? 300} °C ${recipe.precursor} decomposes and adds CVD growth.${recipe.window ? ' Window points from the cited recipes; values between them interpolated.' : ''}`,
       };
     }
     if (method === 'hwcvd') {
@@ -217,7 +221,13 @@ function cvdLab() {
       return { meta: 'Film phase map', markup: regions, caption: 'Schropp (2004): amorphous and microcrystalline Si at 220–430 °C, polycrystalline Si at 430–530 °C. Hydrogen dilution makes the film crystalline. Boundaries are approximate.' };
     }
     const [tMin, tMax] = cvdTemperatureRange(recipeId);
-    const span = [Math.max(tMin - 100, method === 'photo' ? 20 : 100), tMax + 100];
+    const rough = [Math.max(tMin - 100, method === 'photo' ? 25 : 100), tMax + 100];
+    // 1000/T axis on round values: four grid intervals of a 1-2-2.5-5 step.
+    const xLo = 1000 / cvdKelvin(rough[1]), xHi = 1000 / cvdKelvin(rough[0]);
+    const lo = (s) => Math.floor(xLo / s + 1e-9) * s;
+    const xStep = [0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 1].find((s) => lo(s) + 4 * s >= xHi - 1e-9) ?? 1;
+    const xDomain = [lo(xStep), lo(xStep) + 4 * xStep];
+    const span = [1000 / xDomain[1] - 273.15, 1000 / xDomain[0] - 273.15];
     const curve = (patch) => Array.from({ length: 70 }, (_, i) => {
       const T = span[0] + (span[1] - span[0]) * i / 69;
       const r = cvdRates({ ...settings, ...patch, T });
@@ -249,13 +259,17 @@ function cvdLab() {
     const mainYs = lines.at(-1).points.map((p) => p[1]);
     const yDomain = logDomain([...mainYs, Math.log10(rates.vNmMin), Math.min(...mainYs) - 1]);
     const clip = (pts) => within(pts, yDomain);
-    const xDomain = [1000 / cvdKelvin(span[1]), 1000 / cvdKelvin(span[0])];
+    const step = [25, 50, 100, 200].find((s) => (span[1] - span[0]) / s <= 8);
+    const temps = [];
+    for (let T = Math.ceil(span[0] / step) * step; T <= span[1]; T += step) temps.push([1000 / cvdKelvin(T), String(T)]);
+    const topAxis = showTemperature ? { label: 'T (°C)', ticks: temps } : null;
+    const toggle = `<label class="chart-toggle"><input type="checkbox" data-cvd-temperature ${showTemperature ? 'checked' : ''}> Temperature scale on top</label>`;
     return {
       meta: 'log v vs T⁻¹',
-      markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain,
+      markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain, topAxis,
         lines: lines.map((l) => ({ ...l, points: clip(l.points) })), marker: [1000 / rates.kelvin, Math.log10(Math.max(rates.vNmMin, 1e-6))] }),
-      extra: legendHtml(legend),
-      caption: rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the lecture plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
+      extra: toggle + legendHtml(legend),
+      caption: rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the usual Arrhenius plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
         : method === 'aacvd' ? 'The precursor decomposes on the hot substrate. Away from the published 550 °C the temperature dependence is illustrative. Hot is on the left.'
           : 'Stimulated growth depends only weakly on substrate temperature, unlike thermal CVD. Hot is on the left.',
     };
@@ -320,7 +334,7 @@ function cvdLab() {
       ['J<sub>ss</sub>', `${sig(r.Jss)} m⁻² s⁻¹`], ['N', `${sig(recipe.N)} m⁻³`], ['v = J<sub>ss</sub>/N', `${sig(r.vNmMin)} nm/min`],
     ];
     return {
-      meta: 'Lecture 2-step model',
+      meta: '2-step model',
       markup,
       extra: `<dl class="cvd-readout">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
       caption: `At steady state J<sub>d</sub> = J<sub>r</sub> = J<sub>ss</sub>. N counts ${recipe.nLabel}.${r.illustrative ? ' Kinetic constants partly illustrative.' : ''}`,
@@ -368,7 +382,8 @@ function cvdLab() {
     };
   }
 
-  function filmView() {
+  // Film properties, warnings and sources sit under the process settings.
+  function renderRecipeInfo() {
     const r = rates, recipe = r.recipe;
     const h = thickness();
     const rows = [['Film', `${recipe.film} (${recipe.formula})`], ['Structure', r.structure], ['Thickness h', `${sig(h)} nm`]];
@@ -382,16 +397,12 @@ function cvdLab() {
     }
     if (r.utilisation !== undefined) rows.push(['Gas utilisation (estimate)', `${num(100 * r.utilisation, 0)} % (up to ≈ 80 % reported)`]);
     if (r.droplet !== undefined) rows.push(['Median droplet diameter (Lang)', `${num(r.droplet, 1)} µm (≈ 3 µm reported at 1.6 MHz)`]);
-    if (isAld()) rows.push(['Saturation TMA / H₂O', `${num(100 * r.satA, 0)} % / ${num(100 * r.satB, 0)} %`], ['Purge needed at this T', `≈ ${num(r.purgeNeed, 0)} s (illustrative)`]);
+    if (r.oxide) rows.push(['Refractive index n (633 nm)', `${num(r.oxide.n, 3)} (1.46 at the UCSB recipe; trend illustrative)`], ['N₂O/SiH₄ ratio', num(r.oxide.ratio, 1)], ['Film stress (UCSB)', '≈ 390 MPa, typically compressive']);
+    if (r.wfOrder) rows.push(['WF₆ kinetics', r.wfOrder], ['Rate law', 'R = c₁ e<sup>−Eₐ/RT</sup> p<sub>WF₆</sub> p<sub>H₂</sub><sup>½</sup>/(1 + c₂p<sub>WF₆</sub>)']);
+    if (isAld()) rows.push([`Saturation ${recipe.precursor} / H₂O`, `${num(100 * r.satA, 0)} % / ${num(100 * r.satB, 0)} %`], ['Purge needed at this T', `≈ ${num(r.purgeNeed, 0)} s (illustrative)`]);
     if (method === 'bubbler') rows.push(['TMGa vapour pressure', `${sig(r.pv / 1000, 3)} kPa at ${settings.bubblerT} °C`], ['TMGa pick-up', `${sig(r.pickup, 3)} sccm (${sig(r.molPerMin * 1e6, 3)} µmol/min)`], ['p(TMGa) in reactor', `${sig(r.pg, 3)} Pa`]);
     if (method === 'dli') rows.push(['BBC vapour flow', `${sig(r.bbcSccm, 3)} sccm`], ['Toluene vapour flow', `${sig(r.tolueneSccm, 3)} sccm`]);
-    const swatch = `<div class="cvd-swatch" style="--film:${filmColour()}"><span></span></div>`;
-    const warnings = [...r.warnings.map((w) => `<li class="warn">${w}</li>`), ...r.notes.map((n) => `<li>${n}</li>`)].join('');
-    return {
-      meta: recipe.formula,
-      extra: `${swatch}<dl class="cvd-readout wide">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${warnings ? `<ul class="cvd-notes">${warnings}</ul>` : ''}${sources(recipe.sources)}`,
-      caption: recipe.optics ? 'The swatch shows the interference colour of the film on this substrate at normal incidence.' : 'The swatch shows an approximate film tint.',
-    };
+    $('cvd-recipe-info').innerHTML = recipeInfoMarkup(rows, r.warnings, r.notes, sources(recipe.sources));
   }
 
   // Morphology and Lightbox reuse the Atom Shop's lattice model and renderer.
@@ -417,7 +428,7 @@ function cvdLab() {
   }
 
   function sourceView() {
-    const r = rates;
+    const r = rates, recipe = r.recipe;
     const mk = (opts) => chartMarkup(opts);
     switch (method) {
       case 'bubbler': {
@@ -443,9 +454,9 @@ function cvdLab() {
           caption: 'Silane breaks up on the hot filament. The curve is illustrative. Schropp used 1700–1820 °C.' };
       }
       case 'pecvd': {
-        const pts = Array.from({ length: 41 }, (_, i) => { const P = 5 + i * (recipeId === 'pecvdSiN' ? 3.6 : 4.9); return [P, cvdRates({ ...settings, power: P }).vNmMin]; });
+        const pts = Array.from({ length: 41 }, (_, i) => { const P = 5 + i * (recipeId === 'pecvdSiN' ? 3.6 : recipeId === 'pecvdSiO2' ? 2.4 : 4.9); return [P, cvdRates({ ...settings, power: P }).vNmMin]; });
         return { meta: 'Plasma', markup: mk({ title: 'Rate and power', xLabel: 'Power P (W)', yLabel: 'Growth velocity v (nm/min)', xDomain: [0, pts.at(-1)[0]], yDomain: [0, Math.max(...pts.map((p) => p[1])) * 1.15], lines: [{ points: pts }], marker: [settings.power, r.vNmMin] }),
-          caption: recipeId === 'pecvdSiN' ? 'More power creates more radicals until the silane supply limits growth. Śmietana et al.: 50 W, 10.2–14.5 nm/min. Curve shape illustrative.' : 'Kim et al. report trends only, so the rate scale is illustrative.' };
+          caption: recipeId === 'pecvdSiO2' ? 'More power creates more radicals until the silane supply limits growth. UCSB: 22 W, ≈ 35 nm/min at 250 °C. Curve shape illustrative.' : recipeId === 'pecvdSiN' ? 'More power creates more radicals until the silane supply limits growth. Śmietana et al.: 50 W, 10.2–14.5 nm/min. Curve shape illustrative.' : 'Kim et al. report trends only, so the rate scale is illustrative.' };
       }
       case 'photo': {
         const pts = Array.from({ length: 21 }, (_, i) => [i * 5, cvdRates({ ...settings, lamp: i * 5 }).vNmMin]);
@@ -455,9 +466,9 @@ function cvdLab() {
       case 'ald': {
         const tMaxMs = Math.max(60, Math.min(2000, settings.pulseA * 1200));
         const pts = Array.from({ length: 61 }, (_, i) => { const t = tMaxMs * i / 60 / 1000; return [t * 1000, cvdRates({ ...settings, pulseA: Math.max(t, 1e-4) }).gpc]; });
-        return { meta: 'Saturation', markup: mk({ title: 'Saturation curve', xLabel: 'TMA pulse (ms)', yLabel: 'Growth per cycle (nm)', xDomain: [0, tMaxMs], yDomain: [0, 0.2], lines: [{ points: pts }], marker: [settings.pulseA * 1000, r.gpc] }),
+        return { meta: 'Saturation', markup: mk({ title: 'Saturation curve', xLabel: `${recipe.precursor} pulse (ms)`, yLabel: 'Growth per cycle (nm)', xDomain: [0, tMaxMs], yDomain: [0, Math.max(0.05, Math.ceil(r.gpcSat * 1.5 / 0.05) * 0.05)], lines: [{ points: pts }], marker: [settings.pulseA * 1000, r.gpc] }),
           extra: aldTiming(),
-          caption: 'Growth per cycle levels off once the surface is saturated. Saturation time is illustrative. Each cycle: TMA, purge, H₂O, purge.' };
+          caption: `Growth per cycle levels off once the surface is saturated. Saturation time is illustrative. Each cycle: ${recipe.precursor}, purge, H₂O, purge.` };
       }
       default: {
         const [tMin, tMax] = cvdTemperatureRange(recipeId);
@@ -473,7 +484,7 @@ function cvdLab() {
   }
 
   function aldTiming() {
-    const parts = [['A', settings.pulseA, 'TMA'], ['P1', settings.purgeA, 'Purge'], ['B', settings.pulseB, 'H₂O'], ['P2', settings.purgeB, 'Purge']];
+    const parts = [['A', settings.pulseA, rates.recipe.precursor], ['P1', settings.purgeA, 'Purge'], ['B', settings.pulseB, 'H₂O'], ['P2', settings.purgeB, 'Purge']];
     const total = parts.reduce((s, p) => s + p[1], 0);
     let x = 0;
     return `<div class="cvd-timing" aria-label="One ALD cycle">${parts.map(([k, t, label]) => {
@@ -517,7 +528,8 @@ function cvdLab() {
     renderClock();
     renderMetrics();
     if (now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; }
-    if (plot === 'growth' || plot === 'profile' || plot === 'film' || !running) renderPlot();
+    if (plot === 'growth' || plot === 'profile' || !running) renderPlot();
+    renderRecipeInfo();
     if (running) requestAnimationFrame(frame);
   }
 
@@ -577,6 +589,12 @@ function cvdLab() {
     e.target.setAttribute('aria-valuetext', text);
     if (key === 'cycles') renderClock();
     update({ chamber: true });
+  });
+  $('cvd-extra').addEventListener('change', (e) => {
+    if (!e.target.matches('[data-cvd-temperature]')) return;
+    showTemperature = e.target.checked;
+    renderPlot();
+    $('cvd-extra').querySelector('[data-cvd-temperature]')?.focus();
   });
   $('cvd-extra').addEventListener('input', (e) => {
     if (e.target.id !== 'cvd-aspect') return;

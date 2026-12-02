@@ -182,3 +182,12 @@ export class LabFilmViews {
     return this.lightbox.gpu;
   }
 }
+
+// Film properties, warnings and sources for the process-settings panel of the
+// Reaction Room and the Wet Lab. Warnings stay visible; the rest folds away.
+export function recipeInfoMarkup(rows, warnings = [], notes = [], sourcesHtml = '') {
+  const warn = warnings.length ? `<ul class="cvd-notes">${warnings.map((w) => `<li class="warn">${w}</li>`).join('')}</ul>` : '';
+  const list = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const noteList = notes.length ? `<ul class="cvd-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
+  return `${warn}<details class="recipe-details"><summary>Film properties and sources</summary><dl class="cvd-readout wide">${list}</dl>${noteList}${sourcesHtml}</details>`;
+}

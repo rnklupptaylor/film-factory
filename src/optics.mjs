@@ -48,6 +48,12 @@ export const FILM_OPTICS = {
   'Amorphous silicon': [[4.25, .15], [4.55, .55], [4.45, 1.45]],
   'Tin oxide': [[1.94, 0], [1.98, 0], [2.04, 0]],
   'Amorphous alumina': [[1.64, 0], [1.65, 0], [1.66, 0]],
+  // ALD oxides and CVD tungsten (approximate; n of ALD HfO₂ 2.09 at 632 nm from UPenn,
+  // TiO₂ 2.2–2.5 from UPenn, ZnO and W from refractiveindex.info data).
+  Hafnia: [[2.08, 0], [2.10, 0], [2.13, 0]],
+  Titania: [[2.32, 0], [2.38, 0], [2.48, 0]],
+  'Zinc oxide': [[1.99, 0], [2.02, 0], [2.10, 0]],
+  Tungsten: [[3.65, 2.92], [3.52, 2.73], [3.40, 2.66]],
   // Wet Lab films: Ni from Johnson and Christy; CdS from Treharne et al. (2011),
   // both via refractiveindex.info.
   Nickel: [[1.99, 4.21], [1.92, 3.62], [1.73, 2.94]],
@@ -93,9 +99,46 @@ function interfaceReflectance([n, k]) {
   return re * re + im * im;
 }
 
+// Thermally oxidised silicon wafers use keys such as 'sio2-300' (oxide thickness in nm).
+export const THERMAL_OXIDE_NM = [100, 300, 500, 1000];
+export const oxideThickness = (key) => { const m = /^sio2-(\d+)$/.exec(key ?? ''); return m ? Number(m[1]) : 0; };
+
+const cMul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const cDiv = (a, b) => { const m = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / m, (a[1] * b[0] - a[0] * b[1]) / m]; };
+const cAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
+
+// Reflection amplitude at the bottom of a medium N = [n, −k] standing on the
+// oxide/silicon stack, per display wavelength.
+function oxideStackAmplitude(medium, index, oxideNm) {
+  const ox = SUBSTRATE_OPTICS.silica[index], si = SUBSTRATE_OPTICS.silicon[index];
+  const r1 = fresnelAmplitude(medium, [ox[0], 0]);
+  const r2 = fresnelAmplitude([ox[0], 0], [si[0], -si[1]]);
+  const phase = 2 * TWO_PI * ox[0] * oxideNm / WAVELENGTHS_NM[index];
+  const w = [Math.cos(phase), -Math.sin(phase)];
+  const r2w = cMul(r2, w);
+  return cDiv(cAdd(r1, r2w), cAdd([1, 0], cMul(r1, r2w)));
+}
+
+// Effective substrate constants [[n, k], ...] that reproduce the oxide/silicon
+// reflection seen from a film with the given constants (exact at normal incidence).
+export function effectiveSubstrateOptics(filmOptics, substrate) {
+  const oxideNm = oxideThickness(substrate);
+  if (!oxideNm) return SUBSTRATE_OPTICS[substrate] ?? SUBSTRATE_OPTICS.silicon;
+  return filmOptics.map(([n, k], index) => {
+    const r = oxideStackAmplitude([n, -k], index, oxideNm);
+    const eff = cDiv(cMul([n, -k], [1 - r[0], -r[1]]), [1 + r[0], r[1]]);
+    return [eff[0], Math.max(0, -eff[1])];
+  });
+}
+
 // Exact normal-incidence reflectance of air / film / substrate, [R650, R550, R450].
 export function stackReflectance(film, thicknessNm, substrate) {
-  const optics = Array.isArray(film) ? film : FILM_OPTICS[film], base = SUBSTRATE_OPTICS[substrate] ?? SUBSTRATE_OPTICS.silicon;
+  const optics = Array.isArray(film) ? film : FILM_OPTICS[film];
+  if (oxideThickness(substrate)) {
+    if (!optics) return [0, 1, 2].map((i) => { const r = oxideStackAmplitude([1, 0], i, oxideThickness(substrate)); return r[0] * r[0] + r[1] * r[1]; });
+    return stackReflectance(optics, thicknessNm, effectiveSubstrateOptics(optics, substrate));
+  }
+  const base = Array.isArray(substrate) ? substrate : SUBSTRATE_OPTICS[substrate] ?? SUBSTRATE_OPTICS.silicon;
   if (!optics) return base.map(interfaceReflectance);
   return optics.map(([n, k], index) => {
     const lambda = WAVELENGTHS_NM[index];

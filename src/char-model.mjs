@@ -1,10 +1,9 @@
 // The Inspection Room (characterisation): instrument models for the samples made
-// in the other rooms. Symbols follow the lecture "Characterization of thin films"
-// (Thin Film Processing, part III). Physical models are standard textbook
+// in the other rooms. Symbols follow common thin-film characterisation usage
+// Physical models are standard textbook
 // relations; where a number is a teaching choice it is marked illustrative.
 
 export const CHR_SOURCES = {
-  lecture: { label: 'Klupp Taylor · Thin Film Processing, part III: characterisation (WS 2025/26)' },
   iso25178: { label: 'ISO 21920-2 / ISO 25178-2 · profile and areal parameters Ra, Rq, Sq', href: 'https://www.iso.org/standard/72226.html' },
   dektak: { label: 'Bruker DektakXT stylus profiler (stylus 0.05–25 µm, 0.03–15 mg)', href: 'https://www.bruker.com/en/products-and-solutions/test-and-measurement/stylus-profilometers/dektakxt.html' },
   johnson: { label: 'K. L. Johnson · Contact Mechanics (Cambridge University Press, 1985): Hertz contact, yield at p₀ ≈ 1.6 Y' },
@@ -929,7 +928,7 @@ export const CHR_ISO2409 = [
 ];
 
 // Scratch test critical loads (N). Lc2 is anchored at 30 N for 2 µm DLC with a
-// Cr interlayer on hardened steel (lecture: 20–40 N good adhesion) and scaled
+// Cr interlayer on hardened steel (20–40 N counts as good adhesion for hard coatings) and scaled
 // with √Gc, √t and √H_substrate (trends from Bull; illustrative scaling).
 export function chrScratch(sampleId, { thickness, substrateH = 7, rate = 100 } = {}) {
   const sample = CHR_SAMPLES[sampleId];

@@ -946,3 +946,11 @@ dialog::backdrop { background: #0c1935a0; }
   .cvd-lab .cvd-results > :is(.lab-model-view, .lab-lightbox-view) { flex: none; }
   .cvd-lab .cvd-results .micrograph { flex: none; height: clamp(250px, 78vw, 360px); }
 }
+.recipe-info { display: grid; gap: .35rem; font-size: .8rem; }
+.recipe-info:empty { display: none; }
+.recipe-details summary { cursor: pointer; color: var(--muted); font-weight: 650; }
+.recipe-details[open] { display: grid; gap: .35rem; }
+.recipe-details .cvd-readout { margin-top: .3rem; }
+.chart .chart-top { font-size: 10.5px; fill: var(--muted); }
+.chart .chart-top.major { font-size: 11px; fill: var(--ink); }
+.chart-toggle { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--muted); width: max-content; }

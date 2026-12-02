@@ -12,7 +12,7 @@ export function sci(n, digits = 1) {
 function axisLabel(n) {
   if (n === 0) return '0';
   if (Math.abs(n) < .01 || Math.abs(n) >= 1e4) return n.toExponential(0).replace('e+', 'e');
-  return decimal(n, Math.abs(n) < 1 ? 2 : 1);
+  return decimal(n, Math.abs(n) < 10 ? 2 : 1);
 }
 
 function pointsPath(points, px, py) {
@@ -39,7 +39,7 @@ export function labelledPointsMarkup(markers, position, right, top) {
   }).join('');
 }
 
-export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = false, xLog = false, lines = [], dots, marker, baseline, xReverse = false, labels = [], vlines = [], scatter = [] }) {
+export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = false, xLog = false, lines = [], dots, marker, baseline, xReverse = false, labels = [], vlines = [], scatter = [], topAxis = null }) {
   const x0 = 59, x1 = 365, y0 = 38, y1 = 244;
   const px = (x) => (xReverse ? x1 - (x1 - x0) * (x - xDomain[0]) / (xDomain[1] - xDomain[0]) : x0 + (x1 - x0) * (x - xDomain[0]) / (xDomain[1] - xDomain[0]));
   const py = (y) => y1 - (y1 - y0) * (y - yDomain[0]) / (yDomain[1] - yDomain[0]);
@@ -64,8 +64,15 @@ export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = fal
   const clampY = (y) => Math.min(y1 - 4, Math.max(y0 + 10, y));
   const marks = vlines.map(({ x, label, stroke = 'var(--muted)' }, i) => `<path d="M${px(x).toFixed(1)} ${y0}V${y1}" stroke="${stroke}" stroke-dasharray="4 4"/>${label ? `<text class="chart-note" x="${(px(x) + 3).toFixed(1)}" y="${y0 + 11 + 13 * (i % 2)}">${label}</text>` : ''}`).join('')
     + labels.map(({ x, y, text, anchor = 'middle' }) => `<text class="chart-note" x="${px(x).toFixed(1)}" y="${clampY(py(y) - 6).toFixed(1)}" text-anchor="${anchor}">${text}</text>`).join('');
+  // Optional second scale along the top edge, e.g. temperature above 1000/T.
+  let lastTop = -Infinity;
+  const topTicks = topAxis ? topAxis.ticks.filter(([x]) => x >= Math.min(...xDomain) && x <= Math.max(...xDomain))
+    .sort((a, b) => px(a[0]) - px(b[0])).filter(([x]) => { if (px(x) - lastTop < 30) return false; lastTop = px(x); return true; }) : [];
+  const top = topAxis ? topTicks.map(([x, text]) =>
+    `<path d="M${px(x).toFixed(1)} ${y0}v-5" stroke="var(--muted)"/><text class="chart-top" x="${px(x).toFixed(1)}" y="${y0 - 8}" text-anchor="middle">${text}</text>`).join('')
+    + `<path d="M${x0} ${y0}H${x1}" stroke="var(--muted)" opacity=".55"/><text class="chart-top major" x="${x1}" y="18" text-anchor="end">${topAxis.label}</text>` : '';
   return `<svg class="chart" viewBox="0 0 390 295" role="img" aria-label="${title}. ${yLabel} by ${xLabel}.">
-    <text class="major" x="11" y="19">${yLabel}</text>${grid}
+    <text class="major" x="11" y="19">${yLabel}</text>${grid}${top}
     ${baseline !== undefined ? `<path d="M${x0} ${py(baseline)}H${x1}" stroke="var(--muted)" stroke-dasharray="4 5" opacity=".55"/>` : ''}
     <path d="M${x0} ${y0}V${y1}H${x1}" stroke="var(--muted)" opacity=".55" fill="none"/>${spots}${curves}${marks}${cursor}${points}
     <text class="major" x="212" y="286" text-anchor="middle">${xLabel}</text>

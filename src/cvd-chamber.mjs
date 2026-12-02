@@ -5,7 +5,7 @@ export const cvdArrow = (d) => `<path class="cvd-leader" d="${d}" marker-end="ur
 export function cvdNote(label, x, y, leader = '', anchor = 'start', detail = '') {
   return `<g class="chamber-annotation">${leader ? cvdArrow(leader) : ''}
     <text class="chamber-label minor" x="${x}" y="${y}" text-anchor="${anchor}">${label}</text>
-    ${detail ? `<text class="chamber-label minor cvd-detail" x="${x}" y="${y + 14}" text-anchor="${anchor}">${detail}</text>` : ''}</g>`;
+    ${detail ? `<text class="chamber-label minor cvd-detail" x="${x}" y="${Number(y) + 14}" text-anchor="${anchor}">${detail}</text>` : ''}</g>`;
 }
 
 export function cvdBox(x, y, w, title, value, kind = 'heat') {

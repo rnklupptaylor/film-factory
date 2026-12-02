@@ -1,7 +1,7 @@
 import { WET_TECHNIQUES, WET_METHODS, WET_RECIPES, WET_SOURCES, WET_AGITATION, WET_SILVER_COMPLEX, WET_F, wetKelvin, wetNewSettings, wetControls, wetOptions,
   wetRates, wetThickness, wetDefaultMinutes, wetHaringBlum, wetHullCurrent, wetGelTime, wetSolGel, wetCdSpeciation, wetCbd, wetCbdThickness,
   wetElectrolessNi, wetElectrolessCu, wetImmersionGold, wetAnodize, wetGrowthConditions } from './wet-model.mjs';
-import { LabFilmViews, labFilmSegments, labHexColour, labPoreMorphology } from './film-views.mjs';
+import { LabFilmViews, labFilmSegments, labHexColour, labPoreMorphology, recipeInfoMarkup } from './film-views.mjs';
 import { wetCellMarkup } from './wet-cell.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
 import { stackColour, stackColourCSS } from './optics.mjs';
@@ -122,6 +122,7 @@ function wetLab() {
     recompute();
     renderMetrics();
     renderPlot();
+    renderRecipeInfo();
     if (chamber) renderChamber();
   }
 
@@ -167,7 +168,7 @@ function wetLab() {
     ? `<a href="${s.href}" target="_blank" rel="noopener noreferrer">${s.label}</a>` : `<span>${s.label}</span>`).join('')}</p>`;
   const readout = (rows, wide = false) => `<dl class="cvd-readout${wide ? ' wide' : ''}">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 
-  const PLOT_TITLES = { polar: 'Polarisation', nernst: 'Nernst layer', cell: 'Cell voltage', hull: 'Hull cell', throw: 'Throwing power', growth: 'Growth', film: 'Film',
+  const PLOT_TITLES = { polar: 'Polarisation', nernst: 'Nernst layer', cell: 'Cell voltage', hull: 'Hull cell', throw: 'Throwing power', growth: 'Growth',
     pulse: 'Pulses', pores: 'Pores', driving: 'Driving force', rate: 'Rate', uniform: 'Uniformity', chem: 'Sol chemistry', thickness: 'Thickness', firing: 'Firing',
     species: 'Speciation', kinetics: 'Kinetics', cycle: 'Cycle', morphology: 'Morphology', lightbox: 'Lightbox' };
   const LIGHTBOX_WAFER = { seed: 'copper', copper: 'copper', brass: 'brass', steel: 'steel', abs: 'abs', pcb: 'pcb', glass: 'borofloat', si: 'silicon',
@@ -364,7 +365,7 @@ function wetLab() {
           lines: [{ points: [[0, r.jpL / 100], [n * T * 1e3, r.jpL / 100]], dashed: true, stroke: '#d08a3c' }, { points: [[0, r.jL / 100], [n * T * 1e3, r.jL / 100]], dashed: true, stroke: 'var(--muted)' }, { points: pts }] }),
         extra: `${legendHtml([['#d08a3c', 'Pulse limiting current j<sub>pL</sub>', true], ['var(--muted)', 'DC limiting current j<sub>L</sub>', true]])}${readout([['δ<sub>p</sub> = √(2Dt<sub>on</sub>)', `${sig(r.deltaP * 1e6)} µm`], ['δN', `${sig(r.delta * 1e6)} µm`],
           ['Average j', `${sig(r.jAvg / 100)} A/dm²`], ['j<sub>pL</sub>/j<sub>L</sub>', num(r.jpL / r.jL, 2)]])}`,
-        caption: 'Pulses of 0.7–30 µs keep δ near 0.025–0.2 µm at the limiting current (lecture). The peak current density can then far exceed j<sub>L</sub>, giving finer grains, while the average rate stays below j<sub>L</sub>.',
+        caption: 'Pulses of 0.7–30 µs keep δ near 0.025–0.2 µm at the limiting current (Ibl). The peak current density can then far exceed j<sub>L</sub>, giving finer grains, while the average rate stays below j<sub>L</sub>.',
       };
     },
     pores() {
@@ -424,8 +425,8 @@ function wetLab() {
         markup: `<svg class="chart" viewBox="0 0 390 295" role="img" aria-label="Standard potentials"><defs><marker id="wet-drive-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>${ticks}<path d="M50 ${py(-1.8)}V${py(2)}" stroke="var(--muted)"/>${marks}${arrow}
           <text class="major" x="11" y="19">Standard potential E° (V vs SHE)</text></svg>`,
         extra: method === 'displace' ? '' : readout(table.map(([k, v]) => [k, `${v} V`]), true),
-        caption: method === 'displace' ? 'A metal with a lower E° dissolves and the more noble ion deposits in its place: Cu + 2 Au⁺ → 2 Au + Cu²⁺ (lecture). The reaction stops when the substrate is covered.'
-          : 'The reducing agent must have a lower redox potential than the metal it reduces. The table lists the reducing agents from the lecture with the metals they plate. The reaction needs a catalytic surface, so particles should not form in the bath.',
+        caption: method === 'displace' ? 'A metal with a lower E° dissolves and the more noble ion deposits in its place: Cu + 2 Au⁺ → 2 Au + Cu²⁺. The reaction stops when the substrate is covered.'
+          : 'The reducing agent must have a lower redox potential than the metal it reduces. The table lists common reducing agents with the metals they plate (Mallory and Hajdu). The reaction needs a catalytic surface, so particles should not form in the bath.',
       };
     },
     rate() {
@@ -451,7 +452,7 @@ function wetLab() {
           ${ep ? `<circle cx="10" cy="40" r="7" fill="${filmColour(500)}"/><circle cx="160" cy="40" r="7" fill="${filmColour(500)}"/>` : ''}
           <text x="85" y="200" text-anchor="middle" class="cvd-bl-text">${label}</text></g>`;
   }).join('')}<text class="major" x="11" y="19">Film thickness around a recess (schematic)</text></svg>`;
-      return { meta: 'Thickness distribution', markup, caption: 'Electroplating follows the current distribution: edges build up and recesses stay thin. Electroless plating deposits wherever the surface is catalytic, so the thickness is nearly uniform (lecture: very uniform layers).' };
+      return { meta: 'Thickness distribution', markup, caption: 'Electroplating follows the current distribution: edges build up and recesses stay thin. Electroless plating deposits wherever the surface is catalytic, so the thickness is nearly uniform.' };
     },
     chem() {
       const r = rates;
@@ -462,7 +463,7 @@ function wetLab() {
         markup: chartMarkup({ title: 'Gelation time', xLabel: 'Water/alkoxide molar ratio r', yLabel: 'Gelation time (h)', xDomain: [0, 16], yDomain: [0, yMax],
           lines: [{ points: curve(1), stroke: '#5fae7b', dashed: true }, { points: curve(settings.ethanol) }, { points: curve(16), stroke: '#d08a3c', dashed: true }], marker: [settings.r, r.gel] }),
         extra: legendHtml([['#5fae7b', 'Ethanol/alkoxide = 1', true], ['var(--plot)', `This sol (ethanol/alkoxide = ${settings.ethanol})`], ['#d08a3c', 'Ethanol/alkoxide = 16', true]]),
-        caption: `Too little water slows hydrolysis, too much dilutes the sol, and more ethanol slows both. For films the sol must not gel in the container but should gel quickly after deposition. Trend as in the lecture; values illustrative. ${settings.catalyst === 'acid' ? 'Acid catalysis gives weakly branched polymers that pack densely.' : 'Base catalysis gives particles that pack with about 26–36 % porosity (Brinker et al.).'}`,
+        caption: `Too little water slows hydrolysis, too much dilutes the sol, and more ethanol slows both. For films the sol must not gel in the container but should gel quickly after deposition. Trend only; values illustrative. ${settings.catalyst === 'acid' ? 'Acid catalysis gives weakly branched polymers that pack densely.' : 'Base catalysis gives particles that pack with about 26–36 % porosity (Brinker et al.).'}`,
       };
     },
     thickness() {
@@ -492,7 +493,7 @@ function wetLab() {
         meta: 'n vs Tf',
         markup: chartMarkup({ title: 'Firing', xLabel: 'Firing temperature (°C)', yLabel: 'Refractive index n (550 nm)', xDomain: [0, 1000], yDomain: [Math.floor(Math.min(...ys) * 20) / 20 - 0.05, Math.ceil(Math.max(...ys) * 20) / 20 + 0.05], lines: [{ points: pts }], marker: [settings.Tfire, rates.n] }),
         extra: readout([['Phase', rates.phase], ['Porosity', `${num(100 * rates.porosity, 0)} %`], ['Residual water and organics', `${num(100 * rates.organics, 0)} vol%`]]),
-        caption: recipe.formula === 'SiO₂' ? 'Up to about 800 °C the gel loses water and Si–OH groups but keeps its pores; above 800 °C the pores collapse and the film densifies (lecture). n from Lorentz–Lorenz mixing with air; Brinker et al. report n = 1.18–1.45 for 52–0 % porosity.'
+        caption: recipe.formula === 'SiO₂' ? 'Up to about 800 °C the gel loses water and Si–OH groups but keeps its pores; above 800 °C the pores collapse and the film densifies (Brinker and Scherer). n from Lorentz–Lorenz mixing with air; Brinker et al. report n = 1.18–1.45 for 52–0 % porosity.'
           : 'Titania crystallises as anatase near 400 °C and densifies earlier than silica. n from Lorentz–Lorenz mixing with air; values approximate.',
       };
     },
@@ -523,29 +524,25 @@ function wetLab() {
       return {
         meta: 'One cycle',
         extra: timing + readout([['Growth per cycle', `${num(rates.gpc, 2)} nm (illustrative)`], ['Loosely bound ions left', `${num(100 * rates.loose, 0)} %`], ['Cycles', String(settings.cycles)]], true),
-        caption: 'Cation adsorption, rinse, reaction with the anion, rinse. Like ALD in the gas phase, growth is limited to the substrate surface, so only thin films are practical (lecture; Pawar et al.).',
-      };
-    },
-    film() {
-      const r = rates, recipe = r.recipe, h = thickness();
-      const rows = [['Film', `${recipe.film} (${recipe.formula ?? recipe.metal})`], ['Thickness h', nmText(h)]];
-      if (method === 'dc' || method === 'pulse') rows.push(['Appearance', r.quality.label], ['Grain size (estimate)', `≈ ${sig(r.grain, 2)} µm`], ['Current efficiency', `${num(100 * r.eff, 1)} %`], ['Cathode potential', `${num(r.E, 3)} V vs SHE`]);
-      if (method === 'anodize') rows.push(['Structure', recipe.control === 'barrier' ? 'Dense amorphous barrier oxide' : `Porous, ${r.order > 0.7 ? 'self-ordered' : 'disordered'} pores`],
-        ['Sealing', settings.seal === 'water' ? 'Boehmite (AlOOH) fills the pores (Ono and Asoh)' : 'Open pores'], ['Colour', { none: 'Clear', dye: 'Organic dye in the pores (lower UV resistance)', electrolytic: 'Sn deposited in the pore bottoms (UV stable)' }[settings.colour]]);
-      if (method === 'eless' && recipe.metal === 'Ni') rows.push(['Phosphorus', `${num(r.P, 1)} wt% (${r.P > 10.5 ? 'high' : r.P > 4 ? 'medium' : 'low'} P)`],
-        ['Structure', settings.heat === 'h400' ? 'Crystalline Ni + Ni₃P' : r.P > 9 ? 'Amorphous' : r.P > 5 ? 'Amorphous + nanocrystalline' : 'Nanocrystalline'],
-        ['Hardness (typical)', settings.heat === 'h400' ? '≈ 850–1000 HV' : '≈ 500–650 HV'], ['NaH₂PO₂ used', '≈ 4 mol per mol Ni (Mallory)']);
-      if (method === 'dip' || method === 'spin') rows.push(['Refractive index n', num(r.n, 3)], ['Porosity', `${num(100 * r.porosity, 0)} %`], ['Phase', r.phase], ['Critical thickness per coating', `≈ ${nmText(r.critical * 1e9)}`]);
-      if (method === 'cbd' || method === 'silar') rows.push(['Band gap (bulk CdS)', '2.42 eV, yellow'], ['Structure', 'Cubic and hexagonal CdS (nanocrystalline)'], ...(method === 'cbd' ? [['Growth mode', r.mode.label]] : []));
-      const swatch = `<div class="cvd-swatch" style="--film:${filmColour()}"><span></span></div>`;
-      const warnings = [...r.warnings.map((w) => `<li class="warn">${w}</li>`), ...r.notes.map((n) => `<li>${n}</li>`)].join('');
-      return {
-        meta: recipe.formula ?? recipe.metal,
-        extra: `${swatch}${readout(rows, true)}${warnings ? `<ul class="cvd-notes">${warnings}</ul>` : ''}${sources(recipe.sources)}`,
-        caption: method === 'dip' || method === 'spin' || (method === 'anodize' && recipe.control === 'barrier') ? 'The swatch shows the interference colour at normal incidence.' : 'The swatch shows an approximate film appearance.',
+        caption: 'Cation adsorption, rinse, reaction with the anion, rinse. Like ALD in the gas phase, growth is limited to the substrate surface, so only thin films are practical (Pawar et al.).',
       };
     },
   };
+
+  // Film properties, warnings and sources sit under the process settings.
+  function renderRecipeInfo() {
+    const r = rates, recipe = r.recipe, h = thickness();
+    const rows = [['Film', `${recipe.film} (${recipe.formula ?? recipe.metal})`], ['Thickness h', nmText(h)]];
+    if (method === 'dc' || method === 'pulse') rows.push(['Appearance', r.quality.label], ['Grain size (estimate)', `≈ ${sig(r.grain, 2)} µm`], ['Current efficiency', `${num(100 * r.eff, 1)} %`], ['Cathode potential', `${num(r.E, 3)} V vs SHE`]);
+    if (method === 'anodize') rows.push(['Structure', recipe.control === 'barrier' ? 'Dense amorphous barrier oxide' : `Porous, ${r.order > 0.7 ? 'self-ordered' : 'disordered'} pores`],
+      ['Sealing', settings.seal === 'water' ? 'Boehmite (AlOOH) fills the pores (Ono and Asoh)' : 'Open pores'], ['Colour', { none: 'Clear', dye: 'Organic dye in the pores (lower UV resistance)', electrolytic: 'Sn deposited in the pore bottoms (UV stable)' }[settings.colour]]);
+    if (method === 'eless' && recipe.metal === 'Ni') rows.push(['Phosphorus', `${num(r.P, 1)} wt% (${r.P > 10.5 ? 'high' : r.P > 4 ? 'medium' : 'low'} P)`],
+      ['Structure', settings.heat === 'h400' ? 'Crystalline Ni + Ni₃P' : r.P > 9 ? 'Amorphous' : r.P > 5 ? 'Amorphous + nanocrystalline' : 'Nanocrystalline'],
+      ['Hardness (typical)', settings.heat === 'h400' ? '≈ 850–1000 HV' : '≈ 500–650 HV'], ['NaH₂PO₂ used', '≈ 4 mol per mol Ni (Mallory)']);
+    if (method === 'dip' || method === 'spin') rows.push(['Refractive index n', num(r.n, 3)], ['Porosity', `${num(100 * r.porosity, 0)} %`], ['Phase', r.phase], ['Critical thickness per coating', `≈ ${nmText(r.critical * 1e9)}`]);
+    if (method === 'cbd' || method === 'silar') rows.push(['Band gap (bulk CdS)', '2.42 eV, yellow'], ['Structure', 'Cubic and hexagonal CdS (nanocrystalline)'], ...(method === 'cbd' ? [['Growth mode', r.mode.label]] : []));
+    $('wet-recipe-info').innerHTML = recipeInfoMarkup(rows, r.warnings, r.notes, sources(recipe.sources));
+  }
 
   // ---------------------------------------------------------------- run
   function setMode(next) {
@@ -585,7 +582,8 @@ function wetLab() {
     renderClock();
     renderMetrics();
     if (now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; }
-    if (plot === 'growth' || plot === 'film' || !running) renderPlot();
+    if (plot === 'growth' || !running) renderPlot();
+    renderRecipeInfo();
     if (running) requestAnimationFrame(frame);
   }
 
