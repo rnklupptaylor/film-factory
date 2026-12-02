@@ -13,6 +13,8 @@ const cvdClamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export const CVD_SOURCES = {
   ohring: { label: 'Ohring · Materials Science of Thin Films, ch. 6, CVD (Academic Press 2002)', href: 'https://doi.org/10.1016/B978-012524975-1/50010-0' },
+  bloem: { label: 'Bloem · Gas phase diffusion and surface reactions in the CVD of silicon, Pure Appl. Chem. 50 (1978) 435', href: 'https://joomla.iupac.org/publications/pac/1978/pdf/5005x0435.pdf' },
+  eversteyn: { label: 'Eversteyn et al. · Stagnant layer model for Si epitaxy from silane in a horizontal reactor, J. Electrochem. Soc. 117 (1970) 925', href: 'https://doi.org/10.1149/1.2407685' },
   grove: { label: 'Grove · Physics and Technology of Semiconductor Devices (Wiley 1967): the 2-step CVD model' },
   janaf: { label: 'NIST-JANAF Thermochemical Tables, 4th ed. (Chase 1998)', href: 'https://janaf.nist.gov/' },
   eesemi: { label: 'eesemi.com · Polysilicon deposition', href: 'https://eesemi.com/polysilicon-deposition.htm' },
@@ -121,11 +123,13 @@ export const CVD_RECIPES = {
     reaction: 'SiH₄ (g) → Si (s) + 2 H₂ (g)',
     precursor: 'SiH₄', precursorMass: 32.12, carrier: 'H₂',
     N: 4.99e28, nLabel: 'Si atoms',
-    k0: 1e5, Ea: 1.9, // m/s and eV, textbook-style values (illustrative)
+    // Ea = 35 kcal/mol in the reaction-controlled range (Bloem, 0.1 % SiH₄ in H₂); k0 puts
+    // k_r = h_δ at 850 °C, so 1000 °C epitaxy is transport controlled at ≈ 1 µm/min, as Bloem reports.
+    k0: 6.2e5, Ea: 1.52,
     hRef: 0.10, hRefK: 1178.15, hRefFlow: 10, // h_δ = 10 cm/s at 905 °C, 1 atm, 10 slm
     substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂' },
-    defaults: { T: 1000, p: 1013, x: 0.2, flow: 10, tilt: 0, substrate: 'si' },
-    sources: ['grove', 'ohring'],
+    defaults: { T: 1000, p: 1013, x: 0.1, flow: 10, tilt: 0, substrate: 'si' },
+    sources: ['grove', 'bloem', 'eversteyn', 'ohring'],
     optics: null,
     species: { pre: 'SiH4', carrier: 'H2', by: 'H2' },
   },
@@ -665,9 +669,14 @@ export function cvdRates(settings) {
       out.structure = 'Amorphous SiO₂';
       out.notes.push('APCVD oxide from silane conformality is poor: reactive intermediates stick near the top of features.');
     } else out.structure = settings.substrate === 'si' ? (settings.T >= 900 ? 'Epitaxial Si on Si (100)' : 'Si (epitaxial quality falls at low temperature)') : 'Polycrystalline Si on SiO₂';
-    // Homogeneous nucleation risk (qualitative): grows with p_g and temperature.
-    const risk = pg / 100 * Math.exp(-2.2 / CVD_KB_EV * (1 / kelvin - 1 / 1373));
+    // Homogeneous nucleation risk (qualitative): grows with p_g and temperature. For silane in
+    // H₂ it sets in at about 0.1 vol% (Bloem); the temperature dependence is illustrative.
+    const risk = settings.recipe === 'siEpi'
+      ? settings.x / 0.1 * Math.exp(-2.2 / CVD_KB_EV * (1 / kelvin - 1 / 1273.15)) / 1.5
+      : pg / 100 * Math.exp(-2.2 / CVD_KB_EV * (1 / kelvin - 1 / 1373));
     out.gasPhase = risk > 3 ? 'High' : risk > 1 ? 'Moderate' : 'Low';
+    if (settings.recipe === 'siEpi' && out.gasPhase === 'High') out.structure = 'Poorly ordered polycrystalline Si: particles from the gas phase fall on the film (hazy, rough)';
+    else if (settings.recipe === 'siEpi' && out.gasPhase === 'Moderate' && settings.substrate === 'si') out.notes.push('Some particles land on the film and disturb the crystal: stacking faults and hillocks.');
     if (out.gasPhase !== 'Low') out.warnings.push(`${out.gasPhase} risk of gas-phase nucleation: particles form above the substrate at high p_g.`);
   } else if (method === 'lpcvd') {
     const pTot = settings.p * 100;
@@ -992,9 +1001,11 @@ export function cvdGrowthConditions(settings, rates) {
   const affinity = Math.min(.92, single ? .92 : recipe.method === 'ald' ? .85 : (CVD_AFFINITY[settings.substrate] ?? .45) + (amorphous ? .2 : 0));
   // Low reactive sticking (reaction control) means little shadowing; ALD none.
   const angularSpread = recipe.method === 'ald' ? 0 : rates.sticking !== undefined ? Math.min(1.1, .2 + 2 * Math.sqrt(rates.sticking)) : 1.1;
-  const conditions = { hops, angularSpread, affinity, amorphous, single, theta: null, dose: 0,
+  // Particles nucleated in the gas phase roughen the film and break up the crystal.
+  const dusty = rates.gasPhase === 'High' && recipe.method === 'apcvd';
+  const conditions = { hops: dusty ? Math.min(hops, .3) : hops, angularSpread: dusty ? 1.1 : angularSpread, affinity, amorphous, single, theta: null, dose: 0,
     ...(micro ? { seeds: 60 } : {}) };
-  const basis = single ? 'Epitaxial: the film continues the substrate crystal, so there are no grain boundaries.'
+  const basis = dusty ? 'Gas-phase particles land on the film: many nuclei and a rough, hazy surface.' : single ? 'Epitaxial: the film continues the substrate crystal, so there are no grain boundaries.'
     : amorphous ? 'Amorphous film: no grains.'
       : micro ? 'Fine-grained film: many nuclei.' : 'Polycrystalline film.';
   return { conditions, basis, structure };

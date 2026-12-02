@@ -3,20 +3,30 @@ import { test } from 'node:test';
 import {
   CVD_METHODS, CVD_RECIPES, cvdAldExposureFactor, cvdAldWindowGpc, cvdBubblerPickup, cvdConformality,
   cvdKelvin, cvdLangDiameter, cvdMassTransfer, cvdNewSettings, cvdNitrideProperties, cvdRates,
-  cvdReactionRate, cvdStepCoverage, cvdTmgaVapourPressure, cvdTwoStep,
+  cvdReactionRate, cvdStepCoverage, cvdTmgaVapourPressure, cvdTwoStep, cvdGrowthConditions,
 } from '../src/cvd-model.mjs';
 
-test('textbook example: Si from SiH4 at 905 °C grows about 44 µm/h, reaction controlled', () => {
+test('APCVD Si from silane: reaction controlled at low T (35 kcal/mol), transport controlled at 1000 °C near 1 µm/min (Bloem)', () => {
   const recipe = CVD_RECIPES.siEpi;
-  const kelvin = cvdKelvin(905);
-  const h = cvdMassTransfer(recipe, kelvin, 1013.25);
-  const kr = cvdReactionRate(recipe.k0, recipe.Ea, kelvin);
-  const pg = 100 * 133.322; // 100 Torr SiH4, textbook example
-  const { v, ratio } = cvdTwoStep({ h, kr, pg, kelvin, N: recipe.N });
-  assert.ok(Math.abs(h - 0.10) < 1e-6);
-  assert.ok(ratio < 0.2);
-  const umPerHour = v * 1e6 * 3600;
-  assert.ok(umPerHour > 40 && umPerHour < 48, `v = ${umPerHour} µm/h`);
+  assert.ok(Math.abs(cvdMassTransfer(recipe, cvdKelvin(905), 1013.25) - 0.10) < 1e-6);
+  const at = (T, x = 0.1) => cvdRates({ ...cvdNewSettings('siEpi'), T, x });
+  assert.equal(at(650).regime.key, 'reaction');
+  const epi = at(1000);
+  assert.equal(epi.regime.key, 'transport');
+  assert.ok(epi.vNmMin > 500 && epi.vNmMin < 1500, `v = ${epi.vNmMin} nm/min`);
+  assert.equal(epi.gasPhase, 'Low');
+  assert.match(epi.structure, /^Epitaxial/);
+  // More silane in the transport regime: gas-phase nucleation spoils the film.
+  const dusty = at(1000, 0.8);
+  assert.equal(dusty.gasPhase, 'High');
+  assert.match(dusty.structure, /polycrystalline/);
+  const grow = cvdGrowthConditions({ ...cvdNewSettings('siEpi'), x: 0.8 }, dusty);
+  assert.equal(grow.conditions.single, false);
+  assert.ok(grow.conditions.hops <= .3);
+  // Arrhenius slope in the reaction-controlled range is 1.52 eV.
+  const v1 = at(600).vNmMin, v2 = at(620).vNmMin;
+  const ea = Math.log(v2 / v1) / (1 / cvdKelvin(600) - 1 / cvdKelvin(620)) * 8.617e-5;
+  assert.ok(Math.abs(ea - 1.52) < 0.12, `Ea = ${ea}`);
 });
 
 test('LPCVD polysilicon hits its 15 nm/min anchor at 620 °C and 40 Pa', () => {

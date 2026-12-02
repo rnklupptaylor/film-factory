@@ -31,6 +31,9 @@ function wetLab() {
   let lastChamber = 0;
   let labels = true;
   let silarPhase = 0;
+  // Anodising: colouring and sealing follow the anodising step. The Morphology and
+  // Lightbox views show the part before or after them (Preview: after; Growth: before).
+  let finish = 'after';
 
   const isCoating = () => method === 'dip' || method === 'spin';
   const isCycles = () => method === 'silar';
@@ -38,10 +41,13 @@ function wetLab() {
   const plannedMinutes = () => isCycles() ? settings.cycles * rates.cycleTime / 60 : isCoating() ? 1 : duration;
   const previewThickness = () => wetThickness(settings, rates, duration);
   const thickness = () => (mode === 'preview' ? previewThickness() : grown);
+  const finishApplies = () => method === 'anodize' && rates.recipe.control !== 'barrier' && ((settings.colour ?? 'none') !== 'none' || settings.seal !== 'none');
+  const finished = () => finishApplies() && finish === 'after';
+  const coloured = () => finished() && (settings.colour ?? 'none') !== 'none';
   const nmText = (nm) => (nm >= 1000 ? `${sig(nm / 1000)} µm` : `${sig(nm)} nm`);
 
   // ---------------------------------------------------------------- colour
-  function filmColour(nm = thickness()) {
+  function filmColour(nm = thickness(), afterColouring = false) {
     const r = rates, recipe = r.recipe;
     if (nm < 0.3) return 'transparent';
     switch (method) {
@@ -52,7 +58,7 @@ function wetLab() {
         return settings.complex === 'none' ? '#b9bcbf' : '#e6e9ec';
       case 'anodize':
         if (recipe.control === 'barrier') return stackColourCSS(stackColour('Amorphous alumina', nm, 'aluminium'));
-        return (WET_ANODISE_COLOURS[settings.colour] ?? WET_ANODISE_COLOURS.none).hex;
+        return (WET_ANODISE_COLOURS[afterColouring ? settings.colour : 'none'] ?? WET_ANODISE_COLOURS.none).hex;
       case 'eless': return recipe.metal === 'Ni' ? '#aaa79f' : '#c27a50';
       case 'displace': return nm > 40 ? '#d4a93c' : '#c7b27a';
       case 'dip': case 'spin': {
@@ -185,8 +191,19 @@ function wetLab() {
     $('wet-plot-nav').innerHTML = plots.map((key) => `<button type="button" data-wet-plot="${key}" aria-pressed="${key === plot}">${PLOT_TITLES[key]}</button>`).join('');
   }
 
+  function renderFinishNav() {
+    const nav = $('wet-finish');
+    const show = finishApplies() && (plot === 'morphology' || plot === 'lightbox');
+    nav.hidden = !show;
+    if (!show) return;
+    const what = (settings.colour ?? 'none') !== 'none' ? 'colouring' : 'sealing';
+    nav.innerHTML = [['before', `Before ${what}`], ['after', `After ${what}`]].map(([key, label]) =>
+      `<button type="button" data-wet-finish="${key}" aria-pressed="${key === finish}">${label}</button>`).join('');
+  }
+
   function renderPlot() {
     renderPlotNav();
+    renderFinishNav();
     if (plot === 'morphology' || plot === 'lightbox') { renderFilmView(); return; }
     views?.hide();
     const view = VIEWS[plot]();
@@ -201,7 +218,7 @@ function wetLab() {
   // tabulated metal, otherwise the tint of the Film view.
   function lightboxFilm(nm) {
     const r = rates, recipe = r.recipe;
-    const colour = labHexColour(filmColour(Math.max(nm, 50)));
+    const colour = labHexColour(filmColour(Math.max(nm, 50), coloured()));
     switch (method) {
       case 'dc': case 'pulse':
         return r.quality.key === 'burnt' ? { name: `Burnt ${recipe.film.toLowerCase()}`, formula: recipe.formula, colour } : { name: recipe.film, formula: recipe.formula, colour };
@@ -213,6 +230,17 @@ function wetLab() {
       case 'dip': case 'spin': return { name: recipe.film, formula: recipe.formula, colour: '#e3eceb', optics: [[r.n, 0], [r.n * 1.005, 0], [r.n * 1.012, 0]], transparent: true };
       default: return { name: 'Cadmium sulfide', formula: 'CdS', colour };
     }
+  }
+
+  function finishCaption() {
+    if (!finishApplies()) return '';
+    if (!finished()) return ' As anodised: open pores, before colouring and sealing.';
+    const kind = (WET_ANODISE_COLOURS[settings.colour] ?? WET_ANODISE_COLOURS.none).kind;
+    const where = { dye: ' The dye adsorbs on the pore walls and does not change the shape of the surface.',
+      electrolytic: ' The metal is deposited at the pore bottoms, below the part shown.',
+      dip: ' The pigment precipitates inside the pores.' }[kind] ?? '';
+    const seal = settings.seal === 'none' ? ' The pores stay open (no sealing).' : ' Sealing fills the pores with boehmite (AlOOH); shallow dimples remain at the surface (illustrative).';
+    return where + seal;
   }
 
   // Morphology and Lightbox reuse the Atom Shop's lattice model and renderer.
@@ -227,10 +255,11 @@ function wetLab() {
     if (plot === 'morphology') {
       if (pores && nm > 0) {
         const r = rates;
-        const model = labPoreMorphology({ Dint: r.Dint, Dp: r.Dp, order: r.order });
-        views.showMorphology({ key: `pores|${num(r.Dint, 0)}|${num(r.Dp, 0)}|${num(r.order, 2)}`, model });
+        const sealed = finished() && settings.seal !== 'none';
+        const model = labPoreMorphology({ Dint: r.Dint, Dp: r.Dp, order: r.order, sealed });
+        views.showMorphology({ key: `pores|${num(r.Dint, 0)}|${num(r.Dp, 0)}|${num(r.order, 2)}|${sealed}`, model });
         $('wet-plot-meta').textContent = `Top ${num(22 * r.Dint / 8, 0)} nm of the oxide`;
-        $('wet-caption').innerHTML = `Pore array to scale: D<sub>int</sub> = ${num(r.Dint, 0)} nm, D<sub>p</sub> = ${num(r.Dp, 0)} nm, ${r.order > 0.7 ? 'self-ordered' : r.order > 0.3 ? 'partly ordered' : 'disordered'}. Only the top of the ${nmText(thickness())} oxide is shown. The voids figure is the porosity.`;
+        $('wet-caption').innerHTML = `Pore array to scale: D<sub>int</sub> = ${num(r.Dint, 0)} nm, D<sub>p</sub> = ${num(r.Dp, 0)} nm, ${r.order > 0.7 ? 'self-ordered' : r.order > 0.3 ? 'partly ordered' : 'disordered'}. Only the top of the ${nmText(thickness())} oxide is shown. The voids figure is the porosity.${finishCaption()}`;
         return;
       }
       const gpu = views.showMorphology({ key, segments, reference });
@@ -241,7 +270,7 @@ function wetLab() {
     const film = lightboxFilm(nm);
     const gpu = views.showLightbox({ key: `${key}|box|${film.name}|${film.colour}`, segments, reference, nm, film, wafer: lightboxWafer(), name: recipe.label });
     $('wet-plot-meta').textContent = recipe.formula;
-    $('wet-caption').innerHTML = `${film.optics || film.name === 'Amorphous alumina' || film.name === 'Cadmium sulfide' ? 'Interference colour from the film thickness and optical constants. ' : ''}Gloss from the modelled roughness. ${gpu ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Simplified view. Drag to tilt.'}`;
+    $('wet-caption').innerHTML = `${finishApplies() ? (finished() ? 'After colouring and sealing. ' : 'As anodised, before colouring and sealing. ') : ''}${film.optics || film.name === 'Amorphous alumina' || film.name === 'Cadmium sulfide' ? 'Interference colour from the film thickness and optical constants. ' : ''}Gloss from the modelled roughness. ${gpu ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Simplified view. Drag to tilt.'}`;
   }
 
   const platingCurve = (patch = {}, xMin = -2, xMax = 2) => Array.from({ length: 60 }, (_, i) => {
@@ -553,6 +582,7 @@ function wetLab() {
   // ---------------------------------------------------------------- run
   function setMode(next) {
     mode = next;
+    finish = mode === 'growth' ? 'before' : 'after';
     for (const b of $('wet-mode').querySelectorAll('[data-wet-mode]')) b.setAttribute('aria-pressed', String(b.dataset.wetMode === mode));
     $('wet-transport').hidden = mode !== 'growth';
     if (mode === 'preview' && running) pause();
@@ -655,6 +685,10 @@ function wetLab() {
   $('wet-plot-nav').addEventListener('click', (e) => {
     const b = e.target.closest('[data-wet-plot]');
     if (b) { plot = b.dataset.wetPlot; renderPlot(); }
+  });
+  $('wet-finish').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-wet-finish]');
+    if (b && b.dataset.wetFinish !== finish) { finish = b.dataset.wetFinish; renderPlot(); }
   });
   $('wet-mode').addEventListener('click', (e) => { const b = e.target.closest('[data-wet-mode]'); if (b) setMode(b.dataset.wetMode); });
   $('wet-time').addEventListener('input', (e) => {

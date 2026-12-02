@@ -38,7 +38,8 @@ export function labHexColour(colour, fallback = '#8a96a6') {
 // interpore distance Dint and pore diameter Dp (nm). The top `layers` cells of the
 // oxide are shown; pore bottoms are left one cell deep so that the voids fraction
 // in the readout is the porosity. Disorder jitters the pore centres.
-export function labPoreMorphology({ Dint, Dp, order = 1, size = 40, layers = 22 }) {
+// sealed: hot-water sealing fills the pores with boehmite, leaving shallow dimples.
+export function labPoreMorphology({ Dint, Dp, order = 1, size = 40, layers = 22, sealed = false }) {
   const a = 8; // cells per interpore distance
   const cell = Dint / a; // nm per cell, the same laterally and vertically
   const radius = a * Dp / Dint / 2;
@@ -58,7 +59,7 @@ export function labPoreMorphology({ Dint, Dp, order = 1, size = 40, layers = 22 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const inPore = centres.some(([cx, cy, r]) => (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 < r * r);
-      const h = inPore ? 1 : layers;
+      const h = inPore ? (sealed ? layers - 1 : 1) : layers;
       const col = x + y * size;
       tops[col] = h;
       for (let z = 0; z < h; z++) voxels[col + z * area] = 1;
