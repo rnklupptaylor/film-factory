@@ -780,6 +780,12 @@ dialog::backdrop { background: #0c1935a0; }
 .cvd-readout.wide dd { font-family: inherit; font-size: .82rem; }
 .cvd-notes { margin: 0; padding-left: 1.1rem; color: var(--muted); }
 .cvd-notes .warn { color: var(--loss); }
+.cvd-damage { color: var(--loss); }
+.cvd-card { border-top: 1px solid var(--line); padding-top: .3rem; }
+.cvd-card > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.cvd-card-title { margin: .45rem 0 .15rem; font-size: .84rem; }
+.cvd-card svg.chart { display: block; width: 100%; max-width: 21rem; height: auto; margin: .3rem 0 0; }
+.cvd-chart-note { margin: .15rem 0 .3rem; color: var(--muted); font-size: .76rem; }
 .cvd-sources { display: flex; flex-wrap: wrap; gap: .2rem .8rem; font-size: .76rem; color: var(--muted); }
 .cvd-swatch { display: flex; justify-content: center; padding: .4rem; }
 .cvd-swatch span { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff40, transparent 55%), var(--film, #889); border: 1px solid var(--line); box-shadow: inset 0 0 0 9px #8994a333; }

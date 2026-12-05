@@ -174,12 +174,13 @@ export class LabFilmViews {
   }
 
   // film: { name, formula, colour (#rrggbb), optics?, transparent? }; wafer: lightbox substrate key.
-  showLightbox({ key, segments, reference, nm, film, wafer, name }) {
+  // damage: optional { severity 0–1, tint } for a heat-damaged substrate.
+  showLightbox({ key, segments, reference, nm, film, wafer, name, damage }) {
     this.modelView.hidden = true;
     this.lightboxView.hidden = false;
     if (!this.lightbox) this.lightbox = new FilmLightbox(this.boxCanvas, this.boxReadout, this.workerCode);
     const profile = POSITIONS.map(() => nm);
-    this.lightbox.request({ key, profile, film, wafer, name, input: { segments, reference, summaryOnly: true } });
+    this.lightbox.request({ key, profile, film, wafer, name, damage, input: { segments, reference, summaryOnly: true } });
     return this.lightbox.gpu;
   }
 }

@@ -43,6 +43,23 @@ export const CVD_SOURCES = {
   ucsbOx: { label: 'UCSB Nanofab · PECVD SiO₂ standard recipe: 250 °C, 35 nm/min, n = 1.46', href: 'https://wiki.nanofab.ucsb.edu/w/images/6/6e/PECVD1-SiO2-standard_recipe_2014.pdf' },
   ucsbOxAdv: { label: 'UCSB Nanofab · Advanced PECVD SiO₂ at 300 °C: 28 nm/min, n = 1.472', href: 'https://wiki.nanofab.ucsb.edu/w/images/d/d6/AdvPECVD_OXIDE_300C_standard_recipe.pdf' },
   upennAld: { label: 'UPenn Singh Center · ALD recipes (Al₂O₃, HfO₂, TiO₂): growth per cycle and purge times', href: 'https://www.engineering.upenn.edu/~nanosop/ALD_Recipes.htm' },
+  wikiPc: { label: 'Wikipedia · Polycarbonate: Tg ≈ 147 °C, upper working temperature 115–130 °C', href: 'https://en.wikipedia.org/wiki/Polycarbonate' },
+  wikiGlass: { label: 'Wikipedia · Soda–lime glass: Tg of flat glass 564 °C, annealing near 500 °C', href: 'https://en.wikipedia.org/wiki/Soda%E2%80%93lime_glass' },
+  wikiSilane: { label: 'Wikipedia · Silane', href: 'https://en.wikipedia.org/wiki/Silane' },
+  wikiDcs: { label: 'Wikipedia · Dichlorosilane', href: 'https://en.wikipedia.org/wiki/Dichlorosilane' },
+  wikiWf6: { label: 'Wikipedia · Tungsten hexafluoride (vapour pressure after Cady and Hargreaves 1961)', href: 'https://en.wikipedia.org/wiki/Tungsten_hexafluoride' },
+  wikiTeos: { label: 'Wikipedia · Tetraethyl orthosilicate', href: 'https://en.wikipedia.org/wiki/Tetraethyl_orthosilicate' },
+  wikiTma: { label: 'Wikipedia · Trimethylaluminium', href: 'https://en.wikipedia.org/wiki/Trimethylaluminium' },
+  wikiDez: { label: 'Wikipedia · Diethylzinc', href: 'https://en.wikipedia.org/wiki/Diethylzinc' },
+  wikiTicl4: { label: 'Wikipedia · Titanium tetrachloride', href: 'https://en.wikipedia.org/wiki/Titanium_tetrachloride' },
+  wikiTmga: { label: 'Wikipedia · Trimethylgallium', href: 'https://en.wikipedia.org/wiki/Trimethylgallium' },
+  wikiArsine: { label: 'Wikipedia · Arsine', href: 'https://en.wikipedia.org/wiki/Arsine' },
+  wikiTdmat: { label: 'Wikipedia · Tetrakis(dimethylamido)titanium', href: 'https://en.wikipedia.org/wiki/Tetrakis(dimethylamido)titanium' },
+  nistTma: { label: 'NIST WebBook · Trimethylaluminium, Antoine equation (McCullough et al. 1963)', href: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C75241&Mask=4' },
+  nistDez: { label: 'NIST WebBook · Diethylzinc, Antoine equation (Stull 1947)', href: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C557200&Mask=4' },
+  nistTeos: { label: 'NIST WebBook · Tetraethyl silicate, Antoine equation (Stull 1947)', href: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C78104&Mask=4' },
+  nistTicl4: { label: 'NIST WebBook · Titanium tetrachloride, Antoine equation (Luchinskii 1966)', href: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C7550450&Mask=4' },
+  gordon: { label: 'Gordon et al. · A kinetic model for step coverage by ALD in narrow holes or trenches, Chem. Vap. Deposition 9 (2003) 73', href: 'https://doi.org/10.1002/cvde.200390005' },
   kinnunen: { label: 'Kinnunen et al. · ZnO ALD from DEZ and H₂O, 30–200 °C (2021)', href: 'https://doi.org/10.3390/coatings11050542' },
 };
 
@@ -303,7 +320,7 @@ export const CVD_RECIPES = {
     N: 3.54e28, nLabel: 'Al atoms (3.0 g cm⁻³ amorphous)',
     substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂', poly: 'Polycarbonate' },
     defaults: { T: 200, pulseA: 1, purgeA: 20, pulseB: 1, purgeB: 20, cycles: 200, substrate: 'si' },
-    sources: ['kim2022', 'puurunen', 'groner', 'upennAld'], optics: 'Amorphous alumina',
+    sources: ['kim2022', 'puurunen', 'gordon', 'groner', 'upennAld'], optics: 'Amorphous alumina',
     species: { pre: 'TMA', co: 'H2O', carrier: 'N2', by: 'CH4' },
   },
   hfo2: {
@@ -315,7 +332,7 @@ export const CVD_RECIPES = {
     purge: [[100, 60], [150, 20], [200, 10], [250, 5], [300, 3]], satA: 0.05, satB: 0.003, crystalC: 250,
     substrates: { si: 'Si (100) wafer' },
     defaults: { T: 200, pulseA: 0.2, purgeA: 10, pulseB: 0.015, purgeB: 10, cycles: 300, substrate: 'si' },
-    sources: ['upennAld', 'puurunen'], optics: 'Hafnia',
+    sources: ['upennAld', 'puurunen', 'gordon'], optics: 'Hafnia',
     species: { pre: 'TDMAHf', co: 'H2O', carrier: 'N2', by: 'HNMe2' },
   },
   tio2: {
@@ -327,7 +344,7 @@ export const CVD_RECIPES = {
     purge: [[100, 40], [150, 20], [200, 10], [250, 5], [300, 3]], satA: 0.02, satB: 0.003, crystalC: 220,
     substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂', glass: 'Float glass' },
     defaults: { T: 200, pulseA: 0.1, purgeA: 10, pulseB: 0.015, purgeB: 10, cycles: 1000, substrate: 'si' },
-    sources: ['upennAld', 'puurunen'], optics: 'Titania',
+    sources: ['upennAld', 'puurunen', 'gordon'], optics: 'Titania',
     species: { pre: 'TDMAT', co: 'H2O', carrier: 'N2', by: 'HNMe2' },
   },
   zno: {
@@ -339,7 +356,7 @@ export const CVD_RECIPES = {
     purge: [[40, 40], [100, 15], [150, 10], [200, 8], [250, 5]], satA: 0.03, satB: 0.05, crystalC: 0,
     substrates: { si: 'Si (100) wafer', oxide: 'Si with thermal SiO₂', glass: 'Float glass', poly: 'Polycarbonate' },
     defaults: { T: 150, pulseA: 0.15, purgeA: 10, pulseB: 0.5, purgeB: 20, cycles: 300, substrate: 'si' },
-    sources: ['kinnunen', 'puurunen'], optics: 'Zinc oxide',
+    sources: ['kinnunen', 'puurunen', 'gordon'], optics: 'Zinc oxide',
     species: { pre: 'DEZ', co: 'H2O', carrier: 'N2', by: 'C2H6' },
   },
 };
@@ -501,6 +518,56 @@ export function cvdAldPurgeNeeded(celsius) {
 // Exposure for a hole of aspect ratio a scales as 1 + 19a/4 + 3a²/2 (Gordon et al. 2003).
 export function cvdAldExposureFactor(aspectRatio) {
   return 1 + 19 * aspectRatio / 4 + 1.5 * aspectRatio ** 2;
+}
+// Partial pressure of a precursor during its pulse in a flow-type ALD reactor
+// (about 40 mTorr; illustrative, it depends on the reactor and the source).
+export const CVD_ALD_PULSE_PA = 5;
+// Gordon et al. (2003): the exposure p·t needed to coat a hole of aspect ratio a is
+// E = S √(2π m k T) (1 + 19a/4 + 3a²/2), with S the molecules needed per unit area.
+// S = one precursor molecule, and one H₂O molecule, per metal atom deposited per cycle.
+export function cvdAldMinExposure(recipe, celsius, massAmu, aspectRatio = 0) {
+  const S = cvdAldWindowGpc(celsius, recipe.window ?? cvdAldGpc) * 1e-9 * recipe.N; // m⁻²
+  return S * Math.sqrt(2 * Math.PI * massAmu * cvdAmu * CVD_KB * cvdKelvin(celsius)) * cvdAldExposureFactor(aspectRatio); // Pa s
+}
+// Exposure delivered by a pulse of length t: the partial pressure rises with the
+// reactor fill time τ (the recipe's satA or satB), so E = p (t − τ (1 − e^(−t/τ))).
+export function cvdAldDeliveredExposure(pulse, tau, pressurePa = CVD_ALD_PULSE_PA) {
+  return pressurePa * Math.max(0, pulse - tau * (1 - Math.exp(-pulse / tau)));
+}
+// Exposures needed for the hole and delivered by the current pulses (Pa s).
+export function cvdAldExposure(settings) {
+  const recipe = CVD_RECIPES[settings.recipe];
+  const tauA = recipe.satA ?? 0.005, tauB = recipe.satB ?? 0.008;
+  const needA = cvdAldMinExposure(recipe, settings.T, recipe.precursorMass, settings.aspect);
+  const needB = cvdAldMinExposure(recipe, settings.T, 18.02, settings.aspect);
+  const gotA = cvdAldDeliveredExposure(settings.pulseA, tauA);
+  const gotB = cvdAldDeliveredExposure(settings.pulseB, tauB);
+  // Shortest pulse that delivers the needed exposure (Newton steps on t − τ(1 − e^(−t/τ)) = E/p).
+  const pulseFor = (need, tau) => {
+    let t = need / CVD_ALD_PULSE_PA + tau;
+    for (let i = 0; i < 30; i++) {
+      const f = t - tau * (1 - Math.exp(-t / tau)) - need / CVD_ALD_PULSE_PA;
+      t = Math.max(1e-6, t - f / (1 - Math.exp(-t / tau)));
+    }
+    return t;
+  };
+  return { needA, needB, gotA, gotB, pulseA: pulseFor(needA, tauA), pulseB: pulseFor(needB, tauB), pressure: CVD_ALD_PULSE_PA };
+}
+// Local coverage at depth fraction z of a hole: each half-reaction reaches 95 %
+// where the delivered exposure equals the exposure needed to that depth.
+function cvdAldDepthProfile(settings, points = 21) {
+  const recipe = CVD_RECIPES[settings.recipe];
+  const tauA = recipe.satA ?? 0.005, tauB = recipe.satB ?? 0.008;
+  const gotA = cvdAldDeliveredExposure(settings.pulseA, tauA);
+  const gotB = cvdAldDeliveredExposure(settings.pulseB, tauB);
+  const local = (z) => {
+    const a = settings.aspect * z;
+    const cA = 1 - Math.exp(-3 * gotA / cvdAldMinExposure(recipe, settings.T, recipe.precursorMass, a));
+    const cB = 1 - Math.exp(-3 * gotB / cvdAldMinExposure(recipe, settings.T, 18.02, a));
+    return cA * cB;
+  };
+  const top = Math.max(local(0), 1e-9);
+  return Array.from({ length: points }, (_, i) => Math.min(1, local(i / (points - 1)) / top));
 }
 
 // HWCVD filament dissociation efficiency (illustrative logistic, half at 1500 °C).
@@ -895,25 +962,163 @@ export function cvdRates(settings) {
   }
 
   out.vNmMin = out.v * 1e9 * 60;
+  const damage = cvdSubstrateDamage(settings);
+  if (damage) {
+    out.substrateDamage = damage;
+    out.warnings.push(`${damage.name} above about ${damage.maxC} °C (${damage.basis}): ${damage.damage}.`);
+  }
   if (out.h !== undefined && out.ratio === undefined) out.ratio = out.kr / out.h;
   out.regime = out.ratio !== undefined && Number.isFinite(out.ratio) ? cvdRegime(out.ratio) : null;
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Precursor cards. Vapour pressures: Antoine log₁₀ p(bar) = A − B/(T + C), T in K
+// (NIST WebBook), except WF₆ where T is in °C (Cady and Hargreaves via Wikipedia).
+// valid: temperature range of the fit in °C; outside it the curve is an extrapolation.
+export const CVD_VAPOUR = {
+  TMA: { A: 4.67984, B: 1724.231, C: -31.398, valid: [63.8, 127.1], source: 'nistTma' },
+  DEZ: { A: 4.41445, B: 1571.638, C: -34.978, valid: [-22.4, 117.9], source: 'nistDez' },
+  TEOS: { A: 4.17312, B: 1561.277, C: -67.572, valid: [15.9, 168.6], source: 'nistTeos' },
+  TiCl4: { A: 4.84969, B: 1990.235, C: 2.0, valid: [-23.2, 149.9], source: 'nistTicl4' },
+  WF6: { A: 4.55569, B: 1021.208, C: 208.45, celsius: true, valid: [-70, 17], source: 'wikiWf6' },
+};
+export function cvdVapourPressure(species, celsius) {
+  if (species === 'TMGa') return cvdTmgaVapourPressure(cvdKelvin(celsius));
+  const a = CVD_VAPOUR[species];
+  if (!a) return null;
+  const T = a.celsius ? celsius : cvdKelvin(celsius);
+  return 1e5 * 10 ** (a.A - a.B / (T + a.C)); // Pa
+}
+const CVD_SCRUB = {
+  silane: 'Unreacted SiH₄ ignites in air: it is burned in a burn box or diluted with N₂ before the exhaust. H₂ is diluted.',
+  hcl: 'HCl is removed in a wet (water or caustic) scrubber.',
+  hf: 'HF is removed in a wet scrubber. Pumps and lines need fluorine-resistant materials.',
+  arsine: 'AsH₃ is removed in a dry adsorber or burn box; the gas cabinet and exhaust are monitored for AsH₃.',
+  aldTrap: 'Unreacted precursor is caught in a trap before the pump; the organic by-products go to the exhaust.',
+  organics: 'Organic by-products and solvent vapour go to the exhaust (burner or scrubber).',
+};
+export const CVD_PRECURSORS = {
+  SiH4: { name: 'Silane SiH₄', state: 'Colourless gas (boils at −112 °C), from a cylinder', vapour: 'Gas above 1 atm at 20 °C',
+    decomposition: 'Above 420 °C to Si + H₂', hazards: 'Pyrophoric: ignites in air. Extremely flammable, slightly toxic.', sources: ['wikiSilane'] },
+  SiH2Cl2: { name: 'Dichlorosilane SiH₂Cl₂ (DCS)', state: 'Colourless gas (boils at 8 °C)', vapour: '167 kPa at 20 °C',
+    decomposition: 'Self-ignites in air from 55 °C', hazards: 'Flammable, very toxic, corrosive. Hydrolyses in moist air to HCl.', sources: ['wikiDcs'] },
+  WF6: { name: 'Tungsten hexafluoride WF₆', state: 'Colourless gas (boils at 17.1 °C, freezes at 2.3 °C)', vapour: '1.06 bar at 17 °C',
+    decomposition: 'Reduced on hot Si and by H₂; deposition at 300–800 °C', hazards: 'Toxic and corrosive. Gives HF with moisture.', sources: ['wikiWf6'] },
+  TEOS: { name: 'Tetraethyl orthosilicate Si(OC₂H₅)₄ (TEOS)', state: 'Colourless liquid (boils at 168 °C)', vapour: '0.18 kPa at 20 °C (Antoine fit)',
+    decomposition: 'Above about 600 °C to SiO₂', hazards: 'Flammable (flash point 45 °C), harmful by inhalation.', sources: ['wikiTeos', 'nistTeos'] },
+  TMA: { name: 'Trimethylaluminium Al(CH₃)₃ (TMA)', state: 'Colourless liquid (melts at 15 °C, boils at 125–130 °C)', vapour: '1.2 kPa at 20 °C',
+    decomposition: 'Cracks from dimer to monomer when heated', hazards: 'Pyrophoric. Reacts violently with water. Severe skin burns.', sources: ['wikiTma', 'nistTma'] },
+  DEZ: { name: 'Diethylzinc Zn(C₂H₅)₂ (DEZ)', state: 'Colourless liquid (boils at 117 °C)', vapour: '2.1 kPa at 20 °C (Antoine fit)',
+    decomposition: 'See ALD window: CVD growth above about 250 °C (illustrative)', hazards: 'Pyrophoric, may explode in contact with water. Corrosive.', sources: ['wikiDez', 'nistDez'] },
+  TiCl4: { name: 'Titanium tetrachloride TiCl₄', state: 'Colourless liquid (boils at 136 °C)', vapour: '1.3 kPa at 20 °C',
+    decomposition: 'Stable; reacts with water to TiO₂ + HCl', hazards: 'Toxic and corrosive. Fumes in moist air, releasing HCl.', sources: ['wikiTicl4', 'nistTicl4'] },
+  TMGa: { name: 'Trimethylgallium Ga(CH₃)₃ (TMGa)', state: 'Colourless liquid (boils at 55.7 °C)', vapour: '≈ 24 kPa at 20 °C',
+    decomposition: 'Cracks on the hot substrate', hazards: 'Pyrophoric. Reacts with water, releasing methane.', sources: ['wikiTmga', 'nistTmga'] },
+  AsH3: { name: 'Arsine AsH₃', state: 'Colourless gas (boils at −62.5 °C), from a cylinder', vapour: 'Gas, from a cylinder',
+    decomposition: 'From about 230 °C to As + H₂', hazards: 'Extremely toxic, flammable, pyrophoric.', sources: ['wikiArsine'] },
+  TDMAT: { name: 'Tetrakis(dimethylamido)titanium Ti(NMe₂)₄ (TDMAT)', state: 'Yellow liquid (boils at 50 °C at 0.05 mmHg)', vapour: 'Low: the bottle is heated to 75 °C',
+    decomposition: 'See ALD window: above about 275 °C (illustrative)', hazards: 'Flammable, corrosive, reacts with water to give dimethylamine.', sources: ['wikiTdmat', 'upennAld'] },
+  TDMAHf: { name: 'Tetrakis(dimethylamido)hafnium Hf(NMe₂)₄ (TDMAHf)', state: 'Heated source (bottle at 75 °C)', vapour: 'Low: the bottle is heated to 75 °C',
+    decomposition: 'See ALD window: above about 300 °C (illustrative)', hazards: 'Reacts with water to give dimethylamine.', sources: ['upennAld'] },
+  BBC: { name: 'Bis(benzene)chromium Cr(C₆H₆)₂ (BBC)', state: 'Solid, dissolved in toluene for liquid injection', vapour: 'Too low for a bubbler: flash-vaporised from solution',
+    decomposition: 'In the gas phase and on the hot substrate', hazards: 'Toluene solution is flammable.', sources: ['michau'] },
+  MBTC: { name: 'Monobutyltin trichloride n-BuSnCl₃ (MBTC)', state: 'Liquid, dissolved in methanol for the aerosol', vapour: 'Not needed: carried as droplets',
+    decomposition: 'On the hot glass (550 °C)', hazards: 'Methanol solution is flammable and toxic. HCl forms.', sources: ['powell'] },
+};
+// Precursors shown for each recipe, and how the exhaust is treated.
+export const CVD_RECIPE_PRECURSORS = {
+  siEpi: { list: ['SiH4'], scrub: ['silane'] }, polySi: { list: ['SiH4'], scrub: ['silane'] }, nitride: { list: ['SiH2Cl2'], scrub: ['hcl'] },
+  pecvdSiN: { list: ['SiH4'], scrub: ['silane'] }, apSiO2: { list: ['SiH4'], scrub: ['silane'] }, lto: { list: ['SiH4'], scrub: ['silane'] },
+  teos: { list: ['TEOS'], scrub: ['organics'] }, tungsten: { list: ['WF6'], scrub: ['hf'] }, pecvdSiO2: { list: ['SiH4'], scrub: ['silane'] },
+  pecvdTiC: { list: ['TiCl4'], scrub: ['hcl'] }, hwSi: { list: ['SiH4'], scrub: ['silane'] }, photoSiO2: { list: ['SiH4'], scrub: ['silane'] },
+  gaas: { list: ['TMGa', 'AsH3'], scrub: ['arsine', 'organics'] }, crc: { list: ['BBC'], scrub: ['organics'] }, sno2: { list: ['MBTC'], scrub: ['hcl', 'organics'] },
+  al2o3: { list: ['TMA'], scrub: ['aldTrap'] }, hfo2: { list: ['TDMAHf'], scrub: ['aldTrap'] }, tio2: { list: ['TDMAT'], scrub: ['aldTrap'] }, zno: { list: ['DEZ'], scrub: ['aldTrap'] },
+};
+export function cvdPrecursorCard(recipeId) {
+  const entry = CVD_RECIPE_PRECURSORS[recipeId];
+  const by = CVD_RECIPES[recipeId].species;
+  return { precursors: entry.list.map((key) => ({ key, ...CVD_PRECURSORS[key] })), scrub: entry.scrub.map((k) => CVD_SCRUB[k]), byproducts: [by.by, by.by2].filter(Boolean) };
+}
+
+// ---------------------------------------------------------------------------
+// Substrate temperature limits. Above maxC the substrate deforms: severity rises
+// from 0 at maxC to 1 at fullC (illustrative scale between the cited points).
+export const CVD_SUBSTRATE_LIMITS = {
+  poly: { name: 'Polycarbonate', maxC: 130, fullC: 170, basis: 'glass transition ≈ 147 °C, upper working temperature 115–130 °C',
+    damage: 'it softens, warps and yellows', tint: '#a8873f', source: 'wikiPc' },
+  glass: { name: 'Float glass', maxC: 550, fullC: 650, basis: 'glass transition of flat soda-lime glass ≈ 564 °C',
+    damage: 'it sags and warps', tint: null, source: 'wikiGlass' },
+};
+export function cvdSubstrateDamage(settings) {
+  const limit = CVD_SUBSTRATE_LIMITS[settings.substrate];
+  if (!limit || !(settings.T > limit.maxC)) return null;
+  return { ...limit, severity: cvdClamp((settings.T - limit.maxC) / (limit.fullC - limit.maxC), 0.05, 1) };
+}
+
+// ---------------------------------------------------------------------------
+// Stimulated CVD against the thermal route at the same substrate temperature.
+// PECVD nitride: LPCVD nitride kinetics (Eₐ 1.45 eV, 2.7 nm/min at 776 °C, EPFL).
+// PECVD and photo-CVD oxide: the LPCVD LTO recipe run at this temperature.
+// Hot-wire Si: the LPCVD polysilicon recipe run at this temperature.
+const CVD_THERMAL_ROUTE = {
+  pecvdSiN: { label: 'Thermal LPCVD nitride (Eₐ 1.45 eV)', short: 'thermal LPCVD nitride' },
+  pecvdSiO2: { recipe: 'lto', label: 'Thermal LPCVD LTO recipe (Eₐ 0.6 eV, illustrative)', short: 'thermal LPCVD LTO' },
+  photoSiO2: { recipe: 'lto', label: 'Thermal LPCVD LTO recipe (Eₐ 0.6 eV, illustrative)', short: 'thermal LPCVD LTO' },
+  hwSi: { recipe: 'polySi', label: 'Thermal LPCVD polysilicon recipe (Eₐ 1.7 eV)', short: 'thermal LPCVD polysilicon' },
+};
+export function cvdThermalRoute(recipeId, celsius) {
+  const route = CVD_THERMAL_ROUTE[recipeId];
+  if (!route) return null;
+  const vNmMin = route.recipe ? cvdRates({ ...cvdNewSettings(route.recipe), T: celsius }).vNmMin
+    : 2.7 * Math.exp(-1.45 / CVD_KB_EV * (1 / cvdKelvin(celsius) - 1 / cvdKelvin(776)));
+  return { ...route, vNmMin };
+}
+// Growth rate of the stimulated method over the thermal route at its own temperature.
+export function cvdThermalRatio(settings, rates = cvdRates(settings)) {
+  const route = cvdThermalRoute(settings.recipe, settings.T);
+  if (!route) return null;
+  return { ...route, ratio: rates.vNmMin / Math.max(route.vNmMin, 1e-300) };
+}
+
+// ---------------------------------------------------------------------------
+// Thermochemistry. ΔG°(T) ≈ ΔH°₂₉₈ − T ΔS°₂₉₈ from the NIST-JANAF 298.15 K values
+// (kJ/mol and J/(mol K)): SiH₄ g 34.309, 204.653; SiH₂Cl₂ g −320.494, 286.734;
+// SiO₂ quartz −910.857, 41.463; Si 0, 18.820; H₂ 0, 130.680; N₂ 0, 191.609;
+// O₂ 0, 205.147; H₂O g −241.826, 188.834; HCl g −92.312, 186.901; N₂O g 82.048, 219.957;
+// HF g −272.546, 173.780; W 0, 32.660; WF₆ g −1721.716, 341.127.
+// Heat capacities are neglected, so values at high T are approximate.
+export const CVD_THERMO = {
+  silane: { reaction: 'SiH₄ (g) → Si (s) + 2 H₂ (g)', dH: -34.309, dS: 75.527 },
+  silaneOx: { reaction: 'SiH₄ (g) + 2 O₂ (g) → SiO₂ (s) + 2 H₂O (g)', dH: -1428.818, dS: -195.816 },
+  lto: { reaction: 'SiH₄ (g) + O₂ (g) → SiO₂ (s) + 2 H₂ (g)', dH: -945.166, dS: -106.977 },
+  hto: { reaction: 'SiH₂Cl₂ (g) + 2 N₂O (g) → SiO₂ (s) + 2 HCl (g) + 2 N₂ (g)', dH: -939.083, dS: 71.835, label: 'HTO (high-temperature oxide, ≈ 900 °C)' },
+  tungsten: { reaction: 'WF₆ (g) + 3 H₂ (g) → W (s) + 6 HF (g)', dH: 86.440, dS: 342.173 },
+};
+// Recipes with a thermodynamic entry; oxide recipes also show HTO for comparison.
+export const CVD_RECIPE_THERMO = {
+  siEpi: ['silane'], polySi: ['silane'], hwSi: ['silane'], apSiO2: ['silaneOx', 'hto'], lto: ['lto', 'hto'], teos: ['hto'], tungsten: ['tungsten'],
+};
+// ΔG in kJ/mol and log₁₀ K with K = exp(−ΔG/RT).
+export function cvdGibbs(entry, kelvin) {
+  const dG = entry.dH - kelvin * entry.dS / 1000;
+  return { dG, log10K: -dG * 1000 / (8.314462618 * kelvin) / Math.LN10 };
 }
 
 // Conformality for the current settings in a trench of aspect ratio AR.
 export function cvdStepCoverage(settings, rates) {
   const recipe = CVD_RECIPES[settings.recipe];
   if (recipe.method === 'ald') {
-    const factor = cvdAldExposureFactor(settings.aspect);
-    const sat = (1 - Math.exp(-settings.pulseA / (0.005 * factor))) * (1 - Math.exp(-settings.pulseB / (0.008 * factor)));
-    const top = rates.satA * rates.satB;
-    const ald = Math.min(1, sat / Math.max(top, 1e-6));
-    const cvd = rates.cvdPart > 0 ? cvdConformality(0.05, settings.aspect) : 1;
+    // Self-limiting part: Gordon exposure model with the recipe's fill times (satA, satB).
+    // CVD part (short purges, decomposition): reactive sticking 0.05 (illustrative).
+    const ald = cvdAldDepthProfile(settings);
+    const cvd = cvdTrenchProfile(0.05, settings.aspect, ald.length);
     const weight = rates.cvdPart / Math.max(rates.gpc, 1e-9);
-    return { bottom: (1 - weight) * ald + weight * cvd, sticking: null };
+    const profile = ald.map((c, i) => (1 - weight) * c + weight * cvd[i]);
+    return { bottom: profile.at(-1), sticking: null, profile, exposure: cvdAldExposure(settings) };
   }
   const s = rates.sticking ?? 0.01;
-  return { bottom: cvdConformality(s, settings.aspect), sticking: s };
+  return { bottom: cvdConformality(s, settings.aspect), sticking: s, profile: cvdTrenchProfile(s, settings.aspect) };
 }
 
 // Thickness profile along a hot-wall tube or susceptor: plug flow with depletion.

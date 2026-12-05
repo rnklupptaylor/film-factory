@@ -99,6 +99,7 @@ uniform vec3 filmOpticsK;
 uniform vec3 substrateOpticsN;
 uniform vec3 substrateOpticsK;
 uniform float filmInterference;
+uniform float warp;
 
 const float RADIUS = 1.0;
 const float HALF_THICKNESS = .040;
@@ -197,7 +198,9 @@ void main() {
     if (t > 0. && radius <= RADIUS) {
       depth = t;
       float bevel = smoothstep(.967,1.,radius)*.58;
-      normal = normalize(vec3(p*bevel, sign(plane)*(1.-bevel)));
+      // A softened substrate warps: long, uneven waves tilt the surface.
+      vec2 slope = warp*.34*vec2(cos(2.3*p.x+1.1*p.y+.4)*(.6+.4*sin(3.7*p.y)), cos(1.9*p.y-.8*p.x+1.3)*(.6+.4*sin(3.1*p.x)) + .9*p.y);
+      normal = normalize(vec3(p*bevel + slope, sign(plane)*(1.-bevel)));
       top = plane > 0.;
     }
   }
@@ -331,8 +334,14 @@ function lightboxGL(canvas) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const uniforms = ['viewport','rotation','profileRange','filmFinish','baseFinish','substrateRoughness',
     'filmState','raking','lightBackground','baseTransmission','zoom','maskEnabled',
-    'filmOpticsN','filmOpticsK','substrateOpticsN','substrateOpticsK','filmInterference'];
+    'filmOpticsN','filmOpticsK','substrateOpticsN','substrateOpticsK','filmInterference','warp'];
   return { gl, uniform: Object.fromEntries(uniforms.map(name => [name, gl.getUniformLocation(program, name)])) };
+}
+
+function mixHex(a, b, f) {
+  const ch = (hex) => hex.slice(1).match(/.{2}/g).map((h) => parseInt(h, 16));
+  const [x, y] = [ch(a), ch(b)];
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join('')}`;
 }
 
 function finishChannels(colour, metallic) {
@@ -465,7 +474,7 @@ export class FilmLightbox {
   }
 
   accept(model) {
-    const { profile, film, wafer, name } = this.active;
+    const { profile, film, wafer, name, damage } = this.active;
     const appearance = lightboxFilmAppearance(profile, model);
     this.appearance = appearance;
     this.filmColour = FILM_COLOURS[film.name] ?? film.colour;
@@ -474,14 +483,20 @@ export class FilmLightbox {
     const opticsTable = film.optics ?? FILM_OPTICS[film.name];
     this.opticsFilm = film.optics ?? (FILM_OPTICS[film.name] ? film.name : null);
     this.wafer = wafer;
+    this.damage = damage;
     const transparent = film.transparent ?? (TRANSPARENT_FILMS.has(film.name) || Boolean(opticsTable?.every(([, k]) => k === 0)));
-    const [substrateColour, substrateMetal, substrateRoughness, transmission] = substrateFinish(wafer);
+    let [substrateColour, substrateMetal, substrateRoughness, transmission] = substrateFinish(wafer);
+    // Heat damage of the substrate: discolouration, haze and warping (severity 0–1).
+    const severity = damage?.severity ?? 0;
+    if (damage?.tint) substrateColour = mixHex(substrateColour, damage.tint, .85 * severity);
+    substrateRoughness = Math.min(.6, substrateRoughness + .12 * severity);
+    transmission *= 1 - .35 * severity;
     this.substrateColour = substrateColour;
     this.transmission = transmission;
     this.transparentFilm = transparent;
     const finish = appearance.bare ? 'Bare substrate'
       : `${film.formula ?? film.name} · ${appearance.centre.toFixed(1)} nm centre · ${appearance.edge.toFixed(1)} nm edge`;
-    const surface = appearance.bare ? '' : ` · RMS ${appearance.roughnessNm.toFixed(1)} nm`;
+    const surface = (appearance.bare ? '' : ` · RMS ${appearance.roughnessNm.toFixed(1)} nm`) + (severity > 0 ? ` · substrate heat-damaged` : '');
     const defects = !appearance.bare && appearance.coverage < .995 ? ` · ${Math.round(100 * appearance.coverage)}% covered` : '';
     this.status.textContent = `${finish}${surface}${defects}`;
     this.canvas.setAttribute('aria-label', `${this.gpu ? 'Rotatable lightbox sample' : 'Lightbox illustration'}. ${name}. ${finish}.`);
@@ -500,6 +515,7 @@ export class FilmLightbox {
       gl.uniform3fv(uniform.substrateOpticsN, Float32Array.from(substrateOptics, ([n]) => n));
       gl.uniform3fv(uniform.substrateOpticsK, Float32Array.from(substrateOptics, ([, k]) => k));
       gl.uniform1f(uniform.filmInterference, opticsTable ? 1 : 0);
+      gl.uniform1f(uniform.warp, severity);
       gl.uniform1f(uniform.substrateRoughness, substrateRoughness);
       gl.uniform1f(uniform.baseTransmission, transmission);
       gl.uniform4f(uniform.filmState, roughness, coverage, voidFraction, -Math.expm1(-scatter));
@@ -573,6 +589,7 @@ export class FilmLightbox {
     ctx.translate(width/2,height/2);
     ctx.rotate(.45*Math.sin(yaw));
     ctx.scale(1,Math.max(.06,Math.abs(roundness)));
+    if (this.damage) ctx.transform(1, .12 * this.damage.severity, 0, 1, 0, 0);
     const gloss = 1 - this.appearance.roughness;
     const highlight = ctx.createLinearGradient(-radius,-radius,radius,radius);
     const centre = .5 + .29*Math.sin(yaw - pitch + (this.lighting === 'raking' ? .85 : 0));

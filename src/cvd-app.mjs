@@ -1,6 +1,6 @@
 import { CVD_TECHNIQUES, CVD_METHODS, CVD_RECIPES, CVD_SOURCES, CVD_SNO2_DOPING, CVD_KB, CVD_KB_EV, cvdKelvin, cvdNewSettings, cvdControls, cvdOptions, cvdRates,
   cvdStepCoverage, cvdTrenchProfile, cvdFlowProfile, cvdTemperatureRange, cvdTmgaVapourPressure, cvdLangDiameter, cvdFilamentEfficiency,
-  cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions } from './cvd-model.mjs';
+  cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions, cvdAldExposureFactor, cvdThermalRoute, cvdThermalRatio, CVD_THERMO, CVD_RECIPE_THERMO, cvdGibbs, CVD_SUBSTRATE_LIMITS, CVD_VAPOUR, cvdVapourPressure, cvdPrecursorCard } from './cvd-model.mjs';
 import { LabFilmViews, labFilmSegments, labHexColour, recipeInfoMarkup } from './film-views.mjs';
 import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdAldDisplayPhase } from './cvd-chamber.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
@@ -263,15 +263,28 @@ function cvdLab() {
       lines.push({ points: toPts(other, (r) => r.vNmMin), stroke: compare.colour });
       legend.push([compare.colour, compare.label]);
     }
-    if (method === 'pecvd' && recipeId === 'pecvdSiN') {
-      lines.push({ points: toPts(mine, (r) => r.thermalV * 1e9 * 60), stroke: 'var(--loss)', dashed: true });
-      legend.push(['var(--loss)', 'Thermal LPCVD nitride (Ea 1.45 eV)', true]);
+    // Thermal route at the same substrate temperature (stimulated methods).
+    const thermal = cvdThermalRatio(settings, rates);
+    let thermalYs = [];
+    if (thermal) {
+      const pts = mine.map(({ x }) => [x, Math.log10(Math.max(cvdThermalRoute(recipeId, 1000 / x - 273.15).vNmMin, 1e-30))]);
+      thermalYs = pts.map((p) => p[1]);
+      lines.push({ points: pts, stroke: 'var(--loss)', dashed: true });
+      legend.push(['var(--loss)', thermal.label, true]);
     }
     lines.push({ points: toPts(mine, (r) => r.vNmMin) });
     legend.push(['var(--plot)', method === 'lpcvd' || method === 'apcvd' ? 'Your conditions' : 'This method']);
     const mainYs = lines.at(-1).points.map((p) => p[1]);
-    const yDomain = logDomain([...mainYs, Math.log10(rates.vNmMin), Math.min(...mainYs) - 1]);
+    const mainLo = Math.min(...mainYs);
+    // Extend the axis down to the thermal rate at the current temperature, by at most 8 decades.
+    const thermalHere = thermal ? Math.log10(Math.max(thermal.vNmMin, 1e-30)) : NaN;
+    const reach = thermal ? Math.max(thermalHere, mainLo - 8, Math.min(...thermalYs)) : NaN;
+    const yDomain = logDomain([...mainYs, Math.log10(rates.vNmMin), mainLo - 1, reach]);
     const clip = (pts) => within(pts, yDomain);
+    const labels = [];
+    if (thermal && thermalHere < yDomain[0]) {
+      labels.push({ x: 1000 / rates.kelvin, y: yDomain[0] + 0.35, text: `↓ thermal at ${num(settings.T, 0)} °C: ${sig(thermal.vNmMin, 2)} nm/min (off scale)`, anchor: 1000 / rates.kelvin > (xDomain[0] + xDomain[1]) / 2 ? 'end' : 'start' });
+    }
     const step = [25, 50, 100, 200].find((s) => (span[1] - span[0]) / s <= 8);
     const temps = [];
     for (let T = Math.ceil(span[0] / step) * step; T <= span[1]; T += step) temps.push([1000 / cvdKelvin(T), String(T)]);
@@ -280,11 +293,11 @@ function cvdLab() {
     return {
       meta: 'log v vs T⁻¹',
       markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain, topAxis, yLabelSide: true,
-        lines: lines.map((l) => ({ ...l, points: clip(l.points) })), marker: [1000 / rates.kelvin, Math.log10(Math.max(rates.vNmMin, 1e-6))] }),
+        lines: lines.map((l) => ({ ...l, points: clip(l.points) })), labels, marker: [1000 / rates.kelvin, Math.log10(Math.max(rates.vNmMin, 1e-6))] }),
       extra: toggle + legendHtml(legend),
       caption: rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the usual Arrhenius plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
         : method === 'aacvd' ? 'The precursor decomposes on the hot substrate. Away from the published 550 °C the temperature dependence is illustrative. Hot is on the left.'
-          : 'Stimulated growth depends only weakly on substrate temperature, unlike thermal CVD. Hot is on the left.',
+          : `Stimulated growth depends only weakly on substrate temperature, unlike thermal CVD. Hot is on the left.${thermal ? ` At ${num(settings.T, 0)} °C this method grows ${sig(thermal.ratio, 2)} times faster than ${thermal.short} (${sig(thermal.vNmMin, 2)} nm/min).` : ''}`,
     };
   }
 
@@ -363,15 +376,14 @@ function cvdLab() {
     return {
       meta: profile.label,
       markup: chartMarkup({ title: 'Thickness along the flow', xLabel: `${profile.label} (%)`, yLabel: 'Thickness h (nm)', xDomain: [0, 100], yDomain: [0, Math.max(1, h) * 1.13], lines: [{ points: pts }] }),
-      caption: `Thinnest/thickest = ${num(100 * min, 0)} %. Precursor used up along the flow: ${num(100 * profile.depletion, 0)} %. ${method === 'lpcvd' ? 'Raise the zone ramp ΔT to compensate for depletion.' : method === 'apcvd' ? 'Tilting the susceptor speeds up the gas downstream and keeps δ nearly constant.' : 'Hot-wall reactors deposit on every heated surface.'}`,
+      caption: `Thinnest/thickest = ${num(100 * min, 0)} %. Precursor used up along the flow: ${num(100 * profile.depletion, 0)} %. ${method === 'lpcvd' ? 'Raise the zone ramp ΔT to compensate for depletion. ' : method === 'apcvd' ? 'Tilting the susceptor speeds up the gas downstream and keeps δ nearly constant.' : ''}${profile.label !== 'Position along susceptor' ? 'Hot walls are coated too: the wall film uses up precursor, flakes off as particles that land on the wafers, and the tube must be cleaned (etched) regularly.' : ''}`,
     };
   }
 
   function coverageView() {
     const cov = cvdStepCoverage(settings, rates);
     const ar = settings.aspect;
-    const prof = isAld() ? Array.from({ length: 21 }, (_, i) => 1 - (1 - cov.bottom) * (i / 20) ** 3)
-      : cvdTrenchProfile(cov.sticking, ar);
+    const prof = cov.profile;
     const W = 60, D = Math.min(200, W * ar), x0 = 165, yTop = 60, t = 12;
     const wall = prof.map((f, i) => [x0 + t * f, yTop + D * i / 20]);
     const wallR = prof.map((f, i) => [x0 + W - t * f, yTop + D * i / 20]);
@@ -390,9 +402,18 @@ function cvdLab() {
     return {
       meta: 'Conformality',
       markup, extra,
-      caption: isAld() ? 'Self-limiting reactions coat deep features evenly if each pulse lasts long enough. The exposure needed grows roughly with the square of the aspect ratio (Gordon et al. 2003).'
+      caption: isAld() ? aldCoverageCaption(cov.exposure)
         : `Reactive sticking s = 4k<sub>r</sub>/v̄ = ${sig(cov.sticking, 2)}${['pecvd', 'hwcvd', 'photo', 'aacvd'].includes(method) ? ' (typical radical or droplet value, illustrative)' : ''}. Low s lets molecules bounce deep into the trench before reacting. Knudsen-diffusion estimate.`,
     };
+  }
+
+  // Exposure needed (Gordon et al. 2003) against the exposure the pulses deliver.
+  function aldCoverageCaption(e) {
+    const recipe = rates.recipe;
+    const row = (name, need, got, pulse, set) => `${name}: needs ${sig(need, 2)} Pa s, gets ${sig(got, 2)} Pa s (pulse ≥ ${pulse < 0.01 ? '0.01' : sig(pulse, 2)} s; set ${num(set, 2)} s)`;
+    return `Self-limiting reactions coat deep features evenly if each pulse delivers enough exposure p·t. The exposure needed at aspect ratio ${num(settings.aspect, 1)} is about ${num(cvdAldExposureFactor(settings.aspect), 0)} times that of a flat surface (holes, Gordon et al. 2003). `
+      + `${row(recipe.precursor, e.needA, e.gotA, e.pulseA, settings.pulseA)}. ${row('H₂O', e.needB, e.gotB, e.pulseB, settings.pulseB)}. `
+      + `Partial pressure during a pulse ${e.pressure} Pa (illustrative); the pressure builds up with the reactor fill time.${rates.cvdPart > 0 ? ' The CVD part of the growth (short purges or decomposition) is much less conformal.' : ''}`;
   }
 
   // Film properties, warnings and sources sit under the process settings.
@@ -402,6 +423,8 @@ function cvdLab() {
     const rows = [['Film', `${recipe.film} (${recipe.formula})`], ['Structure', r.structure], ['Thickness h', `${sig(h)} nm`]];
     if (r.nitride?.stress !== undefined) rows.push(['Refractive index n (780 nm, EPFL fit)', num(r.nitride.n, 2)], ['Film stress', `${sig(r.nitride.stress, 3)} MPa tensile`], ['Si/N ratio', `${num(r.nitride.siN, 2)} (Si₃N₄ = 0.75)`]);
     else if (r.nitride) rows.push(['Refractive index n', `${num(r.nitride.n, 2)} (trend from Śmietana et al.)`]);
+    const thermal = cvdThermalRatio(settings, r);
+    if (thermal) rows.push([`Growth rate / ${thermal.short} at ${num(settings.T, 0)} °C`, `${sig(thermal.ratio, 2)} (thermal: ${sig(thermal.vNmMin, 2)} nm/min)`]);
     if (r.gibbs !== undefined) rows.push(['ΔG of TiCl₄ + CH₄ → TiC + 4 HCl', `${sig(r.gibbs, 3)} kJ/mol at ${num(r.kelvin, 0)} K`], ['Thermal route', r.gibbs > 0 ? 'Not favoured: needs > 970 °C (LPCVD > 1000 °C)' : 'Thermodynamically favoured']);
     if (r.doping) {
       const d = r.doping;
@@ -415,7 +438,9 @@ function cvdLab() {
     if (isAld()) rows.push([`Saturation ${recipe.precursor} / H₂O`, `${num(100 * r.satA, 0)} % / ${num(100 * r.satB, 0)} %`], ['Purge needed at this T', `≈ ${num(r.purgeNeed, 0)} s (illustrative)`]);
     if (method === 'bubbler') rows.push(['TMGa vapour pressure', `${sig(r.pv / 1000, 3)} kPa at ${settings.bubblerT} °C`], ['TMGa pick-up', `${sig(r.pickup, 3)} sccm (${sig(r.molPerMin * 1e6, 3)} µmol/min)`], ['p(TMGa) in reactor', `${sig(r.pg, 3)} Pa`]);
     if (method === 'dli') rows.push(['BBC vapour flow', `${sig(r.bbcSccm, 3)} sccm`], ['Toluene vapour flow', `${sig(r.tolueneSccm, 3)} sccm`]);
-    $('cvd-recipe-info').innerHTML = recipeInfoMarkup(rows, r.warnings, r.notes, sources(recipe.sources));
+    const limit = CVD_SUBSTRATE_LIMITS[settings.substrate];
+    if (limit) rows.push([`${limit.name}: highest safe temperature`, `≈ ${limit.maxC} °C (${limit.basis})`]);
+    $('cvd-recipe-info').innerHTML = recipeInfoMarkup(rows, r.warnings, r.notes, sources([...recipe.sources, ...(limit ? [limit.source] : [])]));
   }
 
   // Morphology and Lightbox reuse the Atom Shop's lattice model and renderer.
@@ -424,23 +449,30 @@ function cvdLab() {
     const recipe = rates.recipe;
     const { conditions, basis } = cvdGrowthConditions(settings, rates);
     const { nm, sim, segments, reference } = labFilmSegments(conditions, thickness());
-    const key = `cvd|${recipeId}|${lightboxWafer()}|${JSON.stringify(conditions)}|${nm}`;
+    const damage = rates.substrateDamage ? { severity: Number(rates.substrateDamage.severity.toFixed(2)), tint: rates.substrateDamage.tint } : null;
+    const key = `cvd|${recipeId}|${lightboxWafer()}|${JSON.stringify(conditions)}|${nm}|${damage?.severity ?? 0}`;
+    const damageNote = rates.substrateDamage ? `<strong class="cvd-damage">${rates.substrateDamage.name} is heat-damaged at ${num(settings.T, 0)} °C: ${rates.substrateDamage.damage}.</strong> ` : '';
     $('cvd-graphic').hidden = true;
     $('cvd-extra').innerHTML = '';
     const tint = recipe.optics ? '#e3eceb' : labHexColour(filmColour(Math.max(50, thickness())));
     if (plot === 'morphology') {
       const gpu = views.showMorphology({ key, segments, reference });
       $('cvd-plot-meta').textContent = sim < nm ? `Top ${sig(sim, 2)} nm of ${sig(nm)} nm` : `${recipe.formula} · ${sig(nm)} nm`;
-      $('cvd-caption').innerHTML = `${basis} Teaching model: the Atom Shop's lattice growth with arrival from the gas phase (less shadowing when the sticking coefficient is low). ${sim < nm ? 'Smooth growth reaches its final roughness within the top layers, so only those are simulated. ' : ''}Heights are to scale; lateral cells are not. ${gpu ? 'Drag or use arrow keys to rotate.' : ''}`;
+      $('cvd-caption').innerHTML = `${damageNote}${damageNote ? 'The warping is on the millimetre scale, far wider than this view: see the Lightbox. ' : ''}${basis} Teaching model: the Atom Shop's lattice growth with arrival from the gas phase (less shadowing when the sticking coefficient is low). ${sim < nm ? 'Smooth growth reaches its final roughness within the top layers, so only those are simulated. ' : ''}Heights are to scale; lateral cells are not. ${gpu ? 'Drag or use arrow keys to rotate.' : ''}`;
     } else {
       const film = { name: recipe.optics ?? recipe.film, formula: recipe.formula, colour: tint };
-      const gpu = views.showLightbox({ key: `${key}|box`, segments, reference, nm, film, wafer: lightboxWafer(), name: recipe.label });
+      const gpu = views.showLightbox({ key: `${key}|box`, segments, reference, nm, film, wafer: lightboxWafer(), name: recipe.label, damage });
       $('cvd-plot-meta').textContent = recipe.formula;
-      $('cvd-caption').innerHTML = `${recipe.optics ? 'Interference colour from the film thickness and optical constants. ' : ''}Gloss from the modelled roughness. ${gpu ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Simplified view. Drag to tilt.'}`;
+      $('cvd-caption').innerHTML = `${damageNote}${recipe.optics ? 'Interference colour from the film thickness and optical constants. ' : ''}Gloss from the modelled roughness. ${gpu ? 'Drag to rotate. Scroll or pinch to zoom.' : 'Simplified view. Drag to tilt.'}`;
     }
   }
 
   function sourceView() {
+    const view = sourceChart();
+    return { ...view, extra: (view.extra ?? '') + precursorCard() };
+  }
+
+  function sourceChart() {
     const r = rates, recipe = r.recipe;
     const mk = (opts) => chartMarkup(opts);
     switch (method) {
@@ -494,6 +526,120 @@ function cvdLab() {
           caption: 'The smaller of h<sub>δ</sub> and k<sub>r</sub> controls the growth rate, because k<sub>ss</sub> = h<sub>δ</sub>k<sub>r</sub>/(h<sub>δ</sub> + k<sub>r</sub>).' };
       }
     }
+  }
+
+  // "Try it": guided experiments for each technique, in the shared dialog.
+  const GUIDES = {
+    apcvd: () => recipeId === 'siEpi' ? [
+      'Open <b>Regime</b>. At 1000 °C growth is transport controlled (k<sub>r</sub>/h<sub>δ</sub> ≈ 12): about 720 nm/min.',
+      'Lower T<sub>s</sub> to 700 °C. Growth falls to about 140 nm/min and the point moves onto the steep reaction-controlled branch.',
+      'Return to 1000 °C and raise the total flow Q to 20 slm. The boundary layer thins, h<sub>δ</sub> rises and growth climbs to about 990 nm/min.',
+      'Open <b>Profile</b> and tilt the susceptor: the film becomes more even along the flow.',
+      'Raise the SiH₄ fraction x. Watch the gas-phase particle warning, then look at <b>Morphology</b>.',
+    ] : [
+      'Open <b>Regime</b> and change T<sub>s</sub>: oxide growth from silane depends only weakly on temperature.',
+      'Raise the SiH₄ fraction x and watch for gas-phase particles.',
+      'Open <b>Step coverage</b>: the reactive intermediates stick near the top of a trench.',
+    ],
+    lpcvd: () => recipeId === 'tungsten' ? [
+      'Open <b>Regime</b> and change T<sub>s</sub>: W growth from WF₆ is reaction controlled with Eₐ = 68 kJ/mol.',
+      'Lower the H₂:WF₆ ratio below 3 and read the warning.',
+      'Open <b>Source</b>: WF₆ boils at 17 °C and gives HF; see the precursor card.',
+    ] : [
+      'Open <b>Profile</b>. With 100 wafers the thinnest/thickest ratio is about 72 %: silane is used up along the load.',
+      'Raise the load to 150 wafers. Depletion grows and the ratio falls to about 61 %.',
+      'Set the zone ramp ΔT to 20 K. The hotter back of the tube makes up for depletion: about 95 %.',
+      'Open <b>Regime</b>. The second solid curve is the same silane pressure at 1013 mbar total: the boundary layer is then about 1000 times thicker in effect, so transport starts to limit growth at high temperature.',
+      'Open <b>Step coverage</b> and raise the aspect ratio: reaction-controlled growth coats deep trenches well.',
+    ],
+    pecvd: () => [
+      'Open <b>Source</b> and raise the power P: more radicals, until the gas supply limits growth.',
+      `Open <b>Regime</b> and lower T<sub>s</sub>${recipeId === 'pecvdSiN' ? ' from 340 °C to 200 °C: growth only falls from 12.3 to 9.3 nm/min' : ''}. The dashed line is the thermal route at the same temperature, many orders of magnitude slower.`,
+      recipeId === 'pecvdTiC' ? 'Open <b>Source</b>: ΔG of the thermal route is positive below about 970 °C. The plasma makes TiC possible at 450 °C.' : 'Change the gas ratio and watch the refractive index n.',
+      'Choose glass or polycarbonate where offered and push T<sub>s</sub> past the substrate limit; then look at the <b>Lightbox</b>.',
+    ],
+    hwcvd: () => [
+      'Open <b>Source</b> and lower the filament temperature: silane is no longer dissociated.',
+      'Open <b>Regime</b> (phase map) and raise the H₂ dilution R past 10: the film turns microcrystalline.',
+      'Raise T<sub>s</sub> above 430 °C with high R: polycrystalline Si.',
+      'Compare the growth rate with thermal LPCVD at the same T<sub>s</sub> in the <b>Regime</b> caption.',
+    ],
+    photo: () => [
+      'Switch the lamp to 0 %: without UV there is no growth at these temperatures.',
+      'Open <b>Regime</b>: the growth rate barely depends on T<sub>s</sub>, unlike thermal LTO (see the ratio in the caption).',
+      'Choose polycarbonate and raise T<sub>s</sub> above 130 °C; then look at the <b>Lightbox</b>.',
+    ],
+    bubbler: () => [
+      'Open <b>Source</b> and change the bubbler temperature: the TMGa vapour pressure and pick-up follow.',
+      'Set the line temperature below the bubbler temperature and read the warning.',
+      'Lower the AsH₃ partial pressure until the V/III ratio warning appears.',
+      'Open <b>Regime</b>: growth is transport controlled above about 520 °C.',
+    ],
+    dli: () => [
+      'Open <b>Source</b> and change the injection frequency and opening time: the liquid flow follows.',
+      'Lower the vaporiser below 160 °C and read the warning.',
+      'Open <b>Profile</b>: precursor is used up along the tube.',
+    ],
+    aacvd: () => [
+      'Open <b>Source</b> and switch the nebuliser between 1.6 and 2.4 MHz: smaller droplets at higher frequency.',
+      'Change the P doping and watch the sheet resistance.',
+      'Raise T<sub>s</sub> above 550 °C: the float glass starts to soften (see the <b>Lightbox</b>).',
+    ],
+    ald: () => [
+      `Open <b>Source</b> and shorten the ${rates.recipe.precursor} pulse to 0.01 s: the growth per cycle drops below saturation. Lengthen it again.`,
+      `Shorten both purges to 2 s. The leftover precursor reacts in the gas phase: ${recipeId === 'al2o3' ? 'GPC rises to about 0.130 nm, ' : ''}CVD growth adds to ALD and a warning appears.`,
+      'Restore the purges, open <b>Step coverage</b> and set the aspect ratio to 10. The caption gives the exposure needed and the exposure delivered.',
+      'Now shorten a pulse: the bottom of the hole is coated less.',
+      'Open <b>Regime</b> and scan T<sub>s</sub> across the ALD window.',
+    ],
+  };
+  function openGuide() {
+    const steps = GUIDES[method]();
+    $('dialog-title').textContent = 'Try it';
+    $('dialog-content').innerHTML = `<p>${CVD_METHODS[method].summary}</p><ol class="cvd-guide">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+      <p class="citation">Press Published recipe to start again. Use Preview for the estimated film; select Growth and press Run to watch the deposition.</p>`;
+    $('dialog').showModal();
+  }
+
+  // Precursor card, vapour pressure and thermodynamics, shown under the Source chart.
+  function precursorCard() {
+    const card = cvdPrecursorCard(recipeId);
+    const items = card.precursors.map((p) => {
+      const rows = [['State', p.state], ['Vapour pressure', p.vapour], ['Decomposition', p.decomposition], ['Hazards', p.hazards]];
+      return `<h4 class="cvd-card-title">${p.name}</h4><dl class="cvd-readout wide">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${vapourChart(p.key)}`;
+    }).join('');
+    const exhaust = `<dl class="cvd-readout wide"><div><dt>By-products</dt><dd>${card.byproducts.map(cvdFormula).join(', ') || '—'}</dd></div><div><dt>Exhaust treatment</dt><dd>${card.scrub.join(' ')}</dd></div></dl>`;
+    const keys = [...new Set(card.precursors.flatMap((p) => p.sources))];
+    return `<details class="cvd-card"><summary>Precursor card: ${card.precursors.map((p) => p.name).join(', ')}</summary>${items}${exhaust}${sources(keys)}</details>${thermoCard()}`;
+  }
+  const cvdFormula = (s) => s.replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
+
+  function vapourChart(key) {
+    const data = CVD_VAPOUR[key];
+    if (!data) return '';
+    const [lo, hi] = key === 'WF6' ? [-20, 20] : [0, 60];
+    const end = key === 'WF6' ? 17 : hi; // WF₆ boils at 17.1 °C
+    const pts = Array.from({ length: 41 }, (_, i) => { const T = lo + (end - lo) * i / 40; return [T, cvdVapourPressure(key, T) / 1000]; });
+    const valid = pts.filter(([T]) => T >= data.valid[0] - 1e-9 && T <= data.valid[1] + 1e-9);
+    const outside = pts.filter(([T]) => T <= data.valid[0] + 1e-9);
+    const top = Math.max(...pts.map((p) => p[1]));
+    const yTop = [0.4, 0.8, 1, 2, 4, 8, 12, 16, 20, 40, 80, 120, 160, 200].find((v) => v >= top * 1.08) ?? top * 1.2;
+    const at20 = key === 'WF6' ? 17 : 20;
+    return chartMarkup({ title: `${key} vapour pressure`, xLabel: 'Source temperature (°C)', yLabel: 'Vapour pressure (kPa)', xDomain: [lo, hi], yDomain: [0, yTop],
+      lines: [...(outside.length > 1 ? [{ points: outside, dashed: true, stroke: 'var(--muted)' }] : []), { points: valid }], marker: [at20, cvdVapourPressure(key, at20) / 1000] })
+      + `<p class="cvd-chart-note">${outside.length > 1 ? `Dashed: extrapolated below ${num(data.valid[0], 0)} °C, outside the fitted range. ` : ''}${key === 'WF6' ? 'WF₆ boils at 17.1 °C. ' : ''}Antoine equation: ${CVD_SOURCES[data.source].label}.</p>`;
+  }
+
+  function thermoCard() {
+    const keys = CVD_RECIPE_THERMO[recipeId];
+    if (!keys) return '';
+    const rows = keys.map((key) => {
+      const e = CVD_THERMO[key], g = cvdGibbs(e, rates.kelvin);
+      return `<div><dt>${e.label ? `${e.label}: ` : ''}${e.reaction}</dt><dd>ΔG = ${sig(g.dG, 3)} kJ/mol, K = 10<sup>${num(g.log10K, 0)}</sup></dd></div>`;
+    }).join('');
+    const first = cvdGibbs(CVD_THERMO[keys[0]], rates.kelvin);
+    return `<details class="cvd-card"><summary>Thermodynamics at ${num(settings.T, 0)} °C: ΔG = ${sig(first.dG, 3)} kJ/mol, K = 10<sup>${num(first.log10K, 0)}</sup></summary><dl class="cvd-readout wide">${rows}</dl>
+      <p class="cvd-chart-note">ΔG = ΔH° − TΔS° from NIST-JANAF data at 298 K; K = exp(−ΔG/RT). ΔG &lt; 0 means the reaction can run, not that it is fast: the kinetics (activation energy Eₐ) decide the growth rate.</p>${sources(['janaf'])}</details>`;
   }
 
   function aldTiming() {
@@ -578,6 +724,7 @@ function cvdLab() {
   $('cvd-oxide').value = oxideNm;
   $('cvd-oxide').addEventListener('change', (e) => { oxideNm = Number(e.target.value); update(); });
   $('cvd-reset-recipe').addEventListener('click', () => chooseRecipe(recipeId));
+  $('cvd-guide').addEventListener('click', openGuide);
   $('cvd-options').addEventListener('change', (e) => {
     const key = e.target.dataset.cvdOption;
     if (!key) return;
