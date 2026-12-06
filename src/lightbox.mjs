@@ -118,6 +118,14 @@ float surfaceNoise(vec2 p) {
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y)*q.z);
 }
+// Smooth value noise: hashed lattice values blended with a C¹ fade, so broad
+// mottling has no square cell edges.
+float smoothNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f*f*(3. - 2.*f);
+  return mix(mix(surfaceNoise(i), surfaceNoise(i + vec2(1.,0.)), u.x),
+             mix(surfaceNoise(i + vec2(0.,1.)), surfaceNoise(i + vec2(1.,1.)), u.x), u.y);
+}
 
 // Exact normal-incidence reflectance of the air / film / substrate stack at
 // the three display wavelengths (650, 550, 450 nm). Complex numbers travel as
@@ -235,7 +243,8 @@ void main() {
   float pinhole = (1.-step(min(.82,(1.-continuity)*1.8),hole)) * (1.-smoothstep(.15,.43,patch));
   pinhole = mix(step(continuity,hole),pinhole,smoothstep(.15,.55,continuity));
   float pit = (1.-step(porosity*.58,hole)) * (1.-smoothstep(.05,.22,patch));
-  float mottling = surfaceNoise(floor(point.xy*17.));
+  // Two octaves, normalised to 0–1 like the old cell value.
+  float mottling = clamp((smoothNoise(point.xy*17.) + .5*smoothNoise(point.xy*41. + 7.3) - .25)/1.0, 0., 1.);
   float metal = filmFinish.a;
   float opacity = (1.-exp(-thickness/mix(13.,6.,metal))) * (1.-pinhole);
   if (!top) opacity = 0.;
