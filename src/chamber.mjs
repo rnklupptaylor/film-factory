@@ -1,4 +1,5 @@
 import { processGas } from './instruments.mjs';
+import { oxideThickness, stackColour, stackColourCSS } from './optics.mjs';
 
 export const CHAMBER = {
   width: 620, height: 465,
@@ -122,6 +123,7 @@ const WAFER_VIEW = {
   silica: { label: 'Fused silica', height: 10, edge: '#d8f6ff', stops: ['#bce3f2', '#648eac', '#a8cddf'], detail: 'M206 127h186m-175 6h174' },
   steel: { label: '304 stainless steel', height: 8, edge: '#e3e7ed', stops: ['#e1e4e6', '#576878', '#a6b0bd'], detail: 'M212 129h181m-175 4h169' },
   polycarbonate: { label: 'Polycarbonate', height: 9, edge: '#e5e9d8', stops: ['#dce4d0', '#869485', '#b7c8b7'], detail: 'M208 128h182m-164 5h165' },
+  thermal: { label: 'Si + thermal SiO₂', height: 7, edge: '#baccf1', stops: ['#909cbc', '#46546f', '#7584aa'], detail: 'M210 130h179' },
   kapton: { label: 'Kapton HN', height: 4, edge: '#ffd084', stops: ['#ffc075', '#ad602b', '#e7aa55'], detail: 'M206 133h182' },
 };
 
@@ -224,7 +226,10 @@ export function chamberMarkup(config, method, settings, material, film) {
   const y = sourceLevel(settings.distance);
   const gas = processGas(config, settings);
   const hasPlasma = gas && !gas.gun;
-  const wafer = WAFER_VIEW[settings.wafer] ?? WAFER_VIEW.silicon;
+  const oxideNm = oxideThickness(settings.wafer);
+  // A thermally oxidised wafer shows the oxide's interference colour on top.
+  const wafer = oxideNm ? { ...WAFER_VIEW.thermal, label: `Si + ${oxideNm} nm thermal SiO₂`, edge: stackColourCSS(stackColour(null, 0, settings.wafer)),
+    stops: [stackColourCSS(stackColour(null, 0, settings.wafer)), '#46546f', '#7584aa'] } : WAFER_VIEW[settings.wafer] ?? WAFER_VIEW.silicon;
   const pumpY = config.ibad ? 300 : 269;
   const product = config.arc || config.ito || film.formula === 'Al₂O₃' ? film.formula : '';
   const plasmaY = config.classic ? 175 : config.diode ? y - 99 : y - 52;

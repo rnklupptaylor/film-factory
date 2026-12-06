@@ -13,6 +13,7 @@ test('build emits the self-contained app with its teaching version', () => {
   assert.doesNotMatch(page, /%%[A-Z.-]+%%|<script[^>]+src=|<link[^>]+stylesheet/i);
   assert.match(page, /<link rel="icon"[^>]+href="data:image\/svg\+xml,/);
   assert.match(page, /<main id="cvd"[\s\S]*?id="cvd-title"[^>]*>The Reaction Room \(CVD\)/);
+  assert.match(page, /id="cvd-techniques"[\s\S]*?id="cvd-chamber-art"[\s\S]*?data-cvd-plot="regime"/);
   assert.match(page, /<main id="theory-page"/);
   for (const [, section] of page.matchAll(/href="#theory\/([a-z-]+)"/g)) {
     assert.ok(page.includes(`id="theory-${section}"`), `Missing Theory section: ${section}`);
@@ -42,4 +43,20 @@ test('build emits the self-contained app with its teaching version', () => {
   assert.match(page, /id="stocker-link"[\s\S]*?id="theme"/);
   assert.match(page, /id="add-wafer"[^>]+>Add to Stocker</);
   assert.doesNotMatch(page, /id="chamber-grains"/);
+});
+
+test('labs listed in hiddenLabs are switched off in the built page', () => {
+  const root = new URL('../', import.meta.url);
+  execFileSync(process.execPath, ['tools/build.mjs'], { cwd: root });
+  const page = readFileSync(new URL('build/deploy/index.html', root), 'utf8');
+  const { hiddenLabs = [] } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+  assert.ok(page.includes(`<html lang="en" data-hidden-labs="${hiddenLabs.join(' ')}">`));
+  for (const lab of ['wet', 'char']) {
+    assert.match(page, new RegExp(`<a class="mode-card" href="#${lab}" data-lab="${lab}">`));
+    assert.match(page, new RegExp(`\\[data-hidden-labs~="${lab}"\\] \\[data-lab="${lab}"\\]`));
+  }
+  // Every Theory section of a lab that can be hidden is tagged with it.
+  for (const [, section, lab] of page.matchAll(/<section aria-labelledby="theory-([a-z-]+)" data-lab="([a-z]+)">/g)) {
+    assert.ok(page.includes(`href="#theory/${section}" data-lab="${lab}"`), section);
+  }
 });

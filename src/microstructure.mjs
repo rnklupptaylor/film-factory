@@ -76,7 +76,8 @@ class DepositLattice {
     this.highest = 0;
     this.count = 0;
     this.grain = 1;
-    const seedCount = Math.round(13 + 19 / (1 + first.hops));
+    // Callers outside the Atom Shop may set the nucleation density directly.
+    const seedCount = first.seeds ?? Math.round(13 + 19 / (1 + first.hops));
     const seeds = Array.from({ length: seedCount }, () => [Math.floor(this.random() * size), Math.floor(this.random() * size)]);
     this.nuclei = Array.from({ length: this.area }, (_, i) => {
       const x = i % size;
@@ -156,7 +157,8 @@ class DepositLattice {
       const [dx,dy] = ADJACENT[i];
       grain = this.film(x + dx,y + dy,z);
     }
-    this.voxels[destination + z * this.area] = conditions.amorphous ? 1 : grain || ++this.grain;
+    // Epitaxial growth continues one crystal (single); amorphous films have no grains.
+    this.voxels[destination + z * this.area] = conditions.amorphous ? 1 : conditions.single ? 2 : grain || ++this.grain;
     this.tops[destination] = Math.max(this.tops[destination], z + 1);
     this.highest = Math.max(this.highest, z + 1);
     this.count++;

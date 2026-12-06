@@ -142,6 +142,7 @@ a.button[aria-current="page"] { color: var(--accent); background: var(--accent-s
 .theory-article summary { cursor: pointer; }
 .theory-article a { overflow-wrap: anywhere; }
 .theory-sources { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .85rem; }
+.theory-equation { margin: .8rem 0; padding: .6rem .9rem; overflow-x: auto; text-align: center; font-size: 1.05rem; border-left: 3px solid var(--line); }
 .lab {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
@@ -191,8 +192,27 @@ select {
   background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 13px) 53% / 5px 5px no-repeat, linear-gradient(135deg, var(--muted) 50%, transparent 50%) calc(100% - 8px) 53% / 5px 5px no-repeat, var(--surface);
   text-overflow: ellipsis;
 }
-.plot-nav { flex-wrap: wrap; }
-.plot-nav button { padding-inline: .33rem; white-space: normal; }
+/* Film & diagnostics tabs: one line that scrolls sideways (see labTabCarousel). */
+.tab-carousel { position: relative; display: flex; align-items: stretch; gap: 3px; min-width: 0; }
+.tab-carousel > .plot-nav { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-width: none; gap: 3px; }
+.tab-carousel > .plot-nav::-webkit-scrollbar { display: none; }
+.tab-carousel.overflowing:not(.at-start) > .plot-nav { mask-image: linear-gradient(90deg, transparent 0, #000 22px); }
+.tab-carousel.overflowing:not(.at-end) > .plot-nav { mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+.tab-carousel.overflowing:not(.at-start):not(.at-end) > .plot-nav { mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent); }
+.plot-nav button { flex: 0 0 auto; white-space: nowrap; padding-inline: .7rem; color: var(--ink); opacity: .78;
+  border: 1px solid transparent; transition: background-color .15s, border-color .15s, opacity .15s; cursor: pointer; }
+.plot-nav button:hover { opacity: 1; color: var(--accent); background: var(--surface); border-color: var(--line); }
+.plot-nav button[aria-pressed="true"] { opacity: 1; color: var(--accent); background: var(--surface); border-color: var(--line);
+  box-shadow: 0 1px 2px #0000001f, inset 0 -2px 0 var(--accent); }
+.plot-nav.dragging { cursor: grabbing; }
+.plot-nav.dragging button { pointer-events: none; }
+.tab-scroll { flex: 0 0 auto; display: none; place-items: center; width: 28px; padding: 0; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-alt); color: var(--accent); cursor: pointer; }
+.tab-scroll svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tab-scroll:hover:not(:disabled) { background: var(--accent-soft); }
+.tab-scroll:disabled { opacity: .3; cursor: default; }
+.tab-carousel.overflowing .tab-scroll { display: grid; }
 .slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .04rem .42rem; min-width: 0; }
 .slider label { grid-column: 1 / -1; font-size: .88rem; line-height: 1.2; font-weight: 640; }
 .slider output { color: var(--accent); font-family: var(--mono); font-size: .84rem; white-space: nowrap; }
@@ -205,7 +225,7 @@ select {
 .chamber-tools button { border: 1px solid #536984; border-radius: 5px; background: #172941; color: #b7c9dd; font-size: .73rem; font-weight: 650; min-height: 25px; padding: .1rem .47rem; }
 .chamber-tools button[aria-pressed="true"] { border-color: #9ebcd9; background: #294663; color: #f0f7ff; }
 .chamber-tools button:focus-visible { outline-color: #a9d8ff; }
-#chamber-power { margin-left: auto; font-size: .74rem; color: #deeaf6; }
+#chamber-power, #cvd-status, #wet-status, #chr-status { margin-left: auto; font-size: .74rem; color: #deeaf6; }
 .chamber-stage .chamber-art { border-radius: 0; }
 .chamber-art.hide-labels .chamber-annotation { display: none; }
 .chamber-annotation text { paint-order: stroke; stroke: #14253d; stroke-width: 2; stroke-linejoin: round; }
@@ -250,6 +270,7 @@ select {
 .plot-caption { color: var(--muted); font-size: .82rem; min-height: 2.25em; }
 .chart text { fill: var(--muted); font: 13px system-ui, sans-serif; }
 .chart text.major { fill: var(--ink); font-weight: 690; }
+.chart text.chart-note { font-size: 11px; fill: var(--ink); }
 .gauge-label, .gauge-unit { fill: #c8d8e6; font: 10px system-ui, sans-serif; }
 .gauge-digits { fill: #9af4cc; font: 690 11px var(--mono); }
 .gas-valve-state, .holder-controller { font: 600 10px system-ui, sans-serif; fill: #c1d4e5; }
@@ -290,8 +311,8 @@ select {
 .lightbox-view .view-reset { padding: .2rem .43rem; min-height: 28px; font-size: .76rem; white-space: nowrap; }
 .lightbox-mask[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
 .lightbox-view .model-toolbar { flex-wrap: wrap; }
-#film-lightbox { background: #232a31; }
-#film-lightbox[data-background="light"] { background: #e5ecef; }
+#film-lightbox, .lab-lightbox { background: #232a31; }
+#film-lightbox[data-background="light"], .lab-lightbox[data-background="light"] { background: #e5ecef; }
 .model-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
 .model-toolbar .seg button, .sensor-view .seg button { padding: .2rem .43rem; min-height: 26px; }
 .micrograph { width: 100%; flex: 1; min-height: 0; display: block; background: #141619; border-radius: 7px; cursor: grab; touch-action: none; }
@@ -576,8 +597,7 @@ dialog::backdrop { background: #0c1935a0; }
   .experiment-bar #add-wafer { grid-row: 1; grid-column: 2; justify-self: end; }
 }
 @container film-results (max-width: 31rem) {
-  .plot-nav { display: grid; grid-template-columns: repeat(4, minmax(min-content, 1fr)); }
-  .plot-nav button { min-height: 25px; padding: .12rem .19rem; font-size: .75rem; }
+  .plot-nav button { min-height: 27px; padding: .12rem .5rem; font-size: .8rem; }
 }
 @container film-results (max-width: 455px) {
   .lightbox-view .model-toolbar { gap: .18rem; }
@@ -586,7 +606,7 @@ dialog::backdrop { background: #0c1935a0; }
   .zone-axis-label { font-size: 14.5px; }
 }
 @container film-results (max-width: 295px) {
-  .plot-nav button { padding-inline: .12rem; font-size: .70rem; }
+  .plot-nav button { padding-inline: .4rem; font-size: .76rem; }
 }
 @media (max-width: 970px) and (max-height: 655px) {
   .lab:has(.workspace[data-mobile="plots"] :is(.zone-view, .model-view, .lightbox-view):not([hidden])) .metrics,
@@ -741,17 +761,305 @@ dialog::backdrop { background: #0c1935a0; }
     gap: .30rem;
   }
   .results:has(:is(.model-view, .lightbox-view):not([hidden])) .panel-header { flex-wrap: wrap; }
-  .results:has(:is(.model-view, .lightbox-view):not([hidden])) .plot-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(min-content, 1fr));
-    grid-row: 2;
-  }
-  .results:has(:is(.model-view, .lightbox-view):not([hidden])) .plot-nav button { padding: .12rem .17rem; font-size: .73rem; }
+  .results:has(:is(.model-view, .lightbox-view):not([hidden])) .tab-carousel { grid-row: 2; }
+  .results:has(:is(.model-view, .lightbox-view):not([hidden])) .plot-nav button { padding: .12rem .4rem; font-size: .73rem; }
   .results :is(.model-view, .lightbox-view) { grid-column: 2; grid-row: 1 / -1; }
   .results:has(:is(.model-view, .lightbox-view):not([hidden])) .plot-caption { grid-row: 3; min-height: 0; font-size: .73rem; }
+  .results:has(:is(.model-view, .lightbox-view):not([hidden])) .wet-finish { grid-column: 1; grid-row: 3; align-self: start; margin: 0; }
+  .results:has(.wet-finish:not([hidden])) .plot-caption { grid-row: 4; }
 }
 @media (min-width: 480px) and (max-height: 360px) {
   .controls .setting-select select { min-height: 24px; }
   .slider input { height: 16px; }
   .process-settings, .source-sliders { gap: .1rem .35rem; }
 }
+
+/* The Reaction Room (CVD) */
+.wet-finish { margin-top: .45rem; }
+.cvd-reaction { font-size: .8rem; color: var(--muted); line-height: 1.3; }
+.cvd-options { display: grid; gap: .45rem; }
+.cvd-options:empty { display: none; }
+.cvd-results .graphic[hidden] { display: none; }
+.cvd-extra { display: grid; gap: .45rem; min-height: 0; overflow: auto; font-size: .82rem; }
+.cvd-extra:empty { display: none; }
+.cvd-results:has(.graphic[hidden]) .cvd-extra { flex: 1; align-content: start; }
+.cvd-chart-legend { display: flex; flex-wrap: wrap; gap: .2rem .8rem; color: var(--muted); font-size: .76rem; }
+.cvd-chart-legend > span { display: inline-flex; align-items: center; gap: .35rem; }
+.cvd-chart-legend i { display: inline-block; width: 18px; height: 0; }
+.cvd-readout { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .25rem .8rem; }
+.cvd-readout.wide { grid-template-columns: minmax(0, 1fr); }
+.cvd-readout div { display: flex; justify-content: space-between; gap: .6rem; border-bottom: 1px solid var(--line); padding-block: .12rem; }
+.cvd-readout dt { color: var(--muted); }
+.cvd-readout dd { margin: 0; text-align: right; font-family: var(--mono); font-size: .78rem; }
+.cvd-readout.wide dd { font-family: inherit; font-size: .82rem; }
+.cvd-notes { margin: 0; padding-left: 1.1rem; color: var(--muted); }
+.cvd-notes .warn { color: var(--loss); }
+.cvd-damage { color: var(--loss); }
+.cvd-card { border-top: 1px solid var(--line); padding-top: .3rem; }
+.cvd-card > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.cvd-card-title { margin: .45rem 0 .15rem; font-size: .84rem; }
+.cvd-card svg.chart { display: block; width: 100%; max-width: 21rem; height: auto; margin: .3rem 0 0; }
+.cvd-chart-note { margin: .15rem 0 .3rem; color: var(--muted); font-size: .76rem; }
+.cvd-sources { display: flex; flex-wrap: wrap; gap: .2rem .8rem; font-size: .76rem; color: var(--muted); }
+.cvd-swatch { display: flex; justify-content: center; padding: .4rem; }
+.cvd-swatch span { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff40, transparent 55%), var(--film, #889); border: 1px solid var(--line); box-shadow: inset 0 0 0 9px #8994a333; }
+.cvd-timing { display: flex; gap: 2px; font-size: .72rem; }
+.cvd-step { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: .2rem .3rem; border-radius: 4px; background: var(--surface-alt); color: var(--muted); }
+.cvd-step.A { background: #3f8fd833; color: var(--ink); }
+.cvd-step.B { background: #3fbf9a33; color: var(--ink); }
+.cvd-sequence .cvd-seq-pulse { opacity: .55; }
+.cvd-sequence .cvd-seq-pulse.on { opacity: 1; }
+.cvd-sequence .cvd-seq-label { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+.cvd-sequence .cvd-seq-dur { font-size: 10.5px; }
+.cvd-sequence .cvd-seq-cycle { stroke: var(--muted); stroke-dasharray: 3 4; opacity: .6; }
+.cvd-sequence .cvd-seq-now { stroke: var(--accent); stroke-width: 2; }
+.cvd-sequence .cvd-seq-film { fill: none; stroke: var(--plot); stroke-width: 2.4; stroke-linejoin: round; }
+.cvd-inline-slider { grid-template-columns: minmax(0, 1fr) auto; font-size: .8rem; }
+.cvd-trench-solid { fill: var(--substrate); opacity: .45; }
+.cvd-trench-film { fill: var(--plot); opacity: .85; }
+.cvd-phase { opacity: .22; }
+.cvd-phase.amorphous { fill: #8f6bd9; } .cvd-phase.micro { fill: #3f8fd8; } .cvd-phase.poly { fill: #2f9e6b; } .cvd-phase.edge { fill: var(--muted); opacity: .1; }
+.cvd-phase-label { font-size: 12px; fill: var(--ink); }
+.cvd-bl-substrate { fill: var(--substrate); opacity: .5; }
+.cvd-bl-layer { fill: var(--plot); opacity: .12; }
+.cvd-bl-text { font-size: 12px; fill: var(--muted); }
+.cvd-bl-math { font-size: 15px; font-style: italic; fill: var(--ink); }
+.cvd-bl-profile { fill: none; stroke: var(--plot); stroke-width: 2.6; }
+.cvd-bl-arrow { stroke: var(--plot); stroke-width: 2; fill: none; }
+.cvd-bl-arrow.react { stroke: var(--loss); }
+/* Reactor drawings */
+.cvd-leader { fill: none; stroke: #b6cbe2; stroke-width: 1.15; }
+.cvd-tube, .cvd-chamber { fill: #1d3657; stroke: #83a6d2; stroke-width: 2; }
+.cvd-tube { fill: #1c3a5c88; }
+.cvd-susceptor { fill: #3c4350; stroke: #8994a3; }
+.cvd-chuck { fill: #4a5568; stroke: #95acc4; }
+.cvd-showerhead { fill: #6f86a3; stroke: #b6cbe2; }
+.cvd-hole { fill: #162944; }
+.cvd-wafer, .cvd-wafer-vert { fill: #8c99ad; }
+.cvd-glass { fill: #bfe0ea88; stroke: #d6eef5; }
+.cvd-boat { fill: #c6d6e8aa; }
+.cvd-heater { fill: #a8542e; stroke: #ffb27a; }
+.cvd-coil { fill: none; stroke: #e2a66b; stroke-width: 3; }
+.cvd-boundary { fill: #8fd0ff22; }
+.cvd-boundary-edge { fill: none; stroke: #8fd0ff; stroke-dasharray: 4 4; }
+.cvd-line { fill: none; stroke: #91b6d2; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cvd-line.heated { stroke: #ffb27a; }
+.cvd-line.cold { stroke: #8fd0ff; stroke-dasharray: 5 4; }
+.cvd-flow-path { fill: none; stroke: none; }
+.cvd-gas.precursor, .cvd-key.precursor { fill: #89c3ff; background: #89c3ff; }
+.cvd-gas.second, .cvd-key.second { fill: #7fe0b5; background: #7fe0b5; }
+.cvd-gas.carrier { fill: #c9d4e3; }
+.cvd-gas.radical, .cvd-key.radical { fill: #ffd27a; background: #ffd27a; }
+.cvd-gas.droplet, .cvd-key.droplet, .cvd-droplet { fill: #b8e4ff; background: #b8e4ff; }
+.cvd-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .3rem; }
+.cvd-mfc rect, .cvd-tank rect:first-child, .cvd-injector rect, .cvd-hg rect { fill: #1b2d49; stroke: #91b6d2; }
+.cvd-mfc text, .cvd-hg text { fill: #d3e2f5; font: 11px system-ui, sans-serif; }
+.cvd-mfc .cvd-lcd { fill: #142b2e; stroke: #557575; }
+.cvd-mfc .cvd-lcd-digits { fill: #9af4cc; font: 690 11px var(--mono); }
+.cvd-mfc .cvd-lcd-unit { fill: #c8d8e6; font: 9px system-ui, sans-serif; }
+.cvd-pipe-wall { fill: none; stroke: #91b6d2; stroke-width: 22; stroke-linejoin: round; stroke-linecap: square; }
+.cvd-pipe-wall.heated { stroke: #ffb27a; }
+.cvd-pipe-wall.cold { stroke: #8fd0ff; }
+.cvd-pipe-bore { fill: none; stroke: #14243c; stroke-width: 18; stroke-linejoin: round; stroke-linecap: square; }
+.cvd-pump circle { fill: #1b2d49; stroke: #91b6d2; stroke-width: 2; }
+.cvd-pump path { fill: none; stroke: #91b6d2; stroke-width: 2; }
+.cvd-box rect { fill: #1b2d49; stroke: #d49f72; }
+.cvd-box.rf rect { stroke: #a58ac9; }
+.cvd-box.glow rect { stroke: #ffb24a; }
+.cvd-box text { fill: #ffcd9d; font: 12px system-ui, sans-serif; }
+.cvd-box.rf text { fill: #dfc5ff; }
+.cvd-box .cvd-box-title { font-weight: 690; }
+.cvd-filament { fill: #ffe7a8; }
+.cvd-dimension { stroke: #b6cbe2; stroke-dasharray: 3 3; }
+.cvd-lamp { fill: #cdb8ff; }
+.cvd-window { fill: #bfe0ea66; stroke: #d6eef5; }
+.cvd-bath { fill: #2a5a8a55; stroke: #83a6d2; }
+.cvd-bubbler, .cvd-flask { fill: #1b2d49; stroke: #b6cbe2; stroke-width: 1.6; }
+.cvd-liquid, .cvd-liquid-shape { fill: #c8a24d; opacity: .8; }
+.cvd-bubble { fill: #e9f3ff; opacity: .8; }
+.cvd-piezo { fill: #6f86a3; }
+.cvd-vaporiser { fill: #5a3a2a; stroke: #ffb27a; }
+.cvd-topplate { fill: #bfe0ea66; stroke: #d6eef5; }
+.cvd-valve rect { fill: #1b2d49; stroke: #91b6d2; }
+.cvd-valve.open rect { fill: #3fbf9a; stroke: #b7f5dd; }
+.cvd-plasma { mix-blend-mode: screen; }
+.cvd-mobile-nav [data-cvd-mobile="settings"] { display: none; }
+@media (max-width: 1180px) and (max-height: 740px), (max-height: 660px) {
+  .cvd-mobile-nav [data-cvd-mobile="settings"] { display: block; }
+}
+@media (max-width: 650px) {
+  .cvd-lab .technique-nav button { min-width: 0; padding-inline: .3rem; font-size: .8rem; white-space: normal; line-height: 1.15; }
+  .cvd-lab .process-settings > * { min-width: 0; }
+  .cvd-reaction { grid-column: 1 / -1; }
+  .cvd-lab .workspace[data-mobile="chamber"] { grid-template-rows: minmax(190px, 1fr) minmax(0, auto); }
+  .cvd-lab .workspace[data-mobile="chamber"] .controls { overflow-y: auto; }
+}
+/* The Wet Lab (liquid phase) */
+.wet-tank { fill: #1b2f4a; stroke: #8fb3d9; stroke-width: 2; }
+.wet-beaker { fill: none; stroke: #d6eef5; stroke-width: 2.2; }
+.wet-beaker-fill { fill: url(#wet-liquid); }
+.wet-beaker-fill.cation { fill: #4f9ad866; } .wet-beaker-fill.anion { fill: #e2c25a55; } .wet-beaker-fill.rinse { fill: #9cc7e633; }
+.wet-anode { fill: #c8794f; stroke: #f0b48f; }
+.wet-cathode, .wet-part { fill: #8c99ad; stroke: #c9d4e3; }
+.wet-substrate { fill: #8c99ad; stroke: #c9d4e3; }
+.wet-substrate.glass { fill: #bfe0ea88; stroke: #d6eef5; }
+.wet-mark { fill: #f4f4f0; stroke: #3a4250; stroke-width: 1; }
+.wet-nernst { fill: #8fd0ff33; stroke: #8fd0ff; stroke-dasharray: 3 3; }
+.wet-bubble { fill: #e9f3ff; opacity: .75; }
+.wet-bubble.h2 { fill: #ffffff; opacity: .85; }
+.wet-bubble.fling { fill: #b8e4ff; }
+.wet-stirbar { fill: #e9edf3; }
+.wet-rotate, .wet-arrow { fill: none; stroke: #b6cbe2; stroke-width: 1.6; }
+.wet-pole { fill: #ffcd9d; font: 700 18px system-ui, sans-serif; }
+.wet-label { fill: #d3e2f5; font: 12px system-ui, sans-serif; }
+.wet-thermo { fill: #e9edf3cc; } .wet-thermo-bulb { fill: #e05a4f; }
+.wet-precip { fill: #2a2a2a; } .wet-precip.yellow { fill: #f2cf4a; }
+.wet-pd { fill: #6c6f75; }
+.wet-cloud { fill: #f2e6b8; }
+.wet-frame { fill: #4a5568; } .wet-motor { fill: #1b2d49; stroke: #91b6d2; }
+.wet-meniscus { fill: none; stroke: #d6eef5; stroke-width: 1.5; }
+.wet-bowl { fill: #1b2d4999; stroke: #91b6d2; stroke-width: 2; }
+.wet-bowl-rim { fill: none; stroke: #91b6d2; stroke-width: 1.5; opacity: .7; }
+.wet-bowl-front { fill: none; stroke: #91b6d2; stroke-width: 2; }
+.wet-substrate-top { fill: #a9b5c6; stroke: #d6e0ec; stroke-width: 1; }
+.wet-substrate-top.glass { fill: #bfe0ea66; }
+.wet-spin-motor, .wet-carriage, .wet-furnace-body { fill: #1b2d49; stroke: #91b6d2; }
+.wet-clamp { fill: #6b7a90; stroke: #c9d4e3; }
+.wet-thread { stroke: #8a97aa; stroke-width: 1.2; }
+.wet-striation { stroke: #ffffff; stroke-opacity: .16; stroke-width: 1.2; }
+.wet-notch { fill: #f4f4f0; stroke: #3a4250; }
+.wet-fling { fill: #b8e4ff; stroke: #6fa8d6; stroke-width: .6; }
+.wet-vapour { fill: #e8f3fb; }
+.wet-drop { fill: #9cc7e6cc; stroke: #d6eef5; stroke-width: .8; }
+.wet-sol-bath { opacity: .9; }
+.wet-inset-bg { fill: #10203a; }
+.wet-inset-ring { fill: none; stroke: #91b6d2; stroke-width: 2; }
+.wet-sol-side { fill: #6aa7d6; fill-opacity: .55; stroke: #d6eef5; stroke-width: 1; }
+.wet-entrained { fill: #9cc7e6; fill-opacity: .85; }
+.wet-flow-dot { fill: #e6f4ff; }
+.wet-drying-line { stroke: #ffd27a; stroke-width: 1.2; stroke-dasharray: 3 3; }
+.wet-stagnation { fill: #ffd27a; }
+.wet-pipette { fill: #d6eef5aa; stroke: #d6eef5; }
+.wet-bar-text { fill: #fff; font-size: 13px; }
+.wet-hull { display: flex; height: 16px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.wet-hull span { flex: 1; }
+.wet-hull .burnt { background: #3b2a20; } .wet-hull .rough { background: #9b6a4b; } .wet-hull .good { background: #d0815a; } .wet-hull .thin { background: #e9c9b4; }
+.wet-hb-tank { fill: var(--surface-alt); stroke: var(--line); }
+.wet-hb-anode { fill: #c8794f; } .wet-hb-cathode { fill: var(--muted); } .wet-hb-film { fill: var(--plot); }
+.wet-al { fill: #b8c0ca; } .wet-oxide { fill: #e8ecef; stroke: var(--line); } .wet-barrier { fill: #9fb4c8; }
+.wet-pore { fill: #4a5568; } .wet-pore-col { fill: #4a5568; }
+.wet-part-2d { fill: var(--substrate); opacity: .55; }
+/* The Inspection Room (characterisation) */
+.chr-sample { fill: #6c7a8c; stroke: #a9b8cb; }
+.chr-film { stroke: #ffffff55; stroke-width: .6; }
+.chr-part { fill: #1b2d49; stroke: #b6cbe2; stroke-width: 1.6; }
+.chr-diamond { fill: #e9f3ff; stroke: #9fc3e6; }
+.chr-beam { fill: none; stroke-width: 3; stroke-linecap: round; }
+.chr-beam.light { stroke: #ffe07a; }
+.chr-beam.xray { stroke: #c9b6ff; }
+.chr-beam.electron { stroke: #7fe0b5; }
+.chr-load { fill: none; stroke: #ffb27a; stroke-width: 2.4; }
+.chr-pol { fill: none; stroke: #ffe07a; stroke-width: 2; }
+.chr-electron { fill: #7fe0b5; }
+.chr-laser { fill: none; stroke: #ff6b6b; stroke-width: 1.8; stroke-dasharray: 5 3; }
+.chr-bare { fill: #6c7a8c; }
+.chr-cut { fill: none; stroke: #0e1a2b; stroke-width: 2; }
+.chr-tape { fill: #f2e6b8aa; stroke: #e9d79a; }
+.chr-track { fill: none; stroke: #0e1a2b; stroke-width: 4; stroke-linecap: round; }
+.chr-crack { fill: none; stroke: #ff6b6b; stroke-width: 2.4; }
+.chr-svg .cvd-lamp { fill: #fff6d0; }
+.chr-arm { fill: none; stroke: #b6cbe2; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chr-coil { fill: #3b2f1e; stroke: #d7a35a; stroke-width: 1.4; }
+.chr-coil.small { fill: #3b2f1e; }
+.chr-winding { stroke: #d7a35a; stroke-width: 1; opacity: .7; }
+.chr-core { fill: #9aa6b4; stroke: #e3ecf6; }
+.chr-scope rect { fill: #0c1a2a; stroke: #557575; }
+.chr-scope text { fill: #c8d8e6; font: 11px system-ui, sans-serif; }
+.chr-cursor { stroke: #ffffffaa; stroke-width: 1.2; stroke-dasharray: 3 3; fill: none; }
+.chr-sensor { stroke: #7fe0b5; stroke-width: 3; }
+.chr-lens { fill: #cfe6f566; stroke: #cfe6f5; }
+.chr-piezo { fill: #6d5a8c; stroke: #c9b6ff; stroke-width: .8; }
+.chr-ref-plate { stroke: #cfe6f5; stroke-width: 1.5; }
+.chr-ref-mirror { fill: #e3ecf6; }
+.chr-bs-plate { stroke: #cfe6f5; stroke-width: 2.5; stroke-dasharray: 5 2; }
+.chr-beam.thin { stroke-width: 1.8; }
+.chr-pol.faint { stroke-width: 1; opacity: .5; }
+.chr-gonio { fill: none; stroke: #b6cbe2; stroke-opacity: .35; stroke-width: 6; }
+.chr-slit { fill: #e3ecf6; }
+.chr-anode { fill: #d7a35a; }
+.chr-hemi { fill: none; stroke: #b6cbe2; stroke-width: 6; stroke-opacity: .8; }
+.chr-mcp { fill: #7fe0b5; }
+.chr-electron.lost { fill: #7fe0b5; opacity: .45; }
+.chr-electron.bse { fill: #ffe07a; }
+.chr-meter { fill: #0c1a2a; stroke: #557575; }
+.chr-meter-fill { fill: #9af4cc; }
+.chr-level { stroke: #b6cbe2; stroke-width: 1.4; }
+.chr-level.core { stroke: #ffb27a; stroke-width: 2.4; }
+.chr-level-text { fill: #c8d8e6; font: 10px system-ui, sans-serif; }
+.chr-column { fill: #1b2d49; stroke: #b6cbe2; stroke-width: 1.6; fill-opacity: .7; }
+.chr-filament { fill: none; stroke: #ffb27a; stroke-width: 2.5; }
+.chr-cone { fill: #7fe0b522; stroke: none; }
+.chr-trajectory { fill: none; stroke: #7fe0ff; stroke-width: 1; opacity: .75; }
+.chr-grid { stroke: #ffe07a; stroke-width: 2; stroke-dasharray: 2 2; }
+.chr-xray-wave { fill: none; stroke: #c9b6ff; stroke-width: 1.6; stroke-dasharray: 5 4; }
+.chr-piezo-tube { fill: #3a2f52; stroke: #c9b6ff; stroke-width: 1.4; }
+.chr-cantilever { fill: none; stroke: #e3ecf6; stroke-width: 4; stroke-linecap: round; }
+.chr-eraser { fill: #f2b8c6aa; stroke: #f2b8c6; }
+.chr-tape-line { stroke: #f2e6b8; stroke-width: 6; stroke-linecap: round; opacity: .9; }
+.chr-lens-glass { fill: #cfe6f522; stroke: #e3ecf6; stroke-width: 3; }
+.chr-groove { fill: #0e1a2b99; stroke: #0e1a2b; stroke-width: .8; }
+.chr-chip { fill: #6c7a8c; stroke: #0e1a2b; stroke-width: .6; }
+.chr-tick { fill: #ffe0b0; font: 10px system-ui, sans-serif; }
+.chr-ae { fill: none; stroke: #ff6b6b; stroke-width: 1.4; }
+.chr-notch { stroke: #0e1a2b; stroke-width: 3; }
+.chr-sub-2d { fill: #8d939c; }
+.chr-bare-2d { fill: #8d939c; }
+.chr-cut-2d { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: .7; }
+.chr-groove-2d { fill: #00000040; }
+.chr-crack-2d { fill: none; stroke: #00000080; stroke-width: 1.2; }
+.chr-chip-2d { fill: #8d939c; }
+.chr-sample-note { display: grid; gap: .1rem; }
+.chr-sample-note span { display: block; }
+.chr-model-error { margin: .2rem 0 0; font-size: .8rem; color: var(--muted); }
+.chr-model-error b { color: var(--ink); font-family: var(--mono); }
+.chr-fit-actions { display: flex; gap: .4rem; margin-top: .35rem; }
+.chr-image { position: relative; width: min(100%, 360px); aspect-ratio: var(--ratio, 1); margin: auto; }
+.chr-image img { display: block; width: 100%; height: 100%; image-rendering: pixelated; border-radius: 4px; }
+.chr-image svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chr-greybar { display: flex; align-items: center; gap: .45rem; font-size: .76rem; color: var(--muted); font-family: var(--mono); }
+.chr-greybar i { flex: 1; height: 10px; border-radius: 3px; background: linear-gradient(90deg, #000, #fff); border: 1px solid var(--line); }
+.chr-experiment-sample { flex: 1 1 auto; min-width: 0; font-size: .84rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chr-transport { flex: 0 1 26rem; grid-template-columns: auto minmax(1.5rem, 1fr) auto; }
+@media (max-width: 650px) {
+  #chr-transport { grid-template-columns: auto auto; }
+  .chr-experiment-sample { font-size: .76rem; }
+}
+.chr-sources { font-size: .76rem; color: var(--muted); }
+.chr-sources summary { cursor: pointer; width: max-content; }
+.chr-sources .cvd-sources { margin: .3rem 0 0; display: grid; gap: .15rem; }
+.chr-svg .cvd-dimension { fill: none; }
+@media (max-width: 650px) {
+  .chr-lab .technique-nav, .wet-lab .technique-nav { flex-wrap: wrap; }
+  .chr-lab .technique-nav button, .wet-lab .technique-nav button { flex: 1 1 auto; white-space: nowrap; padding-inline: .5rem; }
+  .cvd-lab .cvd-results { overflow-y: auto; }
+  .cvd-lab .cvd-results > .graphic:not([hidden]) { flex: none; height: clamp(230px, 70vw, 330px); }
+  .cvd-lab .cvd-results > .cvd-extra { flex: none; overflow: visible; }
+  .cvd-lab .cvd-results > :is(.lab-model-view, .lab-lightbox-view) { flex: none; }
+  .cvd-lab .cvd-results .micrograph { flex: none; height: clamp(250px, 78vw, 360px); }
+}
+.recipe-info { display: grid; gap: .35rem; font-size: .8rem; }
+.recipe-info:empty { display: none; }
+.recipe-details summary { cursor: pointer; color: var(--muted); font-weight: 650; }
+.recipe-details[open] { display: grid; gap: .35rem; }
+.recipe-details .cvd-readout { margin-top: .3rem; }
+.chart .chart-top { font-size: 10.5px; fill: var(--muted); }
+.chart .chart-top.major { font-size: 11px; fill: var(--ink); }
+.chart-toggle { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--muted); width: max-content; }
+/* Molecules in the Reaction Room */
+.cvd-molecule circle { stroke: rgba(8, 16, 30, .55); stroke-width: .5; }
+.cvd-mol-key { display: inline-flex; align-items: center; gap: .25rem; }
+.cvd-mol-key svg { width: 24px; height: 24px; background: #17233a; border-radius: 50%; }
+.cvd-mol-key small { color: var(--muted); font-size: .72rem; }
+
+/* Labs still in development can be left out of a release (package.json hiddenLabs). */
+[data-hidden-labs~="wet"] [data-lab="wet"], [data-hidden-labs~="char"] [data-lab="char"] { display: none !important; }

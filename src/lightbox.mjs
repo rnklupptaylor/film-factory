@@ -1,5 +1,5 @@
 import { makeMorphology } from './microstructure.mjs';
-import { FILM_OPTICS, SUBSTRATE_OPTICS, stackColour, stackColourCSS } from './optics.mjs';
+import { FILM_OPTICS, SUBSTRATE_OPTICS, effectiveSubstrateOptics, oxideThickness, stackColour, stackColourCSS } from './optics.mjs';
 
 const FILM_COLOURS = {
   Silver: '#e1e6eb', Aluminium: '#c4ccd1', Gold: '#eec354', Chromium: '#adbabf',
@@ -9,7 +9,15 @@ const FILM_COLOURS = {
 const SUBSTRATE_FINISH = {
   silicon: ['#69748a', .36, .024, 0], borofloat: ['#8ca8a3', .08, .021, .92], silica: ['#b2c4cd', .03, .016, .94],
   steel: ['#a8b0b4', .75, .21, 0], polycarbonate: ['#b0bcb2', .07, .075, .87], kapton: ['#c77935', .03, .10, .45],
+  // Substrates of the Reaction Room and the Wet Lab.
+  aluminium: ['#c4ccd1', .85, .06, 0], copper: ['#c98460', .85, .06, 0], brass: ['#c9a84f', .85, .06, 0], abs: ['#d8d3c6', .02, .09, 0], pcb: ['#9c8f4e', .03, .12, 0],
 };
+// Thermally oxidised silicon: polished silicon whose colour is the oxide's interference colour.
+function substrateFinish(wafer) {
+  if (!oxideThickness(wafer)) return SUBSTRATE_FINISH[wafer] ?? SUBSTRATE_FINISH.silicon;
+  const hex = stackColour(null, 0, wafer).map((x) => Math.round(255 * Math.min(1, Math.max(0, x))).toString(16).padStart(2, '0')).join('');
+  return [`#${hex}`, .36, .024, 0];
+}
 const TRANSPARENT_FILMS = new Set(['Indium tin oxide', 'Silica', 'Alumina']);
 
 // Contours and tight bounds of the supplied FAU wordmark, in SVG units.
@@ -91,6 +99,7 @@ uniform vec3 filmOpticsK;
 uniform vec3 substrateOpticsN;
 uniform vec3 substrateOpticsK;
 uniform float filmInterference;
+uniform float warp;
 
 const float RADIUS = 1.0;
 const float HALF_THICKNESS = .040;
@@ -108,6 +117,14 @@ float surfaceNoise(vec2 p) {
   vec3 q = fract(vec3(p.xyx)*.1031);
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y)*q.z);
+}
+// Smooth value noise: hashed lattice values blended with a C¹ fade, so broad
+// mottling has no square cell edges.
+float smoothNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f*f*(3. - 2.*f);
+  return mix(mix(surfaceNoise(i), surfaceNoise(i + vec2(1.,0.)), u.x),
+             mix(surfaceNoise(i + vec2(0.,1.)), surfaceNoise(i + vec2(1.,1.)), u.x), u.y);
 }
 
 // Exact normal-incidence reflectance of the air / film / substrate stack at
@@ -189,7 +206,9 @@ void main() {
     if (t > 0. && radius <= RADIUS) {
       depth = t;
       float bevel = smoothstep(.967,1.,radius)*.58;
-      normal = normalize(vec3(p*bevel, sign(plane)*(1.-bevel)));
+      // A softened substrate warps: long, uneven waves tilt the surface.
+      vec2 slope = warp*.34*vec2(cos(2.3*p.x+1.1*p.y+.4)*(.6+.4*sin(3.7*p.y)), cos(1.9*p.y-.8*p.x+1.3)*(.6+.4*sin(3.1*p.x)) + .9*p.y);
+      normal = normalize(vec3(p*bevel + slope, sign(plane)*(1.-bevel)));
       top = plane > 0.;
     }
   }
@@ -224,7 +243,8 @@ void main() {
   float pinhole = (1.-step(min(.82,(1.-continuity)*1.8),hole)) * (1.-smoothstep(.15,.43,patch));
   pinhole = mix(step(continuity,hole),pinhole,smoothstep(.15,.55,continuity));
   float pit = (1.-step(porosity*.58,hole)) * (1.-smoothstep(.05,.22,patch));
-  float mottling = surfaceNoise(floor(point.xy*17.));
+  // Two octaves, normalised to 0–1 like the old cell value.
+  float mottling = clamp((smoothNoise(point.xy*17.) + .5*smoothNoise(point.xy*41. + 7.3) - .25)/1.0, 0., 1.);
   float metal = filmFinish.a;
   float opacity = (1.-exp(-thickness/mix(13.,6.,metal))) * (1.-pinhole);
   if (!top) opacity = 0.;
@@ -233,13 +253,19 @@ void main() {
     opacity *= 1. - texture2D(maskMap, .5 + .5*vec2(point.x, -point.y)).a;
   }
   float localRoughness = mix(substrateRoughness, min(.98,rough + .22*pit), opacity);
+  // Rayleigh criterion: a share exp(−(4πσ/λ)²) of the light stays in the mirror
+  // direction; the rest leaves as diffuse haze. Blue (450 nm) scatters more than
+  // red (650 nm): (550/λ)² = 0.72, 1, 1.49. filmState.w = (4πσ/550 nm)².
+  vec3 specular = exp(-opacity*filmState.w*vec3(.716,1.,1.494));
+  float specularL = dot(specular, vec3(.3,.45,.25));
+  float haze = 1. - specularL;
   vec3 filmTint = filmFinish.rgb;
   vec3 throughTint = vec3(1.);
   if (filmInterference > .5 && opacity > .0005) {
     vec3 reflectance = interferenceReflectance(thickness);
     // Rough or islanded films scatter light away from the mirror reflection,
     // so the interference colour fades towards the painted finish there.
-    float gate = opacity*(1. - smoothstep(.28,.60,localRoughness));
+    float gate = opacity*smoothstep(.05,.55,specularL)*(1. - .7*smoothstep(.15,.6,porosity));
     vec3 interference = opticsTint(reflectance);
     filmTint = mix(filmTint, interference, gate);
     throughTint = mix(vec3(1.), opticsTint(vec3(1.) - reflectance), gate);
@@ -251,19 +277,25 @@ void main() {
   vec3 reflection = reflect(ray,n);
   // Keep the clean mirror edge antialiased at the current pixel size.
   // Surface scatter broadens the analytic reflection without pixel noise.
-  float spread = 1.8/min(viewport.x,viewport.y) + .47*pow(localRoughness,1.55);
+  float spread = 1.8/min(viewport.x,viewport.y) + .30*pow(localRoughness,1.4);
   vec3 primaryAim = normalize(mix(vec3(-.38,.73,.60),vec3(-.92,.28,.39),raking));
   float key = panel(reflection,primaryAim,mix(vec2(.29,.145),vec2(.26,.06),raking),spread);
   float fill = panel(reflection,normalize(vec3(.67,-.23,.72)),vec2(.15,.42),spread*.9);
-  float gloss = 1.-localRoughness;
-  float sheen = gloss*gloss * (1.-.64*filmState.w*opacity);
+  // The specular share keeps a recognisable, blurred image of the lights; the
+  // haze goes into a broad, faint glow around them.
+  float baseGloss = 1.-substrateRoughness;
+  vec3 filmSheen = specular*(1.-.3*localRoughness)/(1.+1.5*spread);
+  vec3 sheenRGB = mix(vec3(baseGloss*baseGloss), filmSheen, opacity);
+  float sheen = dot(sheenRGB, vec3(.3,.45,.25));
+  float glow = panel(reflection,primaryAim,vec2(.29,.145),.95);
   vec3 f0 = mix(vec3(.045),tint,metallic);
   vec3 fresnel = f0 + (1.-f0)*pow(1.-facing,5.);
   vec3 reflected = vec3(.17,.21,.26)
-    + sheen*(key*vec3(3.1,3.0,2.77) + fill*vec3(1.28,1.45,1.72));
+    + sheenRGB*(key*vec3(3.1,3.0,2.77) + fill*vec3(1.28,1.45,1.72))
+    + opacity*haze*(.55*glow + .10)*vec3(.92,.98,1.06);
   float sideLight = .26+.56*max(0.,dot(n,primaryAim)) + .14*max(0.,n.z);
   vec3 diffuse = tint*sideLight*mix(.93,.31,metallic);
-  float blemish = 1. - opacity*((.40+.14*raking)*pit + (.24*porosity + .16*rough*rough)*mottling);
+  float blemish = 1. - opacity*((.40+.14*raking)*pit + .10*porosity*mottling);
   vec3 rgb = max(vec3(0.),(diffuse + reflected*fresnel)*blemish);
   rgb = rgb/(1.+.52*rgb);
   vec3 lit = pow(clamp(rgb,0.,1.),vec3(.4545));
@@ -323,8 +355,14 @@ function lightboxGL(canvas) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const uniforms = ['viewport','rotation','profileRange','filmFinish','baseFinish','substrateRoughness',
     'filmState','raking','lightBackground','baseTransmission','zoom','maskEnabled',
-    'filmOpticsN','filmOpticsK','substrateOpticsN','substrateOpticsK','filmInterference'];
+    'filmOpticsN','filmOpticsK','substrateOpticsN','substrateOpticsK','filmInterference','warp'];
   return { gl, uniform: Object.fromEntries(uniforms.map(name => [name, gl.getUniformLocation(program, name)])) };
+}
+
+function mixHex(a, b, f) {
+  const ch = (hex) => hex.slice(1).match(/.{2}/g).map((h) => parseInt(h, 16));
+  const [x, y] = [ch(a), ch(b)];
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join('')}`;
 }
 
 function finishChannels(colour, metallic) {
@@ -457,20 +495,29 @@ export class FilmLightbox {
   }
 
   accept(model) {
-    const { profile, film, wafer, name } = this.active;
+    const { profile, film, wafer, name, damage } = this.active;
     const appearance = lightboxFilmAppearance(profile, model);
     this.appearance = appearance;
     this.filmColour = FILM_COLOURS[film.name] ?? film.colour;
-    this.opticsFilm = FILM_OPTICS[film.name] ? film.name : null;
+    // A film may bring its own constants (e.g. a porous sol-gel film); dielectric
+    // films with k = 0 at all three wavelengths are rendered as transparent.
+    const opticsTable = film.optics ?? FILM_OPTICS[film.name];
+    this.opticsFilm = film.optics ?? (FILM_OPTICS[film.name] ? film.name : null);
     this.wafer = wafer;
-    const transparent = TRANSPARENT_FILMS.has(film.name);
-    const [substrateColour, substrateMetal, substrateRoughness, transmission] = SUBSTRATE_FINISH[wafer] ?? SUBSTRATE_FINISH.silicon;
+    this.damage = damage;
+    const transparent = film.transparent ?? (TRANSPARENT_FILMS.has(film.name) || Boolean(opticsTable?.every(([, k]) => k === 0)));
+    let [substrateColour, substrateMetal, substrateRoughness, transmission] = substrateFinish(wafer);
+    // Heat damage of the substrate: discolouration, haze and warping (severity 0–1).
+    const severity = damage?.severity ?? 0;
+    if (damage?.tint) substrateColour = mixHex(substrateColour, damage.tint, .85 * severity);
+    substrateRoughness = Math.min(.6, substrateRoughness + .12 * severity);
+    transmission *= 1 - .35 * severity;
     this.substrateColour = substrateColour;
     this.transmission = transmission;
     this.transparentFilm = transparent;
     const finish = appearance.bare ? 'Bare substrate'
       : `${film.formula ?? film.name} · ${appearance.centre.toFixed(1)} nm centre · ${appearance.edge.toFixed(1)} nm edge`;
-    const surface = appearance.bare ? '' : ` · RMS ${appearance.roughnessNm.toFixed(1)} nm`;
+    const surface = (appearance.bare ? '' : ` · RMS ${appearance.roughnessNm.toFixed(1)} nm`) + (severity > 0 ? ` · substrate heat-damaged` : '');
     const defects = !appearance.bare && appearance.coverage < .995 ? ` · ${Math.round(100 * appearance.coverage)}% covered` : '';
     this.status.textContent = `${finish}${surface}${defects}`;
     this.canvas.setAttribute('aria-label', `${this.gpu ? 'Rotatable lightbox sample' : 'Lightbox illustration'}. ${name}. ${finish}.`);
@@ -482,16 +529,17 @@ export class FilmLightbox {
       gl.uniform2f(uniform.profileRange, .5 / radialProfile.length, peak);
       gl.uniform4fv(uniform.filmFinish, finishChannels(this.filmColour, transparent ? .04 : .82));
       gl.uniform4fv(uniform.baseFinish, finishChannels(substrateColour, substrateMetal));
-      const filmOptics = FILM_OPTICS[film.name] ?? SUBSTRATE_OPTICS.silicon;
-      const substrateOptics = SUBSTRATE_OPTICS[wafer] ?? SUBSTRATE_OPTICS.silicon;
+      const filmOptics = opticsTable ?? SUBSTRATE_OPTICS.silicon;
+      const substrateOptics = effectiveSubstrateOptics(filmOptics, wafer);
       gl.uniform3fv(uniform.filmOpticsN, Float32Array.from(filmOptics, ([n]) => n));
       gl.uniform3fv(uniform.filmOpticsK, Float32Array.from(filmOptics, ([, k]) => k));
       gl.uniform3fv(uniform.substrateOpticsN, Float32Array.from(substrateOptics, ([n]) => n));
       gl.uniform3fv(uniform.substrateOpticsK, Float32Array.from(substrateOptics, ([, k]) => k));
-      gl.uniform1f(uniform.filmInterference, FILM_OPTICS[film.name] ? 1 : 0);
+      gl.uniform1f(uniform.filmInterference, opticsTable ? 1 : 0);
+      gl.uniform1f(uniform.warp, severity);
       gl.uniform1f(uniform.substrateRoughness, substrateRoughness);
       gl.uniform1f(uniform.baseTransmission, transmission);
-      gl.uniform4f(uniform.filmState, roughness, coverage, voidFraction, -Math.expm1(-scatter));
+      gl.uniform4f(uniform.filmState, roughness, coverage, voidFraction, scatter);
     }
     this.schedule();
     this.active = undefined;
@@ -562,6 +610,7 @@ export class FilmLightbox {
     ctx.translate(width/2,height/2);
     ctx.rotate(.45*Math.sin(yaw));
     ctx.scale(1,Math.max(.06,Math.abs(roundness)));
+    if (this.damage) ctx.transform(1, .12 * this.damage.severity, 0, 1, 0, 0);
     const gloss = 1 - this.appearance.roughness;
     const highlight = ctx.createLinearGradient(-radius,-radius,radius,radius);
     const centre = .5 + .29*Math.sin(yaw - pitch + (this.lighting === 'raking' ? .85 : 0));

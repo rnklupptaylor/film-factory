@@ -1,6 +1,6 @@
 # Film Factory
 
-Film Factory is an interactive guide to thin-film deposition. Open **The Atom Shop (PVD)** from the start menu to explore evaporation, sputtering and ion plating in an interactive chamber. **The Reaction Room (CVD)** is the placeholder for chemical vapour deposition.
+Film Factory is an interactive guide to thin-film deposition. Open **The Atom Shop (PVD)** from the start menu to explore evaporation, sputtering and ion plating in an interactive chamber. Open **The Reaction Room (CVD)** to explore thermal, stimulated and metal-organic CVD and atomic layer deposition with the 2-step model of CVD growth. Open **The Wet Lab (liquid phase)** for electroplating, anodising, electroless plating, sol-gel coating and chemical bath deposition. Open **The Inspection Room (characterisation)** to measure films with profilometry, ellipsometry, X-rays, microscopy and adhesion tests.
 
 | Branch | Cloudflare address |
 | --- | --- |
@@ -25,6 +25,37 @@ Film Factory is an interactive guide to thin-film deposition. Open **The Atom Sh
 
 The Theory page introduces the deposition methods, explains the plots and instruments, and links to the scientific literature and material data. Expand the model details to find equations and assumptions. The rates are reduced-order teaching estimates. The morphology drawings illustrate trends.
 
+## In The Reaction Room
+
+- **Thermal CVD** covers APCVD of silicon from SiH₄ in H₂ and of SiO₂ from SiH₄ + O₂ on a flat or tilted susceptor, and LPCVD of polysilicon, silicon nitride, LTO and TEOS oxide in a hot-wall tube or a cold-wall chamber, plus tungsten from WF₆ + H₂ in a cold-wall chamber.
+- **Stimulated CVD** covers PECVD of silicon nitride, SiO₂ and TiC, hot-wire CVD of amorphous, microcrystalline and polycrystalline silicon, and Hg-sensitised photo-CVD of SiO₂.
+- **MOCVD** (metal-organic CVD) compares three ways of delivering the precursor: a TMGa bubbler for GaAs, direct liquid injection of a Cr precursor, and aerosol-assisted CVD of P-doped SnO₂ with a 1.6 or 2.4 MHz nebuliser.
+- **ALD** runs cycles for Al₂O₃ (TMA/H₂O), HfO₂ (TDMAHf/H₂O), TiO₂ (TDMAT/H₂O) and ZnO (DEZ/H₂O) with adjustable pulses, purges and temperature to explore the ALD window.
+- The reactor drawing shows precursor, co-reactant, carrier gas, activated species and by-product molecules on their way through the reactor; they move during a Growth run.
+- **Film and diagnostics** shows the precursor source, growth over time, the regime plot of log v against 1/T (with an optional temperature scale on top), the boundary layer, the thickness profile along the reactor and trench step coverage. Film properties and sources sit under the process settings. Each recipe lists its published process conditions and sources. Values marked illustrative are trends without a measured anchor.
+
+The CVD Theory sections give the 2-step model, h_δ and k_r scaling, reactive sticking and step coverage, with literature links for every recipe.
+
+## In The Wet Lab
+
+- **Electroplating** covers DC plating of acid copper, Watts nickel and silver with a choice of complexing agent, and pulse plating of copper.
+- **Anodising** covers aluminium in sulfuric or oxalic acid (porous) or a neutral tartrate or borate bath (barrier oxide), with colouring by organic dyes, electrolytic tin, nickel or copper deposits, or ferric ammonium oxalate and cobalt–permanganate dips, and hot-water or nickel-acetate sealing.
+- **Electroless** covers autocatalytic Ni–P with hypophosphite, formaldehyde-reduced copper on a catalysed board, and galvanic displacement (immersion) gold on nickel.
+- **Sol-gel** covers dip and spin coating of silica and titania, with drying and firing that shrink the film and set its porosity.
+- **Chemical bath** covers CdS from a cadmium salt, thiourea and ammonia, and SILAR with alternating cation and anion dips.
+- **Film and diagnostics** shows, depending on the method, the polarisation curve, the Nernst diffusion layer, the cell voltage, a Hull cell, throwing power, and growth over time, using standard electrochemical symbols. Each recipe lists its published bath composition and operating window with sources.
+
+## In The Inspection Room
+
+- **Profilometry** offers stylus profilometry (tip radius, stylus force, contact pressure and ploughing of soft films) and coherence scanning interferometry (objective, envelope or phase analysis, and the phase error on metal steps or transparent films).
+- **Ellipsometry** measures Ψ and Δ against wavelength and fits a layer model by hand or with **Fit**.
+- **X-rays** offers X-ray reflectivity (critical angle, Kiessig fringes, density and roughness, with a fit) and XPS (survey, high-resolution regions, take-off angle and oxide thickness from the information depth).
+- **Microscopy** offers SEM (Kanaya–Okayama range, backscatter contrast and EDS from the film or substrate) and AFM (tip radius, scan size, contact or tapping mode, and tip convolution).
+- **Adhesion** offers the cross-cut tape test with the ISO 2409 class, the scratch test with critical loads, and the four-point bend test for the interface energy G.
+- Samples come from all three labs and from reference wafers, and any wafer in the Stocker can be measured (**From the Stocker** in the sample list). Press **Measure** to watch the instrument at work and the data build up. Values without a measured anchor are marked illustrative.
+
+**Morphology** and **Lightbox** are in all three deposition labs. Silicon with thermal oxide (100, 300, 500 or 1000 nm) is a substrate in all three, and the Lightbox includes the oxide in its interference colours. The Stocker holds Atom Shop wafers.
+
 ## Wafer stocker
 
 Use **Add to Stocker** for any Preview or once a Growth run completes. The stocker keeps the recipe, recorded process changes, and film results in this browser. Its sortable columns distinguish technique, subtechnique and method. Double-click a row or choose **Inspect wafer** to reopen its Film & Diagnostics. The inspector can load the final saved recipe into a fresh PVD case.
@@ -42,7 +73,7 @@ npm run build
 npm test
 ```
 
-Open `build/deploy/index.html` in a browser. The generated page is self-contained and works offline. Sources are in `src/`, the build is in `tools/` and checks are in `tests/`. The mode menu lives in `src/index.html`, with PVD content, calculations, graphics and controls in their own modules.
+Open `build/deploy/index.html` in a browser. The generated page is self-contained and works offline. Sources are in `src/`, the build is in `tools/` and checks are in `tests/`. The mode menu lives in `src/index.html`. Each lab keeps its content, calculations, graphics and controls in its own modules (`cvd-*`, `wet-*`, `char-*`).
 
 Cloudflare Workers Builds runs `npm run build`, publishes with `npx wrangler deploy`, and uses `npx wrangler preview` for preview builds. The production branch is `main`. Develop on `dev`, verify the preview and merge for release. The footer uses `teachingVersion` from `package.json`.
 

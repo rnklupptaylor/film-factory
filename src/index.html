@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Explore physical vapour deposition in an interactive thin film teaching app.">
+  <meta name="description" content="Explore physical and chemical vapour deposition in an interactive thin film teaching app.">
   <meta name="theme-color" content="#f3f3f0">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect x='1' y='1' width='32' height='32' rx='8' fill='%23256cbd'/%3E%3Cpath d='m8 22 9 4 9-4M8 17l9 4 9-4M8 12l9-4 9 4-9 4Z' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <title>Film Factory</title>
@@ -80,21 +80,54 @@
         </div>
         <div class="mode-description">
           <h2>The Reaction Room (CVD)</h2>
-          <p>Chemical vapour deposition from gaseous precursors</p>
-          <span class="mode-status">In development</span>
+          <p>Thermal, stimulated, metal-organic CVD and ALD</p>
+          <span class="mode-action">Open mode</span>
+        </div>
+      </a>
+      <a class="mode-card" href="#wet" data-lab="wet">
+        <div class="mode-art wet-art">
+          <svg viewBox="0 0 520 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><pattern id="wet-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#b9cfe6" stroke-opacity=".2"/></pattern></defs>
+            <rect width="520" height="230" fill="url(#wet-grid)"/>
+            <path d="M150 52V178q0 14 14 14H356q14 0 14-14V52" fill="#1b2f4a" stroke="#8fb3d9" stroke-width="2"/>
+            <rect x="152" y="96" width="216" height="94" rx="10" fill="#3b7fc4" opacity=".55"/>
+            <rect x="190" y="70" width="12" height="104" rx="2" fill="#c8794f"/>
+            <rect x="318" y="70" width="10" height="104" rx="2" fill="#a9b4c2"/><rect x="314" y="96" width="4" height="78" fill="#d0815a"/>
+            <path d="M196 70V36H323V70" fill="none" stroke="#8fb3d9" stroke-width="3"/>
+            <rect x="234" y="22" width="52" height="26" rx="5" fill="#1b2f4a" stroke="#d49f72"/>
+            <g fill="#89c3ff"><circle cx="230" cy="120" r="4"/><circle cx="262" cy="140" r="4"/><circle cx="288" cy="116" r="4"/><circle cx="248" cy="164" r="4"/></g>
+            <g fill="#e9f3ff" opacity=".8"><circle cx="340" cy="150" r="3"/><circle cx="346" cy="128" r="2"/><circle cx="338" cy="108" r="2.5"/></g>
+          </svg>
+        </div>
+        <div class="mode-description">
+          <h2>The Wet Lab (liquid phase)</h2>
+          <p>Electroplating, electroless plating, sol-gel and chemical bath deposition</p>
+          <span class="mode-action">Open mode</span>
+        </div>
+      </a>
+      <a class="mode-card" href="#char" data-lab="char">
+        <div class="mode-art chr-art">
+          <svg viewBox="0 0 520 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><pattern id="chr-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#d6c7e8" stroke-opacity=".2"/></pattern></defs>
+            <rect width="520" height="230" fill="url(#chr-grid)"/>
+            <rect x="120" y="168" width="280" height="26" rx="3" fill="#465b66"/>
+            <rect x="260" y="160" width="140" height="8" fill="#5a4fb0"/>
+            <path d="M170 60L262 160L354 60" fill="none" stroke="#ffe07a" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="158" cy="48" r="16" fill="#fff6d0"/>
+            <rect x="344" y="36" width="44" height="34" rx="6" fill="#2a2343" stroke="#c9b6ff" stroke-width="2"/>
+            <rect x="196" y="88" width="28" height="12" rx="2" fill="#2a2343" stroke="#c9b6ff" transform="rotate(48 210 94)"/>
+            <ellipse cx="318" cy="96" rx="14" ry="7" fill="none" stroke="#ffe07a" stroke-width="2" transform="rotate(-30 318 96)"/>
+          </svg>
+        </div>
+        <div class="mode-description">
+          <h2>The Inspection Room (characterisation)</h2>
+          <p>Profilometry, ellipsometry, X-rays, microscopy and adhesion tests</p>
+          <span class="mode-action">Open mode</span>
         </div>
       </a>
     </nav>
   </main>
 
-  <main id="cvd" class="cvd" hidden>
-    <article class="cvd-placeholder">
-      <a class="section-back" href="#home">← Main menu</a>
-      <h1 id="cvd-title" tabindex="-1">The Reaction Room (CVD)</h1>
-      <p>The chemical vapour deposition simulator is in development. In CVD, gases carry the starting chemicals to the substrate, where reactions form a solid coating.</p>
-      <p><a href="#theory/cvd">Read about CVD and how it relates to PVD</a></p>
-    </article>
-  </main>
 
   <main id="pvd" class="lab" hidden>
     <div class="lab-top">
@@ -127,6 +160,7 @@
           </fieldset>
           <div id="distance-control"></div>
           <label class="setting-select"><span id="substrate-label">Substrate</span><select id="wafer" aria-labelledby="substrate-label" aria-describedby="substrate-limit"></select><span id="substrate-limit" class="wafer-limit"></span></label>
+          <label class="setting-select" id="oxide-control" hidden><span>Thermal oxide thickness</span><select id="oxide-thickness"></select></label>
           <div id="substrate-temperature-control"></div>
         </div>
         <p class="hardware-note" id="hardware-note"></p>
@@ -232,6 +266,224 @@
     </div>
   </main>
 
+  <main id="cvd" class="lab cvd-lab" hidden>
+    <div class="lab-top">
+      <div>
+        <p class="eyebrow" id="cvd-title" tabindex="-1">The Reaction Room (CVD)</p>
+        <h1 id="cvd-method-title"></h1>
+      </div>
+      <nav class="seg technique-nav" id="cvd-techniques" aria-label="CVD technique"></nav>
+    </div>
+    <p id="cvd-summary" class="summary"></p>
+    <nav class="seg mobile-nav cvd-mobile-nav" id="cvd-mobile-nav" aria-label="Workspace view">
+      <button type="button" data-cvd-mobile="settings" aria-pressed="false">Settings</button>
+      <button type="button" data-cvd-mobile="chamber" aria-pressed="true">Reactor</button>
+      <button type="button" data-cvd-mobile="plots" aria-pressed="false">Film &amp; diagnostics</button>
+    </nav>
+    <div class="workspace" id="cvd-workspace" data-mobile="chamber">
+      <section class="panel controls" aria-labelledby="cvd-controls-title">
+        <div class="panel-header"><h2 id="cvd-controls-title">Process settings</h2><div class="control-actions"><button id="cvd-guide" class="button" type="button">Try it</button><button id="cvd-reset-recipe" class="button" type="button" title="Restore the published process conditions">Published recipe</button></div></div>
+        <div id="cvd-settings" class="process-settings">
+          <label class="setting-select method-control"><span>Method</span><select id="cvd-method"></select></label>
+          <label class="setting-select"><span>Film and precursors</span><select id="cvd-recipe"></select></label>
+          <p id="cvd-reaction" class="cvd-reaction"></p>
+          <div id="cvd-options" class="cvd-options"></div>
+          <fieldset class="source-settings">
+            <legend>Process parameters</legend>
+            <div id="cvd-sliders" class="source-sliders"></div>
+          </fieldset>
+          <label class="setting-select"><span>Substrate</span><select id="cvd-substrate"></select></label>
+          <label class="setting-select" id="cvd-oxide-control" hidden><span>Thermal oxide thickness</span><select id="cvd-oxide"></select></label>
+        </div>
+        <p class="hardware-note" id="cvd-hardware"></p>
+        <div id="cvd-recipe-info" class="recipe-info"></div>
+      </section>
+      <section class="panel chamber" aria-labelledby="cvd-chamber-title">
+        <div class="panel-header"><h2 id="cvd-chamber-title">Reactor</h2><span class="section-meta">Schematic</span></div>
+        <div class="chamber-stage">
+          <div class="chamber-tools">
+            <button type="button" id="cvd-labels" aria-controls="cvd-chamber-art" aria-pressed="true">Labels</button>
+            <span id="cvd-status">Standby</span>
+          </div>
+          <div id="cvd-chamber-art" class="chamber-art"></div>
+        </div>
+        <div class="chamber-footer">
+          <div class="legend" id="cvd-legend"></div>
+        </div>
+      </section>
+      <section class="panel results cvd-results" aria-labelledby="cvd-results-title">
+        <div class="panel-header"><h2 id="cvd-results-title">Film &amp; diagnostics</h2><span id="cvd-plot-meta" class="section-meta"></span></div>
+        <nav class="seg plot-nav" id="cvd-plot-nav" aria-label="CVD film and diagnostics views">
+          <button type="button" data-cvd-plot="sequence" aria-pressed="false" hidden>Pulse sequence</button>
+          <button type="button" data-cvd-plot="source" aria-pressed="false">Source</button>
+          <button type="button" data-cvd-plot="growth" aria-pressed="false">Growth</button>
+          <button type="button" data-cvd-plot="regime" aria-pressed="true">Regime</button>
+          <button type="button" data-cvd-plot="boundary" aria-pressed="false">Boundary layer</button>
+          <button type="button" data-cvd-plot="profile" aria-pressed="false">Profile</button>
+          <button type="button" data-cvd-plot="coverage" aria-pressed="false">Step coverage</button>
+          <button type="button" data-cvd-plot="morphology" aria-pressed="false">Morphology</button>
+          <button type="button" data-cvd-plot="lightbox" aria-pressed="false">Lightbox</button>
+        </nav>
+        <div id="cvd-graphic" class="graphic"></div>
+        <div id="cvd-extra" class="cvd-extra"></div>
+        <p id="cvd-caption" class="plot-caption"></p>
+      </section>
+    </div>
+    <dl id="cvd-metrics" class="metrics" aria-label="Live CVD readings"></dl>
+    <div class="experiment-bar" id="cvd-experiment-bar">
+      <nav class="seg" id="cvd-mode" aria-label="CVD simulation mode">
+        <button type="button" data-cvd-mode="preview" aria-pressed="true">Preview</button>
+        <button type="button" data-cvd-mode="growth" aria-pressed="false">Growth</button>
+      </nav>
+      <label id="cvd-duration" class="preview-duration">
+        <span id="cvd-duration-label">Process time</span><input id="cvd-time" type="range" min="1" max="120" step="1" value="30" aria-valuetext="30 minutes"><output for="cvd-time" id="cvd-time-value">30 min</output>
+      </label>
+      <div class="transport" id="cvd-transport" hidden>
+        <button id="cvd-run" class="button primary" type="button">Run</button>
+        <button id="cvd-reset" class="button" type="button">Reset</button>
+        <progress id="cvd-progress" max="1" value="0" aria-label="Process progress"></progress>
+        <span id="cvd-clock" class="clock">0 / 30 min</span>
+      </div>
+    </div>
+  </main>
+
+  <main id="wet" class="lab cvd-lab wet-lab" hidden>
+    <div class="lab-top">
+      <div>
+        <p class="eyebrow" id="wet-title" tabindex="-1">The Wet Lab (liquid phase)</p>
+        <h1 id="wet-method-title"></h1>
+      </div>
+      <nav class="seg technique-nav" id="wet-techniques" aria-label="Liquid-phase technique"></nav>
+    </div>
+    <p id="wet-summary" class="summary"></p>
+    <nav class="seg mobile-nav cvd-mobile-nav" id="wet-mobile-nav" aria-label="Workspace view">
+      <button type="button" data-cvd-mobile="settings" aria-pressed="false">Settings</button>
+      <button type="button" data-cvd-mobile="chamber" aria-pressed="true">Bath</button>
+      <button type="button" data-cvd-mobile="plots" aria-pressed="false">Film &amp; diagnostics</button>
+    </nav>
+    <div class="workspace" id="wet-workspace" data-mobile="chamber">
+      <section class="panel controls" aria-labelledby="wet-controls-title">
+        <div class="panel-header"><h2 id="wet-controls-title">Process settings</h2><div class="control-actions"><button id="wet-reset-recipe" class="button" type="button" title="Restore the published process conditions">Published recipe</button></div></div>
+        <div id="wet-settings" class="process-settings">
+          <label class="setting-select method-control"><span>Method</span><select id="wet-method"></select></label>
+          <label class="setting-select"><span>Bath and film</span><select id="wet-recipe"></select></label>
+          <p id="wet-reaction" class="cvd-reaction"></p>
+          <div id="wet-options" class="cvd-options"></div>
+          <fieldset class="source-settings">
+            <legend>Process parameters</legend>
+            <div id="wet-sliders" class="source-sliders"></div>
+          </fieldset>
+          <label class="setting-select"><span>Substrate</span><select id="wet-substrate"></select></label>
+          <label class="setting-select" id="wet-oxide-control" hidden><span>Thermal oxide thickness</span><select id="wet-oxide"></select></label>
+        </div>
+        <p class="hardware-note" id="wet-hardware"></p>
+        <div id="wet-recipe-info" class="recipe-info"></div>
+      </section>
+      <section class="panel chamber" aria-labelledby="wet-chamber-title">
+        <div class="panel-header"><h2 id="wet-chamber-title">Bath</h2><span class="section-meta">Schematic</span></div>
+        <div class="chamber-stage">
+          <div class="chamber-tools">
+            <button type="button" id="wet-labels" aria-controls="wet-chamber-art" aria-pressed="true">Labels</button>
+            <span id="wet-status">Standby</span>
+          </div>
+          <div id="wet-chamber-art" class="chamber-art"></div>
+        </div>
+        <div class="chamber-footer">
+          <div class="legend" id="wet-legend"></div>
+        </div>
+      </section>
+      <section class="panel results cvd-results" aria-labelledby="wet-results-title">
+        <div class="panel-header"><h2 id="wet-results-title">Film &amp; diagnostics</h2><span id="wet-plot-meta" class="section-meta"></span></div>
+        <nav class="seg plot-nav" id="wet-plot-nav" aria-label="Film and diagnostics views"></nav>
+        <nav class="seg wet-finish" id="wet-finish" aria-label="Colouring stage" hidden></nav>
+        <div id="wet-graphic" class="graphic"></div>
+        <div id="wet-extra" class="cvd-extra"></div>
+        <p id="wet-caption" class="plot-caption"></p>
+      </section>
+    </div>
+    <dl id="wet-metrics" class="metrics" aria-label="Live Wet Lab readings"></dl>
+    <div class="experiment-bar" id="wet-experiment-bar">
+      <nav class="seg" id="wet-mode" aria-label="Wet Lab simulation mode">
+        <button type="button" data-wet-mode="preview" aria-pressed="true">Preview</button>
+        <button type="button" data-wet-mode="growth" aria-pressed="false">Growth</button>
+      </nav>
+      <label id="wet-duration" class="preview-duration">
+        <span id="wet-duration-label">Process time</span><input id="wet-time" type="range" min="1" max="120" step="1" value="30" aria-valuetext="30 minutes"><output for="wet-time" id="wet-time-value">30 min</output>
+      </label>
+      <div class="transport" id="wet-transport" hidden>
+        <button id="wet-run" class="button primary" type="button">Run</button>
+        <button id="wet-reset" class="button" type="button">Reset</button>
+        <progress id="wet-progress" max="1" value="0" aria-label="Process progress"></progress>
+        <span id="wet-clock" class="clock">0 / 30 min</span>
+      </div>
+    </div>
+  </main>
+
+  <main id="char" class="lab cvd-lab chr-lab" hidden>
+    <div class="lab-top">
+      <div>
+        <p class="eyebrow" id="char-title" tabindex="-1">The Inspection Room (characterisation)</p>
+        <h1 id="chr-method-title"></h1>
+      </div>
+      <nav class="seg technique-nav" id="chr-techniques" aria-label="Characterisation technique"></nav>
+    </div>
+    <p id="chr-summary" class="summary"></p>
+    <nav class="seg mobile-nav cvd-mobile-nav" id="chr-mobile-nav" aria-label="Workspace view">
+      <button type="button" data-cvd-mobile="settings" aria-pressed="false">Settings</button>
+      <button type="button" data-cvd-mobile="chamber" aria-pressed="true">Instrument</button>
+      <button type="button" data-cvd-mobile="plots" aria-pressed="false">Data &amp; analysis</button>
+    </nav>
+    <div class="workspace" id="chr-workspace" data-mobile="chamber">
+      <section class="panel controls" aria-labelledby="chr-controls-title">
+        <div class="panel-header"><h2 id="chr-controls-title">Measurement settings</h2></div>
+        <div id="chr-settings" class="process-settings">
+          <label class="setting-select method-control"><span>Method</span><select id="chr-method"></select></label>
+          <label class="setting-select"><span>Sample</span><select id="chr-sample"></select></label>
+          <p id="chr-sample-note" class="cvd-reaction chr-sample-note"></p>
+          <div id="chr-options" class="cvd-options"></div>
+          <fieldset class="source-settings" id="chr-instrument">
+            <legend>Instrument</legend>
+            <div id="chr-sliders" class="source-sliders"></div>
+          </fieldset>
+          <fieldset class="source-settings chr-model" id="chr-model" hidden>
+            <legend>Layer model</legend>
+            <div id="chr-model-sliders" class="source-sliders"></div>
+            <div class="chr-fit-actions"><button id="chr-fit" class="button primary" type="button">Fit</button><button id="chr-model-reset" class="button" type="button">Start again</button></div>
+            <p id="chr-model-error" class="chr-model-error"></p>
+          </fieldset>
+        </div>
+        <p class="hardware-note" id="chr-hardware"></p>
+      </section>
+      <section class="panel chamber" aria-labelledby="chr-chamber-title">
+        <div class="panel-header"><h2 id="chr-chamber-title">Instrument</h2><span class="section-meta">Schematic, not to scale</span></div>
+        <div class="chamber-stage">
+          <div class="chamber-tools">
+            <button type="button" id="chr-labels" aria-controls="chr-bench-art" aria-pressed="true">Labels</button>
+            <span id="chr-status">Ready</span>
+          </div>
+          <div id="chr-bench-art" class="chamber-art"></div>
+        </div>
+      </section>
+      <section class="panel results cvd-results" aria-labelledby="chr-results-title">
+        <div class="panel-header"><h2 id="chr-results-title">Data &amp; analysis</h2><span id="chr-plot-meta" class="section-meta"></span></div>
+        <nav class="seg plot-nav" id="chr-plot-nav" aria-label="Data and analysis views"></nav>
+        <div id="chr-graphic" class="graphic"></div>
+        <div id="chr-extra" class="cvd-extra"></div>
+        <p id="chr-caption" class="plot-caption"></p>
+        <details class="chr-sources"><summary>Sources</summary><div id="chr-source-list"></div></details>
+      </section>
+    </div>
+    <dl id="chr-metrics" class="metrics" aria-label="Measurement results"></dl>
+    <div class="experiment-bar" id="chr-experiment-bar">
+      <span id="chr-experiment-sample" class="chr-experiment-sample"></span>
+      <div class="transport" id="chr-transport">
+        <button id="chr-measure" class="button primary" type="button">Measure</button>
+        <progress id="chr-progress" max="1" value="1" aria-label="Measurement progress"></progress>
+        <span id="chr-clock" class="clock">Data shown</span>
+      </div>
+    </div>
+  </main>
+
   %%THEORY.HTML%%
   %%STOCKER.HTML%%
 
@@ -262,11 +514,21 @@
   %%MICROSCOPE.MJS%%
   %%OPTICS.MJS%%
   %%LIGHTBOX.MJS%%
+  %%FILM-VIEWS.MJS%%
   %%ZONES.MJS%%
   %%WAFER-DATA.MJS%%
   %%WAFER-GRAPHS.MJS%%
   %%STOCKER.MJS%%
   %%APP.MJS%%
+  %%CVD-MODEL.MJS%%
+  %%CVD-CHAMBER.MJS%%
+  %%CVD-APP.MJS%%
+  %%WET-MODEL.MJS%%
+  %%WET-CELL.MJS%%
+  %%WET-APP.MJS%%
+  %%CHAR-MODEL.MJS%%
+  %%CHAR-BENCH.MJS%%
+  %%CHAR-APP.MJS%%
   </script>
 </body>
 </html>

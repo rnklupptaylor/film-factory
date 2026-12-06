@@ -210,10 +210,11 @@ export function zoneModel(config, settings, sample) {
     steel: 'Surface finish and oxide on stainless steel can influence nucleation.',
     polycarbonate: 'Polycarbonate surface treatment and temperature can change nucleation and adhesion.',
     kapton: 'Surface treatment of polyimide can change nucleation and adhesion.',
+    thermal: 'Thermal oxide is a smooth amorphous SiO₂ surface. Early growth depends on wetting, as on glass.',
   };
   const context = substrate.hot ? 'Above the substrate thermal reference.'
     : island ? 'Ag or Au can nucleate as islands on oxide surfaces.'
-    : supportContext[settings.wafer] ?? supportContext.silicon;
+    : supportContext[settings.wafer] ?? (settings.wafer.startsWith('sio2-') ? supportContext.thermal : supportContext.silicon);
   if (island && !substrate.hot) model.links.push(['Island growth study', 'https://www.sciencedirect.com/science/article/pii/0169433286900590']);
   if (config.family === 'evaporation' && film.name === 'Aluminium' && substrate.oxide) {
     model.links.push(['Evaporated Al on glass and Si', 'https://doi.org/10.5755/j01.ms.18.4.3088']);

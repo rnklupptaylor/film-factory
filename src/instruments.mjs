@@ -6,6 +6,10 @@ export const SUBSTRATES = {
   silica: { name: 'Fused silica · HPFS 7980', limit: 1166.15, basis: 'Manufacturer strain point, 893 °C', affinity: .32, oxide: true, url: 'https://www.corning.com/media/worldwide/csm/documents/HPFS_Product_Brochure_All_Grades_2022_6.pdf' },
   steel: { name: '304 stainless steel', limit: 1673.15, basis: 'Bottom of the bulk melting range, approximately 1400 °C', affinity: .66, url: 'https://www.atimaterials.com/Products/Documents/datasheets/stainless-specialty-steel/austenitic/ati_302_304_304l_305_tds_en4_v1.pdf' },
   polycarbonate: { name: 'Polycarbonate · Makrolon 6487', limit: 388.15, basis: 'Tensile impact strength relative temperature index at 1.5 mm, 115 °C', affinity: .38, url: 'https://solutions.covestro.com/en/products/makrolon/makrolon-6487_000000000000952807' },
+  // Silicon with a thermally grown oxide; the key carries the oxide thickness in nm.
+  ...Object.fromEntries([100, 300, 500, 1000].map((nm) => [`sio2-${nm}`, { name: `Silicon with ${nm} nm thermal SiO₂`, limit: 1687,
+    basis: 'Melting point of the silicon wafer. The thermal oxide is stable far above this app’s substrate temperatures', affinity: .34, oxide: true, thermalOxide: nm,
+    url: 'https://periodic-table.rsc.org/element/14/Silicon' }])),
   kapton: { name: 'Polyimide film · Kapton HN', limit: 633.15, basis: 'Lower end of the manufacturer’s glass-transition range, 360 °C', affinity: .44, url: 'https://www.dupont.com/content/dam/dupont/amer/us/en/ei-transformation/public/documents/en/EI-10206-Kapton-HN-Data-Sheet.pdf' },
 };
 
