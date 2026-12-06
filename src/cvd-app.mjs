@@ -2,7 +2,7 @@ import { CVD_TECHNIQUES, CVD_METHODS, CVD_RECIPES, CVD_SOURCES, CVD_SNO2_DOPING,
   cvdStepCoverage, cvdTrenchProfile, cvdFlowProfile, cvdTemperatureRange, cvdTmgaVapourPressure, cvdLangDiameter, cvdFilamentEfficiency,
   cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions, cvdAldExposureFactor, cvdThermalRoute, cvdThermalRatio, CVD_THERMO, CVD_RECIPE_THERMO, cvdGibbs, CVD_SUBSTRATE_LIMITS, CVD_VAPOUR, cvdVapourPressure, cvdPrecursorCard } from './cvd-model.mjs';
 import { LabFilmViews, labFilmSegments, labHexColour, recipeInfoMarkup } from './film-views.mjs';
-import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdAldDisplayPhase } from './cvd-chamber.mjs';
+import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdAldDisplayPhase, CVD_ALD_DISPLAY_CYCLE } from './cvd-chamber.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
 import { THERMAL_OXIDE_NM, stackColour, stackColourCSS } from './optics.mjs';
 
@@ -120,16 +120,22 @@ function cvdLab() {
   // shown as a still picture otherwise. ALD shows one slowed-down cycle.
   // Like the Atom Shop, a run started by the user always animates (the system
   // reduced-motion setting is not applied to the teaching animation).
+  // In Growth mode the feed lines start empty; Run opens the gas and the
+  // molecules flow in from the supply. Time is counted from that moment, so an
+  // ALD run starts with the precursor pulse.
   const moving = () => running;
-  const moleculeTime = () => moving() ? performance.now() / 1000 : isAld() ? 1.2 : 1.7;
+  let feedStart = null; // page clock (s) when the gas was turned on
+  const moleculeTime = () => moving() ? performance.now() / 1000 - (feedStart ?? 0) : isAld() ? 1.2 : 1.7;
+  const fedFor = () => moving() && feedStart !== null ? performance.now() / 1000 - feedStart
+    : mode === 'growth' && elapsed === 0 ? 0 : Infinity;
   function renderMolecules() {
     const layer = document.getElementById('cvd-molecules');
-    if (layer) layer.innerHTML = cvdMoleculesMarkup(settings, rates, moleculeTime(), method);
+    if (layer) layer.innerHTML = cvdMoleculesMarkup(settings, rates, moleculeTime(), method, fedFor());
   }
   function renderChamber() {
     const art = $('cvd-chamber-art');
     const t = moleculeTime();
-    art.innerHTML = cvdChamberMarkup(settings, rates, filmColour(), { animate: moving(), phase: running && isAld() ? cvdAldDisplayPhase(t) : null, t });
+    art.innerHTML = cvdChamberMarkup(settings, rates, filmColour(), { animate: moving(), phase: running && isAld() ? cvdAldDisplayPhase(t) : null, t, fed: fedFor() });
     // A redrawn SVG restarts its SMIL clock; continue from the page clock so bubbles and stirrers keep moving smoothly.
     art.querySelector('svg')?.setCurrentTime?.(performance.now() / 1000);
     art.classList.toggle('hide-labels', !labels);
@@ -173,6 +179,7 @@ function cvdLab() {
     ? `<a href="${s.href}" target="_blank" rel="noopener noreferrer">${s.label}</a>` : `<span>${s.label}</span>`).join('')}</p>`;
 
   const PLOTS = {
+    sequence: { title: 'Pulse sequence', show: () => isAld() },
     source: { title: 'Source', show: () => true },
     growth: { title: 'Growth', show: () => true },
     regime: { title: 'Regime', show: () => true },
@@ -197,7 +204,7 @@ function cvdLab() {
     renderPlotNav();
     if (plot === 'morphology' || plot === 'lightbox') { renderFilmView(); return; }
     views?.hide();
-    const view = { source: sourceView, growth: growthView, regime: regimeView, boundary: boundaryView, profile: profileView, coverage: coverageView }[plot]();
+    const view = { sequence: sequenceView, source: sourceView, growth: growthView, regime: regimeView, boundary: boundaryView, profile: profileView, coverage: coverageView }[plot]();
     $('cvd-plot-meta').textContent = view.meta ?? '';
     $('cvd-graphic').innerHTML = view.markup ?? '';
     $('cvd-graphic').hidden = !view.markup;
@@ -642,6 +649,76 @@ function cvdLab() {
       <p class="cvd-chart-note">ΔG = ΔH° − TΔS° from NIST-JANAF data at 298 K; K = exp(−ΔG/RT). ΔG &lt; 0 means the reaction can run, not that it is fast: the kinetics (activation energy Eₐ) decide the growth rate.</p>${sources(['janaf'])}</details>`;
   }
 
+  // ALD valve sequence from the settings. During a run it scrolls in step with
+  // the slowed-down chamber animation (one cycle per CVD_ALD_DISPLAY_CYCLE s).
+  let sequenceClock = 0; // display seconds since the gas was turned on
+  function sequenceView() {
+    const recipe = rates.recipe;
+    const durations = [settings.pulseA, settings.purgeA, settings.pulseB, settings.purgeB];
+    const starts = durations.map((_, i) => durations.slice(0, i).reduce((a, b) => a + b, 0));
+    const T = rates.cycleTime;
+    if (running) sequenceClock = moleculeTime();
+    const active = mode === 'growth' && elapsed > 0;
+    const tau = active ? sequenceClock : 0;
+    const per = CVD_ALD_DISPLAY_CYCLE / 4;
+    const cycle = Math.floor(tau / CVD_ALD_DISPLAY_CYCLE), k = Math.min(3, Math.floor((tau % CVD_ALD_DISPLAY_CYCLE) / per));
+    const now = cycle * T + starts[k] + ((tau % per) / per) * durations[k];
+    const W = 2.2 * T, from = Math.max(0, now - 0.35 * W), to = from + W;
+    const x0 = 96, x1 = 372, px = (t) => x0 + (x1 - x0) * (t - from) / W;
+    const rows = [
+      { label: recipe.precursor, step: 0, y: 58, colour: '#3f8fd8' },
+      { label: 'N₂ purge', step: [1, 3], y: 104, colour: 'var(--muted)' },
+      { label: recipe.second ?? 'H₂O', step: 2, y: 150, colour: '#3fbf9a' },
+    ];
+    const h = 26;
+    let blocks = '', marks = '', notes = '';
+    const firstCycle = Math.max(0, Math.floor(from / T)), lastCycle = Math.ceil(to / T);
+    for (let n = firstCycle; n <= lastCycle; n++) {
+      const c0 = n * T;
+      if (c0 >= from && c0 <= to) marks += `<path d="M${px(c0).toFixed(1)} 40V246" class="cvd-seq-cycle"/>`;
+      rows.forEach((row) => {
+        for (const i of [row.step].flat()) {
+          const a = c0 + starts[i], b = a + durations[i];
+          if (b < from || a > to) continue;
+          const xa = px(Math.max(a, from)), xb = Math.max(xa + 2.5, px(Math.min(b, to)));
+          blocks += `<rect x="${xa.toFixed(1)}" y="${row.y - h}" width="${(xb - xa).toFixed(1)}" height="${h}" rx="1.5" fill="${row.colour}" class="cvd-seq-pulse${now >= a && now < b && active ? ' on' : ''}"/>`;
+          if (n === firstCycle && i !== 3) notes += `<text class="cvd-seq-dur" x="${(xa + 3).toFixed(1)}" y="${row.y - h - 4}">${num(durations[i], durations[i] < 1 ? 3 : 1)} s</text>`;
+        }
+      });
+    }
+    // Film: one growth-per-cycle step at the end of each H₂O pulse.
+    const film = [];
+    const fy = (m) => 236 - 34 * Math.min(1, m / Math.max(1, Math.ceil(to / T) - firstCycle + 1));
+    let m = 0;
+    film.push([px(from), fy(0)]);
+    for (let n = firstCycle; n <= lastCycle; n++) {
+      const tEnd = n * T + starts[2] + durations[2];
+      if (tEnd < from) continue;
+      if (tEnd > to) break;
+      film.push([px(tEnd), fy(m)]); m++; film.push([px(tEnd), fy(m)]);
+    }
+    film.push([px(to), fy(m)]);
+    const tick = [0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300].find((s) => W / s <= 6) ?? 600;
+    let axis = '';
+    for (let t = Math.ceil(from / tick) * tick; t <= to + 1e-9; t += tick) axis += `<path d="M${px(t).toFixed(1)} 246v5" stroke="var(--muted)"/><text x="${px(t).toFixed(1)}" y="266" text-anchor="middle">${num(t, 1)}</text>`;
+    const cursor = active ? `<path d="M${px(now).toFixed(1)} 34V246" class="cvd-seq-now"/>` : '';
+    const markup = `<svg class="chart cvd-sequence" viewBox="0 0 390 295" role="img" aria-label="ALD valve sequence: ${recipe.precursor} pulse ${durations[0]} s, purge ${durations[1]} s, ${recipe.second ?? 'H₂O'} pulse ${durations[2]} s, purge ${durations[3]} s">
+      <text class="major" x="11" y="19">Valves open</text>
+      ${rows.map((r) => `<text class="cvd-seq-label" x="${x0 - 8}" y="${r.y - h / 2 + 4}" text-anchor="end">${r.label}</text><path d="M${x0} ${r.y}H${x1}" stroke="var(--line)"/>`).join('')}
+      <text class="cvd-seq-label" x="${x0 - 8}" y="226" text-anchor="end">Film</text>
+      ${marks}${blocks}${notes}
+      <path d="${film.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}" class="cvd-seq-film"/>
+      <path d="M${x0} 246H${x1}" stroke="var(--muted)" opacity=".55"/>${axis}${cursor}
+      <text class="major" x="${(x0 + x1) / 2}" y="286" text-anchor="middle">Process time t (s)</text>
+    </svg>`;
+    return {
+      meta: active ? (running ? 'Running' : 'Paused') : 'Settings',
+      markup,
+      caption: `One cycle: ${recipe.precursor} ${num(durations[0], 3)} s, purge ${num(durations[1], 1)} s, ${recipe.second ?? 'H₂O'} ${num(durations[2], 3)} s, purge ${num(durations[3], 1)} s = ${num(T, 1)} s, adding ${num(rates.gpc, 3)} nm. `
+        + `Dashed lines mark the start of each cycle. Pulses are short compared with the purges, so they are drawn at least 2.5 px wide.${active ? ' During a run the diagram follows the slowed-down chamber animation.' : mode === 'growth' ? ' Press Run to step through the cycles.' : ''}`,
+    };
+  }
+
   function aldTiming() {
     const parts = [['A', settings.pulseA, rates.recipe.precursor], ['P1', settings.purgeA, 'Purge'], ['B', settings.pulseB, 'H₂O'], ['P2', settings.purgeB, 'Purge']];
     const total = parts.reduce((s, p) => s + p[1], 0);
@@ -683,7 +760,7 @@ function cvdLab() {
     renderClock();
     renderMetrics();
     if (now - lastChamber > 500 || !running) { renderChamber(); lastChamber = now; } else renderMolecules();
-    if (plot === 'growth' || plot === 'profile' || !running) renderPlot();
+    if (plot === 'growth' || plot === 'profile' || plot === 'sequence' || !running) renderPlot();
     renderRecipeInfo();
     if (running) requestAnimationFrame(frame);
   }
@@ -691,13 +768,14 @@ function cvdLab() {
   function run() {
     if (running) { pause(); return; }
     if (elapsed >= plannedMinutes() - 1e-9) resetRun();
+    if (elapsed === 0 || feedStart === null) feedStart = performance.now() / 1000;
     running = true;
     lastFrame = performance.now();
     renderChamber();
     requestAnimationFrame(frame);
   }
   function pause() { running = false; renderClock(); renderChamber(); }
-  function resetRun() { running = false; elapsed = 0; grown = 0; history = [[0, 0]]; renderClock(); update(); }
+  function resetRun() { running = false; feedStart = null; sequenceClock = 0; elapsed = 0; grown = 0; history = [[0, 0]]; renderClock(); update(); }
 
   // ---------------------------------------------------------------- choices
   function chooseRecipe(next, keepSubstrate = true) {

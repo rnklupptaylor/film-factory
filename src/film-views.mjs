@@ -193,3 +193,77 @@ export function recipeInfoMarkup(rows, warnings = [], notes = [], sourcesHtml = 
   const noteList = notes.length ? `<ul class="cvd-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
   return `${warn}<details class="recipe-details"><summary>Film properties and sources</summary><dl class="cvd-readout wide">${list}</dl>${noteList}${sourcesHtml}</details>`;
 }
+
+// Tab bar of the Film & diagnostics panels: one line of tabs that scrolls
+// sideways. Arrow buttons appear only when the tabs do not fit; the tabs can
+// also be dragged with the mouse, swiped, or scrolled with the wheel. The
+// selected tab is kept in view. The nav element itself (ID, buttons) is unchanged.
+export function labTabCarousel(nav) {
+  if (nav.parentElement?.classList.contains('tab-carousel')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'tab-carousel';
+  const arrow = (dir, label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `tab-scroll ${dir}`;
+    b.setAttribute('aria-label', label);
+    b.tabIndex = -1; // the tabs themselves stay reachable with Tab
+    b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${dir === 'prev' ? 'M7.5 2.5 4 6l3.5 3.5' : 'M4.5 2.5 8 6 4.5 9.5'}"/></svg>`;
+    return b;
+  };
+  const prev = arrow('prev', 'Show earlier views'), next = arrow('next', 'Show more views');
+  nav.before(wrap);
+  wrap.append(prev, nav, next);
+  const update = () => {
+    const max = nav.scrollWidth - nav.clientWidth;
+    wrap.classList.toggle('overflowing', max > 2);
+    wrap.classList.toggle('at-start', nav.scrollLeft <= 1);
+    wrap.classList.toggle('at-end', nav.scrollLeft >= max - 1);
+    prev.disabled = nav.scrollLeft <= 1;
+    next.disabled = nav.scrollLeft >= max - 1;
+  };
+  const reveal = () => {
+    const tab = nav.querySelector('button[aria-pressed="true"]:not([hidden])');
+    if (!tab) return;
+    const left = tab.offsetLeft - nav.offsetLeft, right = left + tab.offsetWidth;
+    const pad = 28;
+    if (left < nav.scrollLeft + pad) nav.scrollTo({ left: Math.max(0, left - pad), behavior: 'smooth' });
+    else if (right > nav.scrollLeft + nav.clientWidth - pad) nav.scrollTo({ left: right - nav.clientWidth + pad, behavior: 'smooth' });
+  };
+  const page = (sign) => nav.scrollBy({ left: sign * Math.max(80, nav.clientWidth * .7), behavior: 'smooth' });
+  prev.addEventListener('click', () => page(-1));
+  next.addEventListener('click', () => page(1));
+  nav.addEventListener('scroll', update, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { update(); reveal(); }).observe(nav);
+  new MutationObserver(() => { update(); reveal(); }).observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
+  // Vertical wheel over the tabs scrolls them sideways.
+  nav.addEventListener('wheel', (event) => {
+    if (!wrap.classList.contains('overflowing') || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    nav.scrollLeft += event.deltaY;
+  }, { passive: false });
+  // Mouse drag; a drag does not count as a click on a tab.
+  let drag = null;
+  nav.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !wrap.classList.contains('overflowing')) return;
+    drag = { x: event.clientX, left: nav.scrollLeft, moved: false, id: event.pointerId };
+  });
+  nav.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; nav.setPointerCapture(drag.id); nav.classList.add('dragging'); }
+    if (drag.moved) nav.scrollLeft = drag.left - dx;
+  });
+  const end = () => {
+    if (!drag) return;
+    if (drag.moved) {
+      nav.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true });
+      setTimeout(() => nav.classList.remove('dragging'), 0);
+    }
+    drag = null;
+  };
+  nav.addEventListener('pointerup', end);
+  nav.addEventListener('pointercancel', end);
+  update();
+  return wrap;
+}

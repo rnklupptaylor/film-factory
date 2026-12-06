@@ -350,7 +350,8 @@ function cvdDrawAld(s, r, film, recipe, anim, phase) {
   return cvdDrawColdChamber(s, r, film, { title: 'ALD chamber', heater: `${cvdFmt(s.T)} °C chuck`, extra, inlet: 'Gas distribution', feeds, p: 1 });
 }
 
-export function cvdChamberMarkup(settings, rates, filmColour, { animate = false, phase = null, t = 1.7 } = {}) {
+// fed: seconds since the gas feed was opened (Infinity: lines already full, 0: empty).
+export function cvdChamberMarkup(settings, rates, filmColour, { animate = false, phase = null, t = 1.7, fed = Infinity } = {}) {
   const recipe = rates.recipe;
   const draw = {
     apcvd: cvdDrawApcvd, pecvd: cvdDrawPecvd, hwcvd: cvdDrawHwcvd, photo: cvdDrawPhoto, bubbler: cvdDrawBubbler,
@@ -358,7 +359,7 @@ export function cvdChamberMarkup(settings, rates, filmColour, { animate = false,
     lpcvd: settings.reactor === 'cold' ? cvdDrawLpcvdCold : cvdDrawLpcvdHot,
   }[recipe.method];
   return `<svg viewBox="0 0 620 465" role="img" aria-label="Schematic ${recipe.method} reactor with the gas molecules">${draw(settings, rates, filmColour, recipe, animate, phase)}
-    <defs>${cvdMoleculeGradients}</defs><g id="cvd-molecules" class="cvd-molecules" aria-hidden="true">${cvdMoleculesMarkup(settings, rates, t, recipe.method)}</g></svg>`;
+    <defs>${cvdMoleculeGradients}</defs><g id="cvd-molecules" class="cvd-molecules" aria-hidden="true">${cvdMoleculesMarkup(settings, rates, t, recipe.method, fed)}</g></svg>`;
 }
 
 // --- Molecules ----------------------------------------------------------------
@@ -636,7 +637,10 @@ function cvdReagentMarkup(geo, feed, species, i, role, u, t, reactFraction) {
   return markup;
 }
 
-export function cvdMoleculesMarkup(settings, rates, t, method) {
+// A molecule is drawn only once its trip started after the feed opened (age ≤ fed),
+// so the lines fill from the inlet when a run starts.
+export function cvdMoleculesMarkup(settings, rates, t, method, fed = Infinity) {
+  if (!(fed > 0)) return '';
   const recipe = rates.recipe;
   const species = recipe.species;
   const geo = species && cvdMoleculeGeometry(settings, method);
@@ -651,6 +655,7 @@ export function cvdMoleculesMarkup(settings, rates, t, method) {
     for (let i = 0; i < n; i++) {
       const period = 4.2 + cvdRand(i, 11);
       const q = ((t / period + cvdRand(i, 12)) % 1);
+      if (q * period > fed) continue;
       const path = [...route, ...geo.carrier(i)];
       const actAt = geo.act != null && activated ? cvdWaypointFraction(path, route.length + geo.act) : Infinity;
       const [x, y] = cvdAlong(path, q);
@@ -664,13 +669,14 @@ export function cvdMoleculesMarkup(settings, rates, t, method) {
       const role = i < 12 ? 'pre' : 'co';
       const start = (role === 'pre' ? 0 : 4) + 1.4 * cvdRand(i, 13);
       const local = ((tc - start) % CVD_ALD_DISPLAY_CYCLE + CVD_ALD_DISPLAY_CYCLE) % CVD_ALD_DISPLAY_CYCLE;
-      if (local < 3.6) reagents.push(cvdReagentMarkup(geo, feed, species, i, role, local / 3.6, t, .5));
+      if (local < 3.6 && local <= fed) reagents.push(cvdReagentMarkup(geo, feed, species, i, role, local / 3.6, t, .5));
     }
   } else {
     for (let i = 0; i < 18; i++) {
       const role = species.co && i % 3 === 2 ? 'co' : 'pre';
       const period = 5 + 1.4 * cvdRand(i, 14);
-      reagents.push(cvdReagentMarkup(geo, feed, species, i, role, (t / period + cvdRand(i, 15)) % 1, t, .65));
+      const u = (t / period + cvdRand(i, 15)) % 1;
+      if (u * period <= fed) reagents.push(cvdReagentMarkup(geo, feed, species, i, role, u, t, .65));
     }
   }
   return carriers.join('') + reagents.join('');

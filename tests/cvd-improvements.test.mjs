@@ -164,3 +164,15 @@ test('LPCVD polySi atmospheric comparison: same silane pressure, transport start
   assert.ok(atm(800).ratio > 1, 'mixed control by 800 °C');
   for (const T of [560, 620, 700, 800]) assert.ok(atm(T).vNmMin <= low(T).vNmMin, `atmospheric never faster at ${T} °C`);
 });
+
+test('Growth run: feed lines start empty and fill after the gas is turned on', async () => {
+  const { cvdMoleculesMarkup, cvdChamberMarkup } = await import('../src/cvd-chamber.mjs');
+  for (const id of ['siEpi', 'polySi', 'pecvdSiN', 'gaas', 'al2o3']) {
+    const settings = cvdNewSettings(id), rates = cvdRates(settings), method = CVD_RECIPES[id].method;
+    const count = (fed, t = 30) => (cvdMoleculesMarkup(settings, rates, t, method, fed).match(/<g /g) ?? []).length;
+    assert.equal(cvdMoleculesMarkup(settings, rates, 0.5, method, 0), '', `${id} empty`);
+    assert.ok(count(0.6, 0.6) < count(Infinity), `${id} partly filled`);
+    assert.ok(count(20, 20) > 0, `${id} filled`);
+    assert.doesNotMatch(cvdChamberMarkup(settings, rates, '#888', { fed: 0 }).split('id="cvd-molecules"')[1], /<circle/, `${id} chamber empty`);
+  }
+});

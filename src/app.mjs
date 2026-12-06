@@ -8,6 +8,7 @@ import { SUBSTRATES, substrateStatus, crystalReading, crystalFrequencyShift, gas
 import { growthConditions } from './microstructure.mjs';
 import { FilmMicroscope } from './microscope.mjs';
 import { FilmLightbox } from './lightbox.mjs';
+import { labTabCarousel } from './film-views.mjs';
 import { zoneDiagramMarkup, zoneModel } from './zones.mjs';
 import { waferCentre, waferIsClean, waferMaterialId } from './wafer-data.mjs';
 import { WaferStocker } from './stocker.mjs';
@@ -1013,6 +1014,7 @@ el('enlarge-chamber').addEventListener('click', (event) => {
   button.textContent = expanded ? 'Settings' : 'Expand';
 });
 el('close').addEventListener('click', () => el('dialog').close());
+document.querySelectorAll('.plot-nav').forEach(labTabCarousel);
 el('theme').addEventListener('click', () => {
   manualTheme = true;
   theme(document.documentElement.dataset.theme !== 'dark');
