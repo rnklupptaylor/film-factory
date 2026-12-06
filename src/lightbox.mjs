@@ -253,13 +253,19 @@ void main() {
     opacity *= 1. - texture2D(maskMap, .5 + .5*vec2(point.x, -point.y)).a;
   }
   float localRoughness = mix(substrateRoughness, min(.98,rough + .22*pit), opacity);
+  // Rayleigh criterion: a share exp(−(4πσ/λ)²) of the light stays in the mirror
+  // direction; the rest leaves as diffuse haze. Blue (450 nm) scatters more than
+  // red (650 nm): (550/λ)² = 0.72, 1, 1.49. filmState.w = (4πσ/550 nm)².
+  vec3 specular = exp(-opacity*filmState.w*vec3(.716,1.,1.494));
+  float specularL = dot(specular, vec3(.3,.45,.25));
+  float haze = 1. - specularL;
   vec3 filmTint = filmFinish.rgb;
   vec3 throughTint = vec3(1.);
   if (filmInterference > .5 && opacity > .0005) {
     vec3 reflectance = interferenceReflectance(thickness);
     // Rough or islanded films scatter light away from the mirror reflection,
     // so the interference colour fades towards the painted finish there.
-    float gate = opacity*(1. - smoothstep(.28,.60,localRoughness));
+    float gate = opacity*smoothstep(.05,.55,specularL)*(1. - .7*smoothstep(.15,.6,porosity));
     vec3 interference = opticsTint(reflectance);
     filmTint = mix(filmTint, interference, gate);
     throughTint = mix(vec3(1.), opticsTint(vec3(1.) - reflectance), gate);
@@ -271,19 +277,25 @@ void main() {
   vec3 reflection = reflect(ray,n);
   // Keep the clean mirror edge antialiased at the current pixel size.
   // Surface scatter broadens the analytic reflection without pixel noise.
-  float spread = 1.8/min(viewport.x,viewport.y) + .47*pow(localRoughness,1.55);
+  float spread = 1.8/min(viewport.x,viewport.y) + .30*pow(localRoughness,1.4);
   vec3 primaryAim = normalize(mix(vec3(-.38,.73,.60),vec3(-.92,.28,.39),raking));
   float key = panel(reflection,primaryAim,mix(vec2(.29,.145),vec2(.26,.06),raking),spread);
   float fill = panel(reflection,normalize(vec3(.67,-.23,.72)),vec2(.15,.42),spread*.9);
-  float gloss = 1.-localRoughness;
-  float sheen = gloss*gloss * (1.-.64*filmState.w*opacity);
+  // The specular share keeps a recognisable, blurred image of the lights; the
+  // haze goes into a broad, faint glow around them.
+  float baseGloss = 1.-substrateRoughness;
+  vec3 filmSheen = specular*(1.-.3*localRoughness)/(1.+1.5*spread);
+  vec3 sheenRGB = mix(vec3(baseGloss*baseGloss), filmSheen, opacity);
+  float sheen = dot(sheenRGB, vec3(.3,.45,.25));
+  float glow = panel(reflection,primaryAim,vec2(.29,.145),.95);
   vec3 f0 = mix(vec3(.045),tint,metallic);
   vec3 fresnel = f0 + (1.-f0)*pow(1.-facing,5.);
   vec3 reflected = vec3(.17,.21,.26)
-    + sheen*(key*vec3(3.1,3.0,2.77) + fill*vec3(1.28,1.45,1.72));
+    + sheenRGB*(key*vec3(3.1,3.0,2.77) + fill*vec3(1.28,1.45,1.72))
+    + opacity*haze*(.55*glow + .10)*vec3(.92,.98,1.06);
   float sideLight = .26+.56*max(0.,dot(n,primaryAim)) + .14*max(0.,n.z);
   vec3 diffuse = tint*sideLight*mix(.93,.31,metallic);
-  float blemish = 1. - opacity*((.40+.14*raking)*pit + (.24*porosity + .16*rough*rough)*mottling);
+  float blemish = 1. - opacity*((.40+.14*raking)*pit + .10*porosity*mottling);
   vec3 rgb = max(vec3(0.),(diffuse + reflected*fresnel)*blemish);
   rgb = rgb/(1.+.52*rgb);
   vec3 lit = pow(clamp(rgb,0.,1.),vec3(.4545));
@@ -527,7 +539,7 @@ export class FilmLightbox {
       gl.uniform1f(uniform.warp, severity);
       gl.uniform1f(uniform.substrateRoughness, substrateRoughness);
       gl.uniform1f(uniform.baseTransmission, transmission);
-      gl.uniform4f(uniform.filmState, roughness, coverage, voidFraction, -Math.expm1(-scatter));
+      gl.uniform4f(uniform.filmState, roughness, coverage, voidFraction, scatter);
     }
     this.schedule();
     this.active = undefined;
