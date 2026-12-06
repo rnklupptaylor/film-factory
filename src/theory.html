@@ -16,18 +16,18 @@
           <a href="#theory/cvd-stimulated">Stimulated CVD</a>
           <a href="#theory/cvd-delivery">Precursors and delivery</a>
           <a href="#theory/ald">ALD</a>
-          <a href="#theory/wet">Liquid phase</a>
-          <a href="#theory/plating">Electroplating</a>
-          <a href="#theory/anodising">Anodisation</a>
-          <a href="#theory/electroless">Electroless plating</a>
-          <a href="#theory/sol-gel">Sol-gel coating</a>
-          <a href="#theory/cbd">Chemical bath deposition</a>
-          <a href="#theory/char">Characterisation</a>
-          <a href="#theory/profilometry">Profilometry</a>
-          <a href="#theory/ellipsometry">Ellipsometry</a>
-          <a href="#theory/xray">XRR and XPS</a>
-          <a href="#theory/microscopy">SEM and AFM</a>
-          <a href="#theory/adhesion">Adhesion tests</a>
+          <a href="#theory/wet" data-lab="wet">Liquid phase</a>
+          <a href="#theory/plating" data-lab="wet">Electroplating</a>
+          <a href="#theory/anodising" data-lab="wet">Anodisation</a>
+          <a href="#theory/electroless" data-lab="wet">Electroless plating</a>
+          <a href="#theory/sol-gel" data-lab="wet">Sol-gel coating</a>
+          <a href="#theory/cbd" data-lab="wet">Chemical bath deposition</a>
+          <a href="#theory/char" data-lab="char">Characterisation</a>
+          <a href="#theory/profilometry" data-lab="char">Profilometry</a>
+          <a href="#theory/ellipsometry" data-lab="char">Ellipsometry</a>
+          <a href="#theory/xray" data-lab="char">XRR and XPS</a>
+          <a href="#theory/microscopy" data-lab="char">SEM and AFM</a>
+          <a href="#theory/adhesion" data-lab="char">Adhesion tests</a>
         </nav>
       </header>
 
@@ -57,7 +57,7 @@
         <h3>Temperature and electrical connections</h3>
         <p>A resistance heater behind the holder sets the substrate temperature <i>T</i><sub>s</sub>. Warmer surfaces often let newly arrived atoms move farther before they become trapped in the growing film. The holder thermocouple is a proxy for the substrate temperature. The two can differ in a real chamber. Each selectable substrate has a thermal reference with a stated basis. For example, a glass strain point and a polymer service limit describe different behaviours.</p>
         <h3>Silicon with thermal oxide</h3>
-        <p>Silicon wafers with a thermally grown SiO₂ layer, often 100–1000 nm thick, are a standard substrate in all three labs. The oxide insulates the film from the silicon, for example under polysilicon, gate electrodes and thin-film transistors, and it gives a smooth, amorphous surface on which films nucleate much as on glass. The wafer’s colour is an interference colour that changes with oxide thickness, so the Lightbox computes the reflection of the whole air/film/oxide/silicon stack. Choose the oxide thickness under the substrate list.</p>
+        <p>Silicon wafers with a thermally grown SiO₂ layer, often 100–1000 nm thick, are a standard substrate in every lab. The oxide insulates the film from the silicon, for example under polysilicon, gate electrodes and thin-film transistors, and it gives a smooth, amorphous surface on which films nucleate much as on glass. The wafer’s colour is an interference colour that changes with oxide thickness, so the Lightbox computes the reflection of the whole air/film/oxide/silicon stack. Choose the oxide thickness under the substrate list.</p>
         <p>Follow the electrical leads in the chamber to find the powered electrode and its return. A negatively biased electrode attracts positive ions. In a biased holder, the heater circuit has its own leads and is electrically isolated from the bias supply. In electron beam evaporation, the negative emitter sends electrons towards the grounded hearth.</p>
         <p class="theory-sources"><a href="https://www.leybold.com/de-de/knowledge/blog/vacuum-coating-sputter-technology" target="_blank" rel="noopener noreferrer">Leybold · Gas throughput and pumping</a><a href="https://www.schott.com/en-us/products/borofloat/technical-details" target="_blank" rel="noopener noreferrer">SCHOTT · BOROFLOAT 33 technical data</a><a href="https://www.lesker.com/newweb/process_manipulation/samplemanip_technicalnotes_1.cfm?pgid=0" target="_blank" rel="noopener noreferrer">Kurt J. Lesker · Heated platens and thermocouples</a></p>
       </section>
@@ -233,14 +233,14 @@
         <p class="theory-sources"><a href="https://doi.org/10.1038/s41598-022-09054-7" target="_blank" rel="noopener noreferrer">Kim et al. · Low-temperature Al₂O₃ ALD</a><a href="https://doi.org/10.1063/1.1940727" target="_blank" rel="noopener noreferrer">Puurunen · Surface chemistry of ALD</a><a href="https://doi.org/10.1021/cm0304546" target="_blank" rel="noopener noreferrer">Groner et al. · Low-temperature Al₂O₃ ALD</a><a href="https://doi.org/10.1002/cvde.200390005" target="_blank" rel="noopener noreferrer">Gordon et al. · Conformality of ALD</a><a href="https://www.engineering.upenn.edu/~nanosop/ALD_Recipes.htm" target="_blank" rel="noopener noreferrer">UPenn Singh Center · ALD recipes</a><a href="https://doi.org/10.3390/coatings11050542" target="_blank" rel="noopener noreferrer">Kinnunen et al. · ZnO ALD from DEZ and water</a></p>
       </section>
 
-      <section aria-labelledby="theory-wet">
+      <section aria-labelledby="theory-wet" data-lab="wet">
         <h2 id="theory-wet" tabindex="-1">Liquid-phase deposition</h2>
         <p>Films can also grow from a liquid at or near room temperature and without vacuum. In <strong>electrochemical</strong> methods an external current drives the reaction: electroplating reduces metal ions at the workpiece, the cathode, and anodisation oxidises the workpiece, the anode. In <strong>chemical</strong> methods the bath itself supplies the electrons or the reactants: electroless plating uses a reducing agent, displacement plating dissolves the substrate, and chemical bath deposition (CBD) and SILAR precipitate a compound slowly on the surface. In <strong>sol-gel coating</strong> a liquid film of a sol is applied by dipping or spinning, gels as it dries and is fired to an oxide. The equipment is simple, large and complex parts can be coated, and substrates stay cool. The price is careful bath control, chemical waste, and adhesion that depends strongly on how the surface was cleaned and activated.</p>
         <p>The Wet Lab uses the same panels as the Reaction Room. <strong>Preview</strong> shows the result of the chosen process time at once; <strong>Growth</strong> runs the process. <strong>Morphology</strong> and <strong>Lightbox</strong> reuse the Atom Shop's growth model and renderer with inputs mapped from the bath settings.</p>
         <p class="theory-sources"><a href="https://doi.org/10.1002/9780470602638" target="_blank" rel="noopener noreferrer">Schlesinger and Paunovic · Modern Electroplating</a></p>
       </section>
 
-      <section aria-labelledby="theory-plating">
+      <section aria-labelledby="theory-plating" data-lab="wet">
         <h2 id="theory-plating" tabindex="-1">Electroplating</h2>
         <h3>Faraday's law and current efficiency</h3>
         <p>The deposited mass is <i>m</i> = <i>MIt</i>/(<i>zF</i>), so a film of density ρ grows as <i>h</i> = ε<i>jMt</i>/(<i>zF</i>ρ). Part of the current evolves hydrogen instead of metal; the fraction that deposits metal is the current efficiency ε. In acid copper at 1 A/dm² copper grows by about 0.22 µm/min.</p>
@@ -259,7 +259,7 @@
         <p class="theory-sources"><a href="https://doi.org/10.1002/9780470602638" target="_blank" rel="noopener noreferrer">Schlesinger and Paunovic · Modern Electroplating</a><a href="https://doi.org/10.1016/j.mineng.2019.02.027" target="_blank" rel="noopener noreferrer">Kalliomäki et al. · Cu²⁺ diffusion and Nernst layer</a><span>Ibl · Surf. Technol. 10 (1980) 81</span><a href="https://www.nmfrc.org/files/pf/040102.html" target="_blank" rel="noopener noreferrer">Graves · Nickel plating primer</a><span>CRC Handbook of Chemistry and Physics</span></p>
       </section>
 
-      <section aria-labelledby="theory-anodising">
+      <section aria-labelledby="theory-anodising" data-lab="wet">
         <h2 id="theory-anodising" tabindex="-1">Anodisation</h2>
         <p>In anodisation the aluminium workpiece is the anode: 2 Al + 3 H₂O → Al₂O₃ + 6 H⁺ + 6 e⁻. The oxide grows both into and out of the original surface, so it adheres very well. In near-neutral electrolytes, such as ammonium tartrate or boric acid, the oxide does not dissolve and a dense <strong>barrier oxide</strong> grows until the field across it is too low to drive ions, about 1.3 nm per volt. In acids the oxide dissolves locally under the field and a <strong>porous oxide</strong> grows on a thin barrier layer. The interpore distance scales with the voltage, <i>D</i><sub>int</sub> ≈ 2.5 nm/V × <i>U</i>. In narrow voltage windows the pores order themselves into a hexagonal array: sulfuric acid 19–25 V, oxalic acid 40 V, phosphoric acid 160–195 V (Domagalski et al.). Ordering also needs pure aluminium and long anodising, or a two-step process.</p>
         <p>Sulfuric acid at about 1.5 A/dm² and 20 °C gives decorative and protective (type II) coatings; at about 0 °C and higher current density it gives thick, hard (type III) coatings. Sealing in hot water converts the pore walls to boehmite, AlOOH, which closes the pores (Ono and Asoh).</p>
@@ -279,7 +279,7 @@
         <p class="theory-sources"><a href="https://doi.org/10.3390/nano11020430" target="_blank" rel="noopener noreferrer">Domagalski, Xifre-Perez and Marsal · Nanoporous anodic alumina</a><span>Ono and Asoh · Corros. Sci. 181 (2021) 109221</span><a href="https://www.omya.com/Documents/Alu/Heubach%20ShadeCard%20Pigments%20Special%20Applications%20Sanodal%20Sanodure%20and%20Sanodye.pdf" target="_blank" rel="noopener noreferrer">Heubach · Sanodal, Sanodure and Sanodye shade card (2022)</a><a href="https://sterc.org/pdf/psf2001/01may104.pdf" target="_blank" rel="noopener noreferrer">Jozefowicz · Dyeing anodized aluminum (2001)</a><a href="https://nmfrc.org/pdf/psf2001/01jun58.pdf" target="_blank" rel="noopener noreferrer">Grubbs · Electrolytic coloring: a primer (2001)</a><a href="https://p2infohouse.org/ref/29/28190.pdf" target="_blank" rel="noopener noreferrer">Stiller · Coloring anodized aluminum</a><a href="https://patents.google.com/patent/US4042469A/en" target="_blank" rel="noopener noreferrer">US 4,042,469 · Gold electrolytic colouring</a><a href="https://patents.google.com/patent/US3788956A/en" target="_blank" rel="noopener noreferrer">US 3,788,956 · Nickel sulfamate colouring</a><span>Pearlstein · Plat. Surf. Finish. (Feb 1979)</span></p>
       </section>
 
-      <section aria-labelledby="theory-electroless">
+      <section aria-labelledby="theory-electroless" data-lab="wet">
         <h2 id="theory-electroless" tabindex="-1">Electroless and displacement plating</h2>
         <p>In <strong>electroless (autocatalytic) plating</strong> a reducing agent in the bath supplies the electrons. Its redox potential must be lower than that of the metal it reduces. The reaction runs only on a catalytic surface, which the deposit itself provides once it has started, so no power supply is needed and the film is very uniform, also in recesses and on non-conducting parts. The bath must be stable: metal particles that form in the solution make it decompose. Plastics are etched and activated with Sn/Pd before plating.</p>
         <p>Common reducing agents, with their standard potentials: sodium hypophosphite (Ni, Co; −1.57 V alkaline, −1.38 V acidic), sodium borohydride (Ni, Co; −1.24 V), dimethylamine borane (Ni, Cu, Ag; −1.18 V), hydrazine (Ni; −1.16 V) and formaldehyde (Cu, Ag; −1.11 V, alkaline).</p>
@@ -292,7 +292,7 @@
         <p class="theory-sources"><a href="https://www.tau.ac.il/~chemlaba/Files/Electroless/12777_01.pdf" target="_blank" rel="noopener noreferrer">Mallory · Fundamental aspects of electroless nickel plating</a><a href="https://doi.org/10.3390/ma16186116" target="_blank" rel="noopener noreferrer">Chintada et al. · Electroless Ni–P and Ni–B coatings</a><a href="https://doi.org/10.3390/coatings13020388" target="_blank" rel="noopener noreferrer">Gao et al. · Electroless Ni–P on PEEK</a></p>
       </section>
 
-      <section aria-labelledby="theory-sol-gel">
+      <section aria-labelledby="theory-sol-gel" data-lab="wet">
         <h2 id="theory-sol-gel" tabindex="-1">Sol-gel coating</h2>
         <p>A sol of metal alkoxides, such as tetraethyl orthosilicate (TEOS) or titanium isopropoxide, in alcohol hydrolyses and condenses into an oxide network: Si(OC₂H₅)₄ + 2 H₂O → SiO₂ + 4 C₂H₅OH overall. The water-to-alkoxide ratio <i>r</i> and the amount of alcohol set the gelation time: too little water slows hydrolysis, much water or alcohol dilutes the sol. For coating, the sol must stay liquid in its container but gel quickly once spread as a thin film. Acid catalysis gives weakly branched polymers that pack densely; base catalysis gives particles that pack with about 26–36 % porosity (Brinker et al.).</p>
         <h3>Dip coating</h3>
@@ -308,7 +308,7 @@
         <p class="theory-sources"><a href="https://brinkerlab.unm.edu/assets/publications/1991-publications/fundamentals-of-sol-gel-dip-coating-brinkerfundamentals1991.pdf" target="_blank" rel="noopener noreferrer">Brinker et al. · Fundamentals of sol-gel dip coating</a><span>Brinker and Scherer · Sol-Gel Science</span><span>Faustini et al. · J. Phys. Chem. C 114 (2010) 7637</span><a href="https://doi.org/10.1063/1.325357" target="_blank" rel="noopener noreferrer">Meyerhofer · Resist films by spinning</a><span>Kozuka · J. Sol-Gel Sci. Technol. 26 (2003) 681</span></p>
       </section>
 
-      <section aria-labelledby="theory-cbd">
+      <section aria-labelledby="theory-cbd" data-lab="wet">
         <h2 id="theory-cbd" tabindex="-1">Chemical bath deposition and SILAR</h2>
         <p>In chemical bath deposition the substrate sits in a dilute, warm solution in which a compound forms slowly. For CdS, ammonia complexes the cadmium as Cd(NH₃)<sub>n</sub>²⁺ and keeps the free Cd²⁺ concentration low, while thiourea releases sulfide slowly in alkaline solution: Cd(NH₃)₄²⁺ + SC(NH₂)₂ + 2 OH⁻ → CdS + CN₂H₂ + 4 NH₃ + 2 H₂O. Growth on the substrate competes with precipitation in the solution. Ion-by-ion growth gives dense, adherent films; when Cd(OH)₂ is strongly supersaturated, hydroxide clusters form and the films become rougher, and at even higher supersaturation powder precipitates. O'Brien and McAleese found that slight supersaturation with respect to Cd(OH)₂ helps good films. Growth is thermally activated, with <i>E</i><sub>a</sub> ≈ 85 kJ/mol, and stops when the bath is used up, at a few tens to about a hundred nanometres. CBD CdS is the buffer layer in CIGS and CdTe solar cells.</p>
         <p><strong>SILAR</strong> (successive ionic layer adsorption and reaction) separates the steps in time, like ALD in the gas phase: the substrate is dipped in the cation solution, rinsed, dipped in the anion solution and rinsed again. Growth is limited to the surface, about a nanometre or less per cycle. Short rinses leave loosely held ions that react as powder.</p>
@@ -319,7 +319,7 @@
         <p class="theory-sources"><a href="https://doi.org/10.1149/1.2221111" target="_blank" rel="noopener noreferrer">Ortega-Borges and Lincot · Mechanism of CdS CBD</a><a href="https://pubs.rsc.org/en/content/articlehtml/1998/jm/a804692a" target="_blank" rel="noopener noreferrer">O'Brien and McAleese · CBD of ZnS and CdS</a><a href="https://doi.org/10.3390/ijms12021293" target="_blank" rel="noopener noreferrer">Rizwan et al. · CdS by CBD</a><span>Pawar et al. · Curr. Appl. Phys. 11 (2011) 117</span></p>
       </section>
 
-      <section aria-labelledby="theory-char">
+      <section aria-labelledby="theory-char" data-lab="char">
         <h2 id="theory-char" tabindex="-1">Characterisation</h2>
         <p>Thin films are characterised for their geometry (thickness), morphology (roughness, defects, porosity), composition (chemical and phase), mechanical behaviour (adhesion) and function. A method can be destructive or non-destructive and gives bulk, local or interface data. Most methods are used ex situ, after deposition; during growth a quartz crystal microbalance is the usual monitor. The Inspection Room measures samples like those made in the other rooms, plus reference samples, with ten widely used methods.</p>
         <p>Each sample has a true structure that the instruments measure with realistic limits and noise. The nominal value is what the process aimed for; finding the real value is the task. For ellipsometry and X-ray reflectivity you build a layer model and fit it to the data, as in practice. <strong>Measure</strong> runs the acquisition with the instrument moving, so you can see what it does; the data are otherwise shown at once.</p>
@@ -327,7 +327,7 @@
         <p class="theory-sources"><span>Ohring · Materials Science of Thin Films, ch. 10: characterisation of thin films and surfaces (Academic Press 2002)</span></p>
       </section>
 
-      <section aria-labelledby="theory-profilometry">
+      <section aria-labelledby="theory-profilometry" data-lab="char">
         <h2 id="theory-profilometry" tabindex="-1">Profilometry and roughness</h2>
         <p>The most common roughness measures are the arithmetic average <i>R</i><sub>a</sub> = (1/<i>L</i>)∫|<i>z</i>(<i>x</i>)|d<i>x</i> and the root mean square <i>R</i><sub>q</sub> = √((1/<i>L</i>)∫<i>z</i>(<i>x</i>)²d<i>x</i>), after removing the mean line. <i>R</i><sub>a</sub> weights deviations linearly and is a stable process-control metric; <i>R</i><sub>q</sub> is the standard deviation of the heights and is preferred when rare high peaks or deep valleys matter. Areal versions are <i>S</i><sub>a</sub> and <i>S</i><sub>q</sub> (ISO 25178-2).</p>
         <h3>Stylus profilometry</h3>
@@ -341,7 +341,7 @@
         <p class="theory-sources"><a href="https://www.iso.org/standard/72226.html" target="_blank" rel="noopener noreferrer">ISO 21920-2 · Profile parameters</a><a href="https://www.bruker.com/en/products-and-solutions/test-and-measurement/stylus-profilometers/dektakxt.html" target="_blank" rel="noopener noreferrer">Bruker DektakXT</a><span>Johnson · Contact Mechanics</span><a href="https://doi.org/10.1007/978-3-642-12012-1_9" target="_blank" rel="noopener noreferrer">de Groot · Coherence scanning interferometry</a></p>
       </section>
 
-      <section aria-labelledby="theory-ellipsometry">
+      <section aria-labelledby="theory-ellipsometry" data-lab="char">
         <h2 id="theory-ellipsometry" tabindex="-1">Spectroscopic ellipsometry</h2>
         <p>Light in a medium is described by the complex refractive index, with refractive index <i>n</i> and extinction coefficient κ: the wavelength shortens and the amplitude decays as the wave travels. At each interface the Fresnel equations give the reflection coefficients <i>r̃</i><sub>p</sub> and <i>r̃</i><sub>s</sub> for light polarised parallel and perpendicular to the plane of incidence. A thin film adds multiple reflections with the film phase thickness β = 2π(<i>d</i>/λ)<i>n</i> cos θ<sub>1</sub>. An ellipsometer measures the ratio</p>
         <p class="theory-equation">ρ = <i>r̃</i><sub>p</sub>/<i>r̃</i><sub>s</sub> = tan Ψ e<sup><i>i</i>Δ</sup></p>
@@ -353,7 +353,7 @@
         <p class="theory-sources"><a href="https://doi.org/10.1002/9780470060193" target="_blank" rel="noopener noreferrer">Fujiwara · Spectroscopic Ellipsometry</a><a href="https://refractiveindex.info" target="_blank" rel="noopener noreferrer">refractiveindex.info</a></p>
       </section>
 
-      <section aria-labelledby="theory-xray">
+      <section aria-labelledby="theory-xray" data-lab="char">
         <h2 id="theory-xray" tabindex="-1">X-ray reflectivity and XPS</h2>
         <h3>X-ray reflectivity</h3>
         <p>XRR uses the set-up of X-ray diffraction at very small angles and gives the thickness (0.5–400 nm), the electron density and the surface and interface roughness of each layer. The scattering vector is <i>Q</i> = 4π sin θ/λ. Below the critical angle θ<sub>c</sub> = √(2δ), all X-rays are reflected; above it the reflectivity falls steeply. Interference between the surface and the interfaces gives Kiessig fringes with spacing Δ(2θ) ≈ λ/<i>d</i>, finer for thicker films. Lower density gives a smaller θ<sub>c</sub> and a faster decay; surface roughness damps the fringes and steepens the decay. As in ellipsometry, a model is fitted, with the Parratt recursion for several interfaces.</p>
@@ -366,7 +366,7 @@
         <p class="theory-sources"><a href="https://doi.org/10.1103/PhysRev.95.359" target="_blank" rel="noopener noreferrer">Parratt · Phys. Rev. 95 (1954) 359</a><span>Névot and Croce · Rev. Phys. Appl. 15 (1980) 761</span><a href="https://doi.org/10.1006/adnd.1993.1013" target="_blank" rel="noopener noreferrer">Henke, Gullikson and Davis · X-ray scattering factors</a><a href="https://srdata.nist.gov/xps/" target="_blank" rel="noopener noreferrer">NIST XPS Database</a><a href="https://doi.org/10.1002/sia.740010103" target="_blank" rel="noopener noreferrer">Seah and Dench · Attenuation lengths</a><span>Seah and Spencer · Surf. Interface Anal. 33 (2002) 640</span></p>
       </section>
 
-      <section aria-labelledby="theory-microscopy">
+      <section aria-labelledby="theory-microscopy" data-lab="char">
         <h2 id="theory-microscopy" tabindex="-1">Scanning microscopies</h2>
         <p>In a scanning microscope a probe is scanned over the sample and a resulting signal is shown on a screen; magnification is the ratio of the screen size to the scanned area. Resolution is limited by the probe size, the region of the sample that responds to the probe and the step size of the scan.</p>
         <h3>Scanning electron microscopy</h3>
@@ -380,7 +380,7 @@
         <p class="theory-sources"><a href="https://doi.org/10.1007/978-1-4939-6676-9" target="_blank" rel="noopener noreferrer">Goldstein et al. · Scanning Electron Microscopy and X-Ray Microanalysis</a><a href="https://doi.org/10.1088/0022-3727/5/1/308" target="_blank" rel="noopener noreferrer">Kanaya and Okayama · Electron range</a><a href="https://physics.nist.gov/PhysRefData/XrayTrans/Html/search.html" target="_blank" rel="noopener noreferrer">NIST X-ray transition energies</a><a href="https://doi.org/10.6028/jres.102.030" target="_blank" rel="noopener noreferrer">Villarrubia · Tip dilation in AFM</a></p>
       </section>
 
-      <section aria-labelledby="theory-adhesion">
+      <section aria-labelledby="theory-adhesion" data-lab="char">
         <h2 id="theory-adhesion" tabindex="-1">Adhesion tests</h2>
         <p>A film stays on its substrate if the energy needed to separate them, the interfacial fracture energy <i>G</i><sub>c</sub>, exceeds the energy that drives a crack. A film with equi-biaxial stress σ and thickness <i>h</i> stores <i>G</i><sub>s</sub> = (1 − ν)σ²<i>h</i>/<i>E</i> per unit area (Hutchinson and Suo), so thick, highly stressed films delaminate more easily. Adhesion layers such as Ti and Cr, and clean surfaces, raise <i>G</i><sub>c</sub>.</p>
         <h3>Tape test (cross-cut)</h3>

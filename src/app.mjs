@@ -70,7 +70,9 @@ function route() {
   const [destination, section] = location.hash.slice(1).split('/');
   const pages = { home: 'Film Factory', pvd: 'The Atom Shop (PVD)', cvd: 'The Reaction Room (CVD)', wet: 'The Wet Lab (liquid phase)', char: 'The Inspection Room (characterisation)', theory: 'Theory', stocker: 'Wafer stocker' };
   const previous = page;
-  page = Object.hasOwn(pages, destination) ? destination : 'home';
+  // Labs left out of this release (package.json hiddenLabs) open the main menu instead.
+  const hidden = (document.documentElement.dataset.hiddenLabs ?? '').split(' ').filter(Boolean);
+  page = Object.hasOwn(pages, destination) && !hidden.includes(destination) ? destination : 'home';
   for (const id of Object.keys(pages)) el(id === 'theory' ? 'theory-page' : id).hidden = page !== id;
   if (page === 'stocker') {
     el('stocker-link').setAttribute('aria-current', 'page');

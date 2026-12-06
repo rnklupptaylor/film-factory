@@ -1060,3 +1060,6 @@ dialog::backdrop { background: #0c1935a0; }
 .cvd-mol-key { display: inline-flex; align-items: center; gap: .25rem; }
 .cvd-mol-key svg { width: 24px; height: 24px; background: #17233a; border-radius: 50%; }
 .cvd-mol-key small { color: var(--muted); font-size: .72rem; }
+
+/* Labs still in development can be left out of a release (package.json hiddenLabs). */
+[data-hidden-labs~="wet"] [data-lab="wet"], [data-hidden-labs~="char"] [data-lab="char"] { display: none !important; }

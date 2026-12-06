@@ -2,6 +2,7 @@
   "name": "film-factory",
   "version": "1.6.0-dev",
   "teachingVersion": "1.6-dev",
+  "hiddenLabs": [],
   "private": true,
   "type": "module",
   "scripts": {
