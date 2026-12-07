@@ -57,7 +57,7 @@ export function chartMarkup({ title, xLabel, yLabel, xDomain, yDomain, log = fal
       <text x="${x0 - 8}" y="${py(y) + 4}" text-anchor="end">${tickLabel(y, log)}</text>
       <text x="${px(x)}" y="${y1 + 20}" text-anchor="middle">${tickLabel(x, xLog)}</text>`;
   }).join('');
-  const curves = lines.map((line) => `<path d="${pointsPath(line.points, px, py)}" stroke="${line.stroke ?? PALETTE[line.colour ?? 0]}" stroke-width="${line.dashed ? 2 : 2.8}" ${line.dashed ? 'stroke-dasharray="6 5"' : ''} fill="none" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+  const curves = lines.map((line) => `<path d="${pointsPath(line.points, px, py)}" stroke="${line.stroke ?? PALETTE[line.colour ?? 0]}" stroke-width="${line.dotted ? 2.6 : line.dashed ? 2 : 2.8}" ${line.dotted ? 'stroke-dasharray="0.1 5.5"' : line.dashed ? 'stroke-dasharray="6 5"' : ''} fill="none" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
   const cursor = marker ? `<path d="M${px(marker[0])} ${y0}V${y1}" stroke="var(--muted)" stroke-opacity=".5" stroke-dasharray="3 4"/><circle cx="${px(marker[0])}" cy="${py(marker[1])}" r="5" fill="var(--plot)" stroke="var(--surface)" stroke-width="2"/>` : '';
   const points = dots ? labelledPointsMarkup(dots, ([x, y]) => [px(x), py(y)], x1, y0) : '';
   const spots = scatter.map(({ points: pts, fill = 'var(--ink)', r = 2.1 }) => pts.map(([x, y]) => `<circle cx="${px(x).toFixed(1)}" cy="${py(y).toFixed(1)}" r="${r}" fill="${fill}" fill-opacity=".75"/>`).join('')).join('');
