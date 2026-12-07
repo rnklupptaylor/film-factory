@@ -24,6 +24,7 @@ function cvdLab() {
   let rates = cvdRates(settings);
   let plot = 'regime';
   let showTemperature = true;
+  let showCompare = false; // dotted comparison curve on the Regime plot, off by default
   let oxideNm = 300; // thermal oxide under the film, when that substrate is chosen
   let mode = 'preview';
   let duration = 30; // min
@@ -174,7 +175,7 @@ function cvdLab() {
 
   // ---------------------------------------------------------------- plots
   const legendHtml = (items) => `<p class="cvd-chart-legend">${items.map(([colour, label, dashed]) =>
-    `<span><i style="border-top:${dashed ? '2px dashed' : '3px solid'} ${colour}"></i><span>${label}</span></span>`).join('')}</p>`;
+    `<span><i style="border-top:${dashed === 'dotted' ? '3px dotted' : dashed ? '2px dashed' : '3px solid'} ${colour}"></i><span>${label}</span></span>`).join('')}</p>`;
   const sources = (keys) => `<p class="cvd-sources">${keys.map((k) => CVD_SOURCES[k]).map((s) => s.href
     ? `<a href="${s.href}" target="_blank" rel="noopener noreferrer">${s.label}</a>` : `<span>${s.label}</span>`).join('')}</p>`;
 
@@ -265,19 +266,20 @@ function cvdLab() {
     let compare;
     if (method === 'apcvd') compare = { p: 10, label: 'Same p<sub>g</sub> at 10 mbar total (low pressure)', colour: '#2f9e6b' };
     if (method === 'lpcvd') compare = { p: 1013, label: 'Same p<sub>g</sub> at 1013 mbar total (atmospheric)', colour: 'var(--loss)' };
-    if (compare) {
+    if (compare && showCompare) {
       const other = curve({ p: compare.p, pgFix: rates.pg });
-      lines.push({ points: toPts(other, (r) => r.vNmMin), stroke: compare.colour });
-      legend.push([compare.colour, compare.label]);
+      lines.push({ points: toPts(other, (r) => r.vNmMin), stroke: compare.colour, dotted: true });
+      legend.push([compare.colour, compare.label, 'dotted']);
     }
     // Thermal route at the same substrate temperature (stimulated methods).
-    const thermal = cvdThermalRatio(settings, rates);
+    const thermalInfo = cvdThermalRatio(settings, rates);
+    const thermal = showCompare ? thermalInfo : null;
     let thermalYs = [];
     if (thermal) {
       const pts = mine.map(({ x }) => [x, Math.log10(Math.max(cvdThermalRoute(recipeId, 1000 / x - 273.15).vNmMin, 1e-30))]);
       thermalYs = pts.map((p) => p[1]);
-      lines.push({ points: pts, stroke: 'var(--loss)', dashed: true });
-      legend.push(['var(--loss)', thermal.label, true]);
+      lines.push({ points: pts, stroke: 'var(--loss)', dotted: true });
+      legend.push(['var(--loss)', thermal.label, 'dotted']);
     }
     lines.push({ points: toPts(mine, (r) => r.vNmMin) });
     legend.push(['var(--plot)', method === 'lpcvd' || method === 'apcvd' ? 'Your conditions' : 'This method']);
@@ -296,7 +298,9 @@ function cvdLab() {
     const temps = [];
     for (let T = Math.ceil(span[0] / step) * step; T <= span[1]; T += step) temps.push([1000 / cvdKelvin(T), String(T)]);
     const topAxis = showTemperature ? { label: 'T (°C)', ticks: temps } : null;
-    const toggle = `<label class="chart-toggle"><input type="checkbox" data-cvd-temperature ${showTemperature ? 'checked' : ''}> Temperature scale on top</label>`;
+    const compareLabel = method === 'apcvd' ? 'Compare with 10 mbar total (low pressure)' : method === 'lpcvd' ? 'Compare with 1013 mbar total (atmospheric)' : thermalInfo ? `Compare with ${thermalInfo.short}` : '';
+    const toggle = `<label class="chart-toggle"><input type="checkbox" data-cvd-temperature ${showTemperature ? 'checked' : ''}> Temperature scale on top</label>`
+      + (compare || thermalInfo ? `<label class="chart-toggle"><input type="checkbox" data-cvd-compare ${showCompare ? 'checked' : ''}> ${compareLabel}</label>` : '');
     return {
       meta: 'log v vs T⁻¹',
       markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain, topAxis, yLabelSide: true,
@@ -304,7 +308,7 @@ function cvdLab() {
       extra: toggle + legendHtml(legend),
       caption: rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the usual Arrhenius plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
         : method === 'aacvd' ? 'The precursor decomposes on the hot substrate. Away from the published 550 °C the temperature dependence is illustrative. Hot is on the left.'
-          : `Stimulated growth depends only weakly on substrate temperature, unlike thermal CVD. Hot is on the left.${thermal ? ` At ${num(settings.T, 0)} °C this method grows ${sig(thermal.ratio, 2)} times faster than ${thermal.short} (${sig(thermal.vNmMin, 2)} nm/min).` : ''}`,
+          : `Stimulated growth depends only weakly on substrate temperature, unlike thermal CVD. Hot is on the left.${thermalInfo ? ` At ${num(settings.T, 0)} °C this method grows ${sig(thermalInfo.ratio, 2)} times faster than ${thermalInfo.short} (${sig(thermalInfo.vNmMin, 2)} nm/min).` : ''}`,
     };
   }
 
@@ -556,12 +560,12 @@ function cvdLab() {
       'Open <b>Profile</b>. With 100 wafers the thinnest/thickest ratio is about 72 %: silane is used up along the load.',
       'Raise the load to 150 wafers. Depletion grows and the ratio falls to about 61 %.',
       'Set the zone ramp ΔT to 20 K. The hotter back of the tube makes up for depletion: about 95 %.',
-      'Open <b>Regime</b>. The second solid curve is the same silane pressure at 1013 mbar total: the boundary layer is then about 1000 times thicker in effect, so transport starts to limit growth at high temperature.',
+      'Open <b>Regime</b> and tick the 1013 mbar comparison. The dotted curve is the same silane pressure at 1013 mbar total: the boundary layer is then about 1000 times thicker in effect, so transport starts to limit growth at high temperature.',
       'Open <b>Step coverage</b> and raise the aspect ratio: reaction-controlled growth coats deep trenches well.',
     ],
     pecvd: () => [
       'Open <b>Source</b> and raise the power P: more radicals, until the gas supply limits growth.',
-      `Open <b>Regime</b> and lower T<sub>s</sub>${recipeId === 'pecvdSiN' ? ' from 340 °C to 200 °C: growth only falls from 12.3 to 9.3 nm/min' : ''}. The dashed line is the thermal route at the same temperature, many orders of magnitude slower.`,
+      `Open <b>Regime</b> and lower T<sub>s</sub>${recipeId === 'pecvdSiN' ? ' from 340 °C to 200 °C: growth only falls from 12.3 to 9.3 nm/min' : ''}. Tick the comparison to see the thermal route at the same temperature as a dotted line, many orders of magnitude slower.`,
       recipeId === 'pecvdTiC' ? 'Open <b>Source</b>: ΔG of the thermal route is positive below about 970 °C. The plasma makes TiC possible at 450 °C.' : 'Change the gas ratio and watch the refractive index n.',
       'Choose glass or polycarbonate where offered and push T<sub>s</sub> past the substrate limit; then look at the <b>Lightbox</b>.',
     ],
@@ -828,10 +832,12 @@ function cvdLab() {
     update({ chamber: true });
   });
   $('cvd-extra').addEventListener('change', (e) => {
-    if (!e.target.matches('[data-cvd-temperature]')) return;
-    showTemperature = e.target.checked;
+    const flag = ['data-cvd-temperature', 'data-cvd-compare'].find((a) => e.target.hasAttribute(a));
+    if (!flag) return;
+    if (flag === 'data-cvd-temperature') showTemperature = e.target.checked;
+    else showCompare = e.target.checked;
     renderPlot();
-    $('cvd-extra').querySelector('[data-cvd-temperature]')?.focus();
+    $('cvd-extra').querySelector(`[${flag}]`)?.focus();
   });
   $('cvd-extra').addEventListener('input', (e) => {
     if (e.target.id !== 'cvd-aspect') return;
