@@ -564,7 +564,7 @@ dialog::backdrop { background: #0c1935a0; }
   .transport { grid-template-columns: auto auto auto; justify-content: end; gap: .24rem; }
   .transport progress, .transport .run-status { display: none; }
   .transport .button { min-width: 0; min-height: 30px; padding-inline: .33rem; white-space: nowrap; }
-  .preview-duration { grid-template-columns: minmax(0, 1fr) 5ch; gap: .04rem .3rem; font-size: .74rem; }
+  .preview-duration { grid-template-columns: minmax(0, 1fr) auto; gap: .04rem .3rem; font-size: .74rem; }
   .preview-duration > span { grid-column: 1; }
   .preview-duration input { grid-column: 1 / -1; grid-row: 2; height: 19px; }
   .preview-duration output { grid-column: 2; grid-row: 1; font-size: .75rem; }
@@ -1063,3 +1063,18 @@ dialog::backdrop { background: #0c1935a0; }
 
 /* Labs still in development can be left out of a release (package.json hiddenLabs). */
 [data-hidden-labs~="wet"] [data-lab="wet"], [data-hidden-labs~="char"] [data-lab="char"] { display: none !important; }
+
+/* Phones: the chamber or reactor drawing gets a guaranteed share of the screen (up to its full width), and the
+   settings scroll inside their panel instead of squeezing the drawing to a thumbnail. */
+@media (max-width: 650px) {
+  .lab-top h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .workspace[data-mobile="chamber"]:not([data-enlarged="true"]) {
+    grid-template-rows: minmax(clamp(175px, 32svh, calc((100vw - 2.3rem) * .75 + 3.6rem)), 1fr) minmax(0, max-content);
+  }
+  .workspace[data-mobile="chamber"] .controls { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .chamber-tools { padding: .2rem .35rem .05rem; }
+  .chamber-tools button { min-height: 22px; padding-block: 0; }
+  .chamber-footer .legend { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: .5rem; }
+  .chamber-footer .legend::-webkit-scrollbar { display: none; }
+  .cvd-mol-key svg { width: 18px; height: 18px; }
+}
