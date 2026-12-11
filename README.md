@@ -4,7 +4,7 @@ Film Factory is an interactive guide to thin-film deposition. Open **The Atom Sh
 
 | Branch | Cloudflare address |
 | --- | --- |
-| `main` · Public release | https://film-factory.smallscope.org |
+| `main` · Public release | https://film-factory.tinymatter.org |
 | `dev` · Development | https://dev-film-factory.ipt-apps.workers.dev |
 
 ## In The Atom Shop
