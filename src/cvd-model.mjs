@@ -111,7 +111,7 @@ export const CVD_METHODS = {
   },
   excimer: {
     family: 'stimulated', label: 'Excimer-lamp photo-CVD', title: 'Photo-CVD with a Xe₂* excimer lamp (172 nm)',
-    summary: 'Direct photolysis: 172 nm photons (7.2 eV) split O₂ or NH₃ in the gas. SiH₄ does not absorb at 172 nm; it reacts with the radicals. No mercury is needed, and good films grow at 100–300 °C.',
+    summary: 'Direct photolysis: 172 nm photons (7.2 eV) split O₂ or NH₃ in the gas. SiH₄ does not absorb at 172 nm; it reacts with the radicals. Good films grow at 100–300 °C.',
     hardware: 'Water-cooled dielectric-barrier-discharge Xe₂* lamp (built in-house, up to 40 mW/cm²) in its own chamber, above a MgF₂ window. The gas enters through a ring just above the substrate, which sits on a heater that moves up and down (window–substrate distance 10–50 mm).',
     recipes: ['excimerSiO2', 'excimerSiN'], profile: null,
   },
