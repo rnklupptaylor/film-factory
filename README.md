@@ -4,7 +4,7 @@ Film Factory is an interactive guide to thin-film deposition. Open **The Atom Sh
 
 | Branch | Cloudflare address |
 | --- | --- |
-| `main` · Public release | https://film-factory.ipt-apps.workers.dev |
+| `main` · Public release | https://film-factory.tinymatter.app |
 | `dev` · Development | https://dev-film-factory.ipt-apps.workers.dev |
 
 ## In The Atom Shop
@@ -28,7 +28,7 @@ The Theory page introduces the deposition methods, explains the plots and instru
 ## In The Reaction Room
 
 - **Thermal CVD** covers APCVD of silicon from SiH₄ in H₂ and of SiO₂ from SiH₄ + O₂ on a flat or tilted susceptor, and LPCVD of polysilicon, silicon nitride, LTO and TEOS oxide in a hot-wall tube or a cold-wall chamber, plus tungsten from WF₆ + H₂ in a cold-wall chamber.
-- **Stimulated CVD** covers PECVD of silicon nitride, SiO₂ and TiC, hot-wire CVD of amorphous, microcrystalline and polycrystalline silicon, and Hg-sensitised photo-CVD of SiO₂.
+- **Stimulated CVD** covers PECVD of silicon nitride, SiO₂ and TiC, hot-wire CVD of amorphous, microcrystalline and polycrystalline silicon, Hg-sensitised photo-CVD of SiO₂, and excimer-lamp photo-CVD of SiO₂ and silicon nitride with a 172 nm Xe₂* lamp.
 - **MOCVD** (metal-organic CVD) compares three ways of delivering the precursor: a TMGa bubbler for GaAs, direct liquid injection of a Cr precursor, and aerosol-assisted CVD of P-doped SnO₂ with a 1.6 or 2.4 MHz nebuliser.
 - **ALD** runs cycles for Al₂O₃ (TMA/H₂O), HfO₂ (TDMAHf/H₂O), TiO₂ (TDMAT/H₂O) and ZnO (DEZ/H₂O) with adjustable pulses, purges and temperature to explore the ALD window.
 - The reactor drawing shows precursor, co-reactant, carrier gas, activated species and by-product molecules on their way through the reactor; they move during a Growth run.
@@ -75,6 +75,6 @@ npm test
 
 Open `build/deploy/index.html` in a browser. The generated page is self-contained and works offline. Sources are in `src/`, the build is in `tools/` and checks are in `tests/`. The mode menu lives in `src/index.html`. Each lab keeps its content, calculations, graphics and controls in its own modules (`cvd-*`, `wet-*`, `char-*`).
 
-Cloudflare Workers Builds runs `npm run build`, publishes with `npx wrangler deploy`, and uses `npx wrangler preview` for preview builds. The production branch is `main`. Develop on `dev`, verify the preview and merge for release. The footer uses `teachingVersion` from `package.json`.
+Cloudflare Workers Builds runs `npm run build`, publishes with `npx wrangler deploy`, and uses `npx wrangler preview` for preview builds. The production branch is `main`. Develop on `dev`, verify the preview and merge for release. Changes are listed in `CHANGELOG.md`. The footer uses `teachingVersion` from `package.json`.
 
 MIT licence. Concept by Prof. Robin N. Klupp Taylor. Developed with Codex.
