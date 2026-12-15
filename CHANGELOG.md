@@ -13,7 +13,7 @@
 - New reactor drawing: lamp chamber with water cooling, MgF₂ window, Ar purge ring, gas ring, heater on a lift; the window clouds over without the purge.
 - Precursor cards for NH₃ and O₂; thermodynamics for 3 SiH₄ + 4 NH₃ → Si₃N₄ + 12 H₂.
 - Theory: DBD excimer lamps, VUV windows, which gases absorb at 172 nm, reaction schemes, comparison with Hg-sensitised photo-CVD and PECVD.
-- The Hg method is now labelled **Photo-CVD (Hg-sensitised)** (was "Photo-assisted CVD"). Its values are unchanged.
+- The Hg method is now labelled **Hg-sensitised photo-CVD** (was "Photo-assisted CVD"). Its values are unchanged.
 - The recipe panel also shows the overall reaction where one is given.
 
 ### Other
