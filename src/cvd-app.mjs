@@ -688,7 +688,6 @@ function cvdLab() {
       'Open <b>Regime</b>. At 200 °C switch the lamp off (I = 0): growth drops about 30 times, to the pyrolytic rate of about 1 nm/min.',
       'Lamp back to 20 mW/cm². Open <b>Rate and n</b> and choose Pressure p. Compare 5 and 10 mbar: fast but porous (n below 1.44) against slow and dense.',
       'Choose Gas ratio R and raise the SiH₄ flow until R passes 10 %: the film becomes Si-rich and n rises above 1.46.',
-      'Tick <b>Shade half the wafer</b>: rate and n stay the same. The UV acts in the gas, not on the surface.',
       'Compare with the other photo method: choose Hg-sensitised photo-CVD at 150 °C, then this method at 150 °C. Which molecule absorbs the light in each method, and what does that change?',
     ] : [
       'Open <b>Rate and n</b>. Lower the SiH₄ flow until R is about 0.5–1 %: n reaches about 1.85.',

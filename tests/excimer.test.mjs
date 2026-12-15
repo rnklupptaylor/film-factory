@@ -43,9 +43,8 @@ test('controls and options match the specification', () => {
   assert.deepEqual(range('excimerSiO2', 'p'), [1, 10]);
   assert.deepEqual(range('excimerSiO2', 'd'), [10, 50]);
   const opts = (id) => cvdOptions(id).map((o) => o[0]);
-  assert.deepEqual(opts('excimerSiO2').sort(), ['purge', 'shade']);
+  assert.deepEqual(opts('excimerSiO2'), ['purge']);
   assert.deepEqual(opts('excimerSiN').sort(), ['purge', 'purity']);
-  assert.ok(!opts('photoSiO2').includes('shade'));
 });
 
 test('published oxide recipe: about 20 nm/min and n = 1.46', () => {
@@ -83,11 +82,6 @@ test('oxide: light reaching the wafer is 70 % at 5 mbar and 50 % at 10 mbar', ()
   near(ox(200, 10, 10).excimer.transmitted, 0.50, 0.02, '10 mbar');
 });
 
-test('oxide: shading half the wafer changes neither rate nor n', () => {
-  const plain = R('excimerSiO2'), shaded = R('excimerSiO2', { shade: true });
-  assert.equal(shaded.vNmMin, plain.vNmMin);
-  assert.equal(shaded.excFilm.n, plain.excFilm.n);
-});
 
 test('published nitride recipe: about 1.35 nm/min and n ≈ 1.71', () => {
   const d = cvdNewSettings('excimerSiN');
