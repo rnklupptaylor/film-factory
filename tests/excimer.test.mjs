@@ -28,7 +28,7 @@ test('excimer method and recipes are wired up with both Bergonzo and Boyd source
     assert.ok(cvdStepCoverage(cvdNewSettings(id), R(id)).bottom > 0, id);
   }
   // Key and values of the Hg method stay; only its label changes.
-  assert.equal(CVD_METHODS.photo.label, 'Photo-CVD (Hg-sensitised)');
+  assert.equal(CVD_METHODS.photo.label, 'Hg-sensitised photo-CVD');
   assert.deepEqual([0, 50, 100].map((lamp) => +R('photoSiO2', { lamp }).vNmMin.toFixed(2)), [0, 13.75, 27.5]);
 });
 

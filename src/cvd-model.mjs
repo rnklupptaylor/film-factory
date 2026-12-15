@@ -104,7 +104,7 @@ export const CVD_METHODS = {
     recipes: ['hwSi'], profile: null,
   },
   photo: {
-    family: 'stimulated', label: 'Photo-CVD (Hg-sensitised)', title: 'Hg-sensitised photo-CVD (253.7 nm)',
+    family: 'stimulated', label: 'Hg-sensitised photo-CVD', title: 'Hg-sensitised photo-CVD (253.7 nm)',
     summary: 'Ultraviolet light supplies the activation energy. In mercury-sensitised CVD, excited Hg atoms pass their energy to the reactant gases.',
     hardware: 'Low-pressure mercury lamp above a quartz window. Hg vapour is added to the gas feed.',
     recipes: ['photoSiO2'], profile: null,
