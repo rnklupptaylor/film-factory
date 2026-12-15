@@ -1078,3 +1078,20 @@ dialog::backdrop { background: #0c1935a0; }
   .chamber-footer .legend::-webkit-scrollbar { display: none; }
   .cvd-mol-key svg { width: 18px; height: 18px; }
 }
+
+/* Excimer photo-CVD: checkbox options and the Rate and n axis switch */
+.setting-check { display: flex; align-items: center; gap: .4rem; min-width: 0; font-size: .88rem; color: var(--muted); font-weight: 600; cursor: pointer; }
+.setting-check input { margin: 0; accent-color: var(--accent); }
+.cvd-series-axis { display: inline-grid; grid-auto-flow: column; width: max-content; margin-bottom: .3rem; }
+.cvd-series-axis button { min-height: 26px; padding: .1rem .6rem; font-size: .8rem; }
+.cvd-xe-lamp { fill: #6b4fb8; stroke: #c9b8ff; stroke-width: 1.5; }
+.cvd-xe-electrode { fill: none; stroke: #e9ddff; stroke-width: 1.6; stroke-linejoin: round; }
+.cvd-mgf2 { fill: #b8d6ff; fill-opacity: .45; stroke: #d7e8ff; stroke-width: 1.2; }
+.cvd-water { fill: none; stroke: #4fb3ff; stroke-width: 5; stroke-linecap: round; }
+.cvd-ring { fill: none; stroke: #9fb3c8; stroke-width: 5; }
+.cvd-ring-hole { fill: #5b84ff; }
+.cvd-purge-ring .cvd-ring-hole { fill: #80d1e3; }
+.cvd-vuv-arrow { stroke: #a77bff; stroke-width: 2.2; fill: none; }
+.cvd-uv-mask { fill: #3b4656; stroke: #9aa7b7; stroke-width: 1; }
+.cvd-window-deposit { fill: #8a5a2b; }
+.cvd-lift { fill: none; stroke: #b6cbe2; stroke-width: 1.4; }

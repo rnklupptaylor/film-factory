@@ -60,6 +60,11 @@ export const CVD_SOURCES = {
   nistTeos: { label: 'NIST WebBook · Tetraethyl silicate, Antoine equation (Stull 1947)', href: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C78104&Mask=4' },
   nistTicl4: { label: 'NIST WebBook · Titanium tetrachloride, Antoine equation (Luchinskii 1966)', href: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C7550450&Mask=4' },
   gordon: { label: 'Gordon et al. · A kinetic model for step coverage by ALD in narrow holes or trenches, Chem. Vap. Deposition 9 (2003) 73', href: 'https://doi.org/10.1002/cvde.200390005' },
+  bergonzoSiO2: { label: 'Bergonzo and Boyd · Low temperature photodeposition of SiO₂ thin films from silane and oxygen using a xenon excimer lamp, J. Appl. Phys. 76 (1994) 4372', href: 'https://doi.org/10.1063/1.357326' },
+  bergonzoSiN: { label: 'Bergonzo and Boyd · Low pressure photodeposition of silicon nitride films using a xenon excimer lamp, Appl. Phys. Lett. 63 (1993) 1757', href: 'https://doi.org/10.1063/1.110705' },
+  kogelschatz: { label: 'Kogelschatz · Dielectric-barrier discharges: their history, discharge physics, and industrial applications, Plasma Chem. Plasma Process. 23 (2003) 1', href: 'https://doi.org/10.1023/A:1022470901385' },
+  wikiAmmonia: { label: 'Wikipedia · Ammonia', href: 'https://en.wikipedia.org/wiki/Ammonia' },
+  wikiOxygen: { label: 'Wikipedia · Oxygen', href: 'https://en.wikipedia.org/wiki/Oxygen' },
   kinnunen: { label: 'Kinnunen et al. · ZnO ALD from DEZ and H₂O, 30–200 °C (2021)', href: 'https://doi.org/10.3390/coatings11050542' },
 };
 
@@ -68,7 +73,7 @@ export const CVD_SOURCES = {
 
 export const CVD_TECHNIQUES = {
   thermal: { label: 'Thermal CVD', methods: ['apcvd', 'lpcvd'] },
-  stimulated: { label: 'Stimulated CVD', methods: ['pecvd', 'hwcvd', 'photo'] },
+  stimulated: { label: 'Stimulated CVD', methods: ['pecvd', 'hwcvd', 'photo', 'excimer'] },
   delivery: { label: 'MOCVD', methods: ['bubbler', 'dli', 'aacvd'] },
   ald: { label: 'ALD', methods: ['ald'] },
 };
@@ -99,10 +104,16 @@ export const CVD_METHODS = {
     recipes: ['hwSi'], profile: null,
   },
   photo: {
-    family: 'stimulated', label: 'Photo-assisted CVD', title: 'Photo-assisted CVD',
+    family: 'stimulated', label: 'Photo-CVD (Hg-sensitised)', title: 'Hg-sensitised photo-CVD (253.7 nm)',
     summary: 'Ultraviolet light supplies the activation energy. In mercury-sensitised CVD, excited Hg atoms pass their energy to the reactant gases.',
     hardware: 'Low-pressure mercury lamp above a quartz window. Hg vapour is added to the gas feed.',
     recipes: ['photoSiO2'], profile: null,
+  },
+  excimer: {
+    family: 'stimulated', label: 'Excimer-lamp photo-CVD', title: 'Photo-CVD with a Xe₂* excimer lamp (172 nm)',
+    summary: 'Direct photolysis: 172 nm photons (7.2 eV) split O₂ or NH₃ in the gas. SiH₄ does not absorb at 172 nm; it reacts with the radicals. No mercury is needed, and good films grow at 100–300 °C.',
+    hardware: 'Water-cooled dielectric-barrier-discharge Xe₂* lamp (built in-house, up to 40 mW/cm²) in its own chamber, above a MgF₂ window. The gas enters through a ring just above the substrate, which sits on a heater that moves up and down (window–substrate distance 10–50 mm).',
+    recipes: ['excimerSiO2', 'excimerSiN'], profile: null,
   },
   bubbler: {
     family: 'delivery', label: 'Bubbler', title: 'MOCVD with a bubbler',
@@ -276,6 +287,30 @@ export const CVD_RECIPES = {
     defaults: { T: 150, p: 3, lamp: 100, flowA: 2, flowB: 180, substrate: 'si' },
     sources: ['rogers'], optics: 'Silica',
     species: { pre: 'SiH4', co: 'N2O', act: 'O', by: 'N2', by2: 'H2O' },
+  },
+  excimerSiO2: {
+    method: 'excimer', label: 'SiO₂ from SiH₄ + O₂ (Ar)', film: 'Silicon dioxide', formula: 'SiO₂',
+    reaction: 'O₂ + hν (172 nm) → 2 O;  O + O₂ (+M) → O₃;  SiH₄ + O, OH → SiH₃ → … → SiO₂ + H₂O',
+    overall: 'SiH₄ (g) + 2 O₂ (g) → SiO₂ (s) + 2 H₂O (g)',
+    precursor: 'SiH₄', precursorMass: 32.12, second: 'O₂',
+    N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)',
+    anchor: { T: 200, p: 8, v: 20, n: 1.46 }, // Bergonzo & Boyd 1994: best compromise ≈ 200 Å/min, n = 1.46
+    substrates: { si: 'Si (100) wafer', glass: 'Float glass', poly: 'Polycarbonate' },
+    defaults: { T: 200, p: 8, lamp: 20, flowA: 1, flowB: 10, flowC: 55, d: 12, purge: false, shade: false, substrate: 'si' },
+    sources: ['bergonzoSiO2'], optics: 'Silica',
+    species: { pre: 'SiH4', co: 'O2', carrier: 'Ar', carrierRole: 'diluent', act: 'O', by: 'H2O', by2: 'H2' },
+  },
+  excimerSiN: {
+    method: 'excimer', label: 'SiNₓ from SiH₄ + NH₃', film: 'Silicon nitride', formula: 'SiNₓ',
+    reaction: 'NH₃ + hν (172 nm) → NH₂ + H (95 %), NH + H₂, NH + 2 H;  NH₂, NH, H + SiH₄ → SiNₓ',
+    overall: '3 SiH₄ (g) + 4 NH₃ (g) → Si₃N₄ (s) + 12 H₂ (g)',
+    precursor: 'SiH₄', precursorMass: 32.12, second: 'NH₃',
+    N: 4.0e28, nLabel: 'Si atoms (3.1 g cm⁻³ Si₃N₄)',
+    anchor: { T: 300, p: 10, v: 1.35, n: 1.71 }, // Bergonzo & Boyd 1993: R = 10 %, ≈ 10 mW/cm², 12 mm
+    substrates: { si: 'Si (100) wafer', glass: 'Float glass', poly: 'Polycarbonate' },
+    defaults: { T: 300, p: 10, lamp: 10, flowA: 2, flowB: 20, d: 12, purge: true, purity: '5.0', substrate: 'si' },
+    sources: ['bergonzoSiN'], optics: 'Silicon nitride',
+    species: { pre: 'SiH4', co: 'NH3', act: 'NH2', by: 'H2' },
   },
   gaas: {
     method: 'bubbler', label: 'GaAs from TMGa + AsH₃', film: 'Gallium arsenide', formula: 'GaAs',
@@ -665,6 +700,22 @@ export function cvdControls(recipeId, settings) {
       ['flowA', 'SiH₄ flow', 'F<sub>SiH₄</sub>', 'sccm', 0.5, 10, 0.5],
       ['flowB', 'N₂O flow', 'F<sub>N₂O</sub>', 'sccm', 50, 300, 10],
     ];
+    case 'excimer': return recipeId === 'excimerSiO2' ? [
+      T(25, 500, 5),
+      ['lamp', 'Lamp intensity at 172 nm', 'I', 'mW/cm²', 0, 40, 1],
+      ['p', 'Total pressure', 'p', 'mbar', 1, 10, 0.5],
+      ['flowA', 'SiH₄ flow', 'F<sub>SiH₄</sub>', 'sccm', 0.1, 2, 0.1],
+      ['flowB', 'O₂ flow', 'F<sub>O₂</sub>', 'sccm', 5, 20, 1],
+      ['flowC', 'Ar diluent flow', 'F<sub>Ar</sub>', 'sccm', 0, 100, 5],
+      ['d', 'Window–substrate distance', 'd', 'mm', 10, 50, 1],
+    ] : [
+      T(25, 350, 5),
+      ['lamp', 'Lamp intensity at 172 nm', 'I', 'mW/cm²', 0, 40, 1],
+      ['p', 'Total pressure', 'p', 'mbar', 1, 10, 0.5],
+      ['flowA', 'SiH₄ flow', 'F<sub>SiH₄</sub>', 'sccm', 0.1, 5, 0.1],
+      ['flowB', 'NH₃ flow', 'F<sub>NH₃</sub>', 'sccm', 5, 40, 1],
+      ['d', 'Window–substrate distance', 'd', 'mm', 10, 50, 1],
+    ];
     case 'bubbler': return [
       T(450, 800, 5),
       ['bubblerT', 'Bubbler temperature', 'T<sub>b</sub>', '°C', -20, 20, 1],
@@ -698,10 +749,18 @@ export function cvdControls(recipeId, settings) {
   }
 }
 
-// Option selects per method: [key, label, [[value, text], ...]]
+// Option selects per method: [key, label, [[value, text], ...]]; a checkbox is [key, label, 'check'].
+export const CVD_PURITY = {
+  '5.0': { label: '5.0 (≤ 10 ppm O₂/H₂O)', ppm: 10 },
+  '4.0': { label: '4.0 (≈ 100 ppm)', ppm: 100 },
+  leak: { label: 'Small air leak (≈ 1000 ppm)', ppm: 1000 },
+};
 export function cvdOptions(recipeId) {
   const recipe = CVD_RECIPES[recipeId];
   switch (recipe.method) {
+    case 'excimer': return recipeId === 'excimerSiN'
+      ? [['purity', 'Gas purity', Object.entries(CVD_PURITY).map(([k, v]) => [k, v.label])], ['purge', 'Ar window purge', 'check']]
+      : [['purge', 'Ar window purge', 'check'], ['shade', 'Shade half the wafer', 'check']];
     case 'apcvd': return [['tilt', 'Susceptor', [[0, 'Flat'], [1, 'Tilted (Eversteyn)']]]];
     case 'lpcvd': return recipeId === 'tungsten' ? [['reactor', 'Reactor', [['cold', 'Cold-wall single wafer']]]]
       : [['reactor', 'Reactor', [['hot', 'Hot-wall tube furnace'], ['cold', 'Cold-wall single wafer']]]];
@@ -715,6 +774,84 @@ export function cvdOptions(recipeId) {
 // Growth model
 
 const sccmToMolS = (sccm) => sccm / 22414 / 60;
+
+// ---------------------------------------------------------------------------
+// Excimer-lamp photo-CVD (Bergonzo and Boyd 1993, 1994). Data digitised from the
+// papers' figures (rates in nm/min); used for the fits below, the tests and the
+// paper points in the plots.
+export const CVD_BERGONZO = {
+  // SiO₂, Fig. 1: SiH₄:O₂:Ar = 1:10:55, 10 mbar, 20 mW/cm².
+  fig1On: [[100, 8.5], [150, 20], [200, 30], [300, 48], [500, 100]],
+  fig1Off: [[200, 1.0], [300, 13], [400, 90], [500, 100]],
+  // SiO₂, Fig. 3: 7 mbar, 200 °C. [R = SiH₄/O₂ (%), rate, n]
+  fig3: [[2, 5.5, 1.460], [4, 9.0, 1.455], [7, 11.5, 1.460], [10, 17, 1.475], [12, 23, 1.49]],
+  // SiO₂, Fig. 5: R = 10 %, 200 °C. [p (mbar), rate, n]
+  fig5: [[1, 0.7], [3, 2.0, 1.46], [4, 4.0, 1.455], [5, 9.5, 1.45], [6, 14, 1.455], [7, 20, 1.455], [8, 25, 1.45], [9, 32, 1.425], [10, 40, 1.38]],
+  // SiO₂, Fig. 7: R = 7 %. [T (°C), rate, n]
+  fig7: { 10: [[100, 11, 1.31], [150, 21, 1.36], [200, 28, 1.41], [300, 45, 1.445], [500, 95, 1.45]], 5: [[100, 4.0, 1.445], [200, 7.5, 1.455], [300, 13.5, 1.46]] },
+  // Nitride, Fig. 3: 300 °C, NH₃ 20 sccm, 12 mm, 10 mbar, ≈ 10 mW/cm². [R = SiH₄/NH₃ (%), rate, n]
+  nitride: [[0.5, 0.83, 1.86], [1, 0.86, 1.85], [2.5, 0.88, 1.83], [5, 1.11, 1.75], [10, 1.35, 1.71], [20, 1.35, 1.70]],
+};
+// Effective absorption per mbar of absorber and cm of path, calibrated to the measured
+// light: 70 % of the light reaches the wafer at 5 mbar and 50 % at 10 mbar (oxide,
+// 1:10:55); 60 % is absorbed in one pass at SiH₄/NH₃ = 2/20 sccm and 10 mbar (nitride,
+// 12 mm). The wafer reflects part of the rest back through the gas (Si: 0.7, paper;
+// glass and polycarbonate: 0.05, illustrative). Without the Ar purge an absorbing
+// deposit grows on the window during a nitride run (1/e in 30 min, illustrative).
+export const CVD_EXCIMER = {
+  dRef: 12,
+  kO2: -Math.log(0.7) / (5 * 10 / 66 * 1.2),
+  kNH3: -Math.log(0.4) / (10 * 20 / 22 * 1.2),
+  reflect: { si: 0.7, oxide: 0.7, glass: 0.05, poly: 0.05 },
+  windowTau: 30,
+  // Oxide rate fit (all four figures within about ±25 %): radical supply in series with a
+  // thermally activated surface step, plus the lamp-off (pyrolytic) route, limited by
+  // the silane supply. Fitted lamp-on Eₐ (100–300 °C) ≈ 0.13 eV; lamp off 0.6 eV.
+  ox: { vRad: 24.2, vSurf: 188.5, eSurf: 0.403, vTherm: 1.0, eTherm: 0.6, vSupply: 100, dLoss: 60 },
+  // Oxide refractive index: Si-rich above R ≈ 9 %, porous at high pressure and low temperature.
+  oxN: { n0: 1.457, s: 0.0074, r1: 9.2, p0: 0.0843, rExp: 1.45, w: 0.684, e: 0.169 },
+  // Nitride: Eₐ ≈ 0 (no change between 200 and 300 °C); radicals made far from the wafer
+  // recombine (illustrative 20 mm decay length).
+  sin: { ea: 0.01, dLoss: 20 },
+};
+// Interpolation in log x (log y for rates). Outside the table: proportional to x
+// (silane- or pressure-limited) when proportional is set, otherwise the end value.
+const cvdLogInterp = (table, x, col = 1, proportional = false) => {
+  const pts = table.filter((row) => row[col] !== undefined);
+  const lx = Math.log(x);
+  const scale = (row) => (proportional ? x / row[0] : 1);
+  if (x <= pts[0][0]) return pts[0][col] * scale(pts[0]);
+  if (x >= pts.at(-1)[0]) return pts.at(-1)[col] * scale(pts.at(-1));
+  const i = pts.findIndex((row) => row[0] >= x);
+  const [a, b] = [pts[i - 1], pts[i]];
+  const q = (lx - Math.log(a[0])) / (Math.log(b[0]) - Math.log(a[0]));
+  return col === 1 ? Math.exp(Math.log(a[col]) + q * (Math.log(b[col]) - Math.log(a[col]))) : a[col] + q * (b[col] - a[col]);
+};
+// Light in the reactor: the absorbing gas (O₂ or NH₃) at its partial pressure over the
+// distance d, a reflected second pass, and the window transmission.
+export function cvdExcimerOptics(settings) {
+  const nitride = settings.recipe === 'excimerSiN';
+  const total = settings.flowA + settings.flowB + (nitride ? 0 : settings.flowC ?? 0);
+  const pAbs = settings.p * settings.flowB / total;
+  const transmitted = Math.exp(-(nitride ? CVD_EXCIMER.kNH3 : CVD_EXCIMER.kO2) * pAbs * settings.d / 10);
+  const window = nitride && !settings.purge ? Math.exp(-(settings.runMin ?? 0) / CVD_EXCIMER.windowTau) : 1;
+  const lamp = settings.lamp * window;
+  const reflect = CVD_EXCIMER.reflect[settings.substrate] ?? 0.7;
+  return { pAbs, transmitted, single: 1 - transmitted, absorbed: (1 - transmitted) * (1 + reflect * transmitted), atWafer: lamp * transmitted, window, lamp, reflect };
+}
+const cvdExcimerRef = (settings, patch) => cvdExcimerOptics({ ...settings, substrate: 'si', runMin: 0, purge: true, ...patch });
+
+// Thickness after a run of the given minutes. Only the nitride without window purge
+// changes during a run (the light fades as the window clouds over).
+export function cvdThicknessAfter(settings, minutes) {
+  const recipe = CVD_RECIPES[settings.recipe];
+  const v0 = cvdRates({ ...settings, runMin: 0 }).vNmMin;
+  if (recipe.method === 'excimer' && settings.recipe === 'excimerSiN' && !settings.purge) {
+    const tau = CVD_EXCIMER.windowTau;
+    return v0 * tau * (1 - Math.exp(-minutes / tau));
+  }
+  return v0 * minutes;
+}
 
 export function cvdRates(settings) {
   const recipe = CVD_RECIPES[settings.recipe];
@@ -889,6 +1026,64 @@ export function cvdRates(settings) {
     out.illustrative = true;
     out.structure = 'Amorphous SiO₂';
     if (settings.lamp === 0) out.notes.push('Lamp off: without UV the gases do not react at this temperature.');
+  } else if (method === 'excimer') {
+    const E = CVD_EXCIMER;
+    const optics = cvdExcimerOptics(settings);
+    const R = 100 * settings.flowA / settings.flowB; // SiH₄/NH₃ or SiH₄/O₂ in %
+    const inv = (kel) => 1 / (CVD_KB_EV * kel);
+    const refK = cvdKelvin(settings.recipe === 'excimerSiO2' ? 200 : 300);
+    out.excimer = { ...optics, R };
+    out.sticking = 0.2; // radical value, as for Hg photo-CVD (illustrative)
+    out.illustrative = true;
+    if (settings.recipe === 'excimerSiO2') {
+      const o = E.ox;
+      const total = settings.flowA + settings.flowB + settings.flowC;
+      // Fits to Fig. 5 (pressure) and Fig. 3 (gas ratio) at the paper's 1:10:55 mixture; other
+      // mixtures, distances and intensities scale with the absorbed light (illustrative).
+      const ref = cvdExcimerRef(settings, { flowA: 1, flowB: 10, flowC: 55, d: E.dRef, lamp: 20 });
+      const fP = cvdLogInterp(CVD_BERGONZO.fig5, settings.p, 1, true) / cvdLogInterp(CVD_BERGONZO.fig5, 8);
+      const fR = cvdLogInterp(CVD_BERGONZO.fig3, R, 1, true) / cvdLogInterp(CVD_BERGONZO.fig3, 10);
+      const vRad = o.vRad * (optics.lamp / 20) * (optics.absorbed / ref.absorbed) * fP * fR * Math.exp(-(settings.d - E.dRef) / o.dLoss);
+      const vSurf = o.vSurf * Math.exp(-o.eSurf * (inv(kelvin) - inv(refK)));
+      const vPhoto = vRad > 0 ? 1 / (1 / vRad + 1 / vSurf) : 0;
+      const vTherm = o.vTherm * (settings.p * settings.flowA / total) / (10 / 66) * Math.exp(-o.eTherm * (inv(kelvin) - inv(refK)));
+      const raw = vPhoto + vTherm, vSupply = o.vSupply * settings.flowA;
+      const vNm = raw / (1 + (raw / vSupply) ** 4) ** 0.25;
+      out.v = vNm * 1e-9 / 60;
+      Object.assign(out.excimer, { vRad, vSurf, vPhoto, vTherm, vSupply });
+      const c = E.oxN;
+      const dense = Math.min(2.0, c.n0 + c.s * Math.max(0, R - c.r1) ** 1.5);
+      const porosity = c.p0 * (R / 10) ** c.rExp * Math.exp((settings.p - 10) / c.w) * Math.exp(c.e * (inv(kelvin) - inv(cvdKelvin(200))));
+      const n = Math.max(1.2, dense - porosity);
+      const H = Math.min(25, 10 * Math.exp((settings.p - 10) / 2.2) * Math.exp(0.35 * (inv(kelvin) - inv(cvdKelvin(200)))) * (1 + Math.max(0, R - 10) / 5));
+      out.excFilm = { n, H, porous: n < 1.44, etch: 20 + 40 * Math.min(1, Math.max(0, dense - n) / 0.08), siRich: R > 10 };
+      out.structure = n < 1.44 ? 'Porous, hydrogen-rich amorphous SiOₓ:H' : R > 10 ? 'Si-rich amorphous SiOₓ (more Si–H)' : 'Amorphous SiO₂';
+      out.notes.push('SiH₄ does not absorb at 172 nm: only O₂ is split by the light. O atoms and ozone then attack the silane.');
+      if (settings.lamp === 0) out.notes.push('Without the 172 nm light the gases hardly react below about 350 °C.');
+      if (settings.p > 8.5) out.warnings.push('Above about 8.5 mbar the film is porous and hydrogen-rich (low n, fast etching in buffered HF).');
+      if (R > 10) out.warnings.push(`SiH₄/O₂ = ${R.toFixed(0)} %: above about 10 % the film is Si-rich and n rises above that of thermal oxide.`);
+      if (settings.purge) out.notes.push('The window purge makes no difference here: deposits on the window hardly absorb at 172 nm, and the SiO₂ rate does not fall in long runs.');
+      if (settings.shade) out.notes.push('Half the wafer is shaded from the light. Rate and n are the same under the mask: the UV acts only in the gas, the radicals diffuse under the mask, and the surface reactions are thermal.');
+    } else {
+      const s = E.sin;
+      const tableAbs = (r) => cvdExcimerRef(settings, { flowA: 20 * r / 100, flowB: 20, p: 10, d: E.dRef, lamp: 10 }).absorbed;
+      const fR = (cvdLogInterp(CVD_BERGONZO.nitride, R) / tableAbs(R)) / (cvdLogInterp(CVD_BERGONZO.nitride, 10) / tableAbs(10));
+      const vNm = settings.lamp > 0 ? 1.35 * (optics.lamp / 10) * (optics.absorbed / tableAbs(10)) * fR
+        * Math.exp(-(settings.d - E.dRef) / s.dLoss) * Math.exp(-s.ea * (inv(kelvin) - inv(refK))) : 0;
+      out.v = vNm * 1e-9 / 60;
+      const purity = CVD_PURITY[settings.purity] ?? CVD_PURITY['5.0'];
+      const oxygen = (purity.ppm - 10) / (purity.ppm - 10 + 300); // share of oxide character, illustrative
+      const nPure = cvdLogInterp(CVD_BERGONZO.nitride, R, 2);
+      const n = nPure - (nPure - 1.46) * oxygen;
+      out.excFilm = { n, nPure, oxygen, H: 'below a few %' };
+      out.structure = oxygen > 0.5 ? 'Amorphous SiOₓNᵧ, oxide-like (oxygen from the gas)' : oxygen > 0 ? 'Amorphous SiOₓNᵧ (oxygen from the gas)' : 'Amorphous SiNₓ, low hydrogen';
+      out.notes.push('SiH₄ does not absorb at 172 nm: only NH₃ is split by the light (mostly NH₃ → NH₂ + H). The radicals then react with the silane.');
+      if (settings.lamp === 0) out.notes.push('No deposition without UV.');
+      if (R > 5) out.notes.push('At high SiH₄/NH₃ there are too few N radicals per silane: the Si–N bonding weakens and n falls.');
+      if (oxygen > 0) out.warnings.push('Impure gas: O₂ and H₂O are far more reactive in the photochemistry than NH₃, so oxygen enters the film and it becomes oxide-like (size of the effect illustrative).');
+      if (!settings.purge) out.warnings.push('No Ar window purge: an opaque deposit grows on the MgF₂ window and less light reaches the gas (rate falls during the run; time scale illustrative).');
+    }
+    if (settings.d !== E.dRef) out.notes.push('Distance dependence is illustrative: more light is absorbed over a longer path, but radicals made far from the wafer are lost before they arrive.');
   } else if (method === 'bubbler') {
     const pv = cvdTmgaVapourPressure(cvdKelvin(settings.bubblerT));
     const pickup = cvdBubblerPickup(settings.carrier, pv, settings.bubblerP * 100);
@@ -997,6 +1192,7 @@ const CVD_SCRUB = {
   arsine: 'AsH₃ is removed in a dry adsorber or burn box; the gas cabinet and exhaust are monitored for AsH₃.',
   aldTrap: 'Unreacted precursor is caught in a trap before the pump; the organic by-products go to the exhaust.',
   organics: 'Organic by-products and solvent vapour go to the exhaust (burner or scrubber).',
+  ammonia: 'NH₃ is removed in a wet (acid) scrubber or burnt.',
 };
 export const CVD_PRECURSORS = {
   SiH4: { name: 'Silane SiH₄', state: 'Colourless gas (boils at −112 °C), from a cylinder', vapour: 'Gas above 1 atm at 20 °C',
@@ -1023,6 +1219,10 @@ export const CVD_PRECURSORS = {
     decomposition: 'See ALD window: above about 300 °C (illustrative)', hazards: 'Reacts with water to give dimethylamine.', sources: ['upennAld'] },
   BBC: { name: 'Bis(benzene)chromium Cr(C₆H₆)₂ (BBC)', state: 'Solid, dissolved in toluene for liquid injection', vapour: 'Too low for a bubbler: flash-vaporised from solution',
     decomposition: 'In the gas phase and on the hot substrate', hazards: 'Toluene solution is flammable.', sources: ['michau'] },
+  NH3: { name: 'Ammonia NH₃', state: 'Colourless gas (boils at −33 °C), liquefied in a cylinder', vapour: '8.6 bar at 20 °C',
+    decomposition: 'Split by light below about 220 nm: NH₃ + hν (172 nm) → NH₂ + H', hazards: 'Toxic and corrosive (eyes, lungs). Flammable.', sources: ['wikiAmmonia', 'bergonzoSiN'] },
+  O2: { name: 'Oxygen O₂', state: 'Colourless gas (boils at −183 °C), from a cylinder', vapour: 'Permanent gas at 20 °C',
+    decomposition: 'Split into O atoms by light below about 242 nm (here 172 nm)', hazards: 'Oxidiser: other materials burn much more fiercely. Silane ignites with O₂, so the two gases are fed separately and meet only in the reaction cell.', sources: ['wikiOxygen', 'bergonzoSiO2'] },
   MBTC: { name: 'Monobutyltin trichloride n-BuSnCl₃ (MBTC)', state: 'Liquid, dissolved in methanol for the aerosol', vapour: 'Not needed: carried as droplets',
     decomposition: 'On the hot glass (550 °C)', hazards: 'Methanol solution is flammable and toxic. HCl forms.', sources: ['powell'] },
 };
@@ -1032,6 +1232,7 @@ export const CVD_RECIPE_PRECURSORS = {
   pecvdSiN: { list: ['SiH4'], scrub: ['silane'] }, apSiO2: { list: ['SiH4'], scrub: ['silane'] }, lto: { list: ['SiH4'], scrub: ['silane'] },
   teos: { list: ['TEOS'], scrub: ['organics'] }, tungsten: { list: ['WF6'], scrub: ['hf'] }, pecvdSiO2: { list: ['SiH4'], scrub: ['silane'] },
   pecvdTiC: { list: ['TiCl4'], scrub: ['hcl'] }, hwSi: { list: ['SiH4'], scrub: ['silane'] }, photoSiO2: { list: ['SiH4'], scrub: ['silane'] },
+  excimerSiO2: { list: ['SiH4', 'O2'], scrub: ['silane'] }, excimerSiN: { list: ['SiH4', 'NH3'], scrub: ['silane', 'ammonia'] },
   gaas: { list: ['TMGa', 'AsH3'], scrub: ['arsine', 'organics'] }, crc: { list: ['BBC'], scrub: ['organics'] }, sno2: { list: ['MBTC'], scrub: ['hcl', 'organics'] },
   al2o3: { list: ['TMA'], scrub: ['aldTrap'] }, hfo2: { list: ['TDMAHf'], scrub: ['aldTrap'] }, tio2: { list: ['TDMAT'], scrub: ['aldTrap'] }, zno: { list: ['DEZ'], scrub: ['aldTrap'] },
 };
@@ -1061,22 +1262,27 @@ export function cvdSubstrateDamage(settings) {
 // PECVD nitride: LPCVD nitride kinetics (Eₐ 1.45 eV, 2.7 nm/min at 776 °C, EPFL).
 // PECVD and photo-CVD oxide: the LPCVD LTO recipe run at this temperature.
 // Hot-wire Si: the LPCVD polysilicon recipe run at this temperature.
-const CVD_THERMAL_ROUTE = {
+export const CVD_THERMAL_ROUTE = {
   pecvdSiN: { label: 'Thermal LPCVD nitride (Eₐ 1.45 eV)', short: 'thermal LPCVD nitride' },
   pecvdSiO2: { recipe: 'lto', label: 'Thermal LPCVD LTO recipe (Eₐ 0.6 eV, illustrative)', short: 'thermal LPCVD LTO' },
   photoSiO2: { recipe: 'lto', label: 'Thermal LPCVD LTO recipe (Eₐ 0.6 eV, illustrative)', short: 'thermal LPCVD LTO' },
   hwSi: { recipe: 'polySi', label: 'Thermal LPCVD polysilicon recipe (Eₐ 1.7 eV)', short: 'thermal LPCVD polysilicon' },
+  // Excimer oxide: the paper's lamp-off control in the same cold-wall reactor (Eₐ 0.6 eV, as LTO).
+  excimerSiO2: { lampOff: true, label: 'Lamp off, same reactor (Eₐ 0.6 eV)', short: 'the same reactor with the lamp off' },
+  excimerSiN: { label: 'Thermal LPCVD nitride (Eₐ 1.45 eV)', short: 'thermal LPCVD nitride' },
 };
-export function cvdThermalRoute(recipeId, celsius) {
+// settings: the current conditions, used for the lamp-off route (otherwise the recipe defaults).
+export function cvdThermalRoute(recipeId, celsius, settings = cvdNewSettings(recipeId)) {
   const route = CVD_THERMAL_ROUTE[recipeId];
   if (!route) return null;
-  const vNmMin = route.recipe ? cvdRates({ ...cvdNewSettings(route.recipe), T: celsius }).vNmMin
-    : 2.7 * Math.exp(-1.45 / CVD_KB_EV * (1 / cvdKelvin(celsius) - 1 / cvdKelvin(776)));
+  const vNmMin = route.lampOff ? cvdRates({ ...settings, lamp: 0, T: celsius }).vNmMin
+    : route.recipe ? cvdRates({ ...cvdNewSettings(route.recipe), T: celsius }).vNmMin
+      : 2.7 * Math.exp(-1.45 / CVD_KB_EV * (1 / cvdKelvin(celsius) - 1 / cvdKelvin(776)));
   return { ...route, vNmMin };
 }
 // Growth rate of the stimulated method over the thermal route at its own temperature.
 export function cvdThermalRatio(settings, rates = cvdRates(settings)) {
-  const route = cvdThermalRoute(settings.recipe, settings.T);
+  const route = cvdThermalRoute(settings.recipe, settings.T, settings);
   if (!route) return null;
   return { ...route, ratio: rates.vNmMin / Math.max(route.vNmMin, 1e-300) };
 }
@@ -1086,7 +1292,8 @@ export function cvdThermalRatio(settings, rates = cvdRates(settings)) {
 // (kJ/mol and J/(mol K)): SiH₄ g 34.309, 204.653; SiH₂Cl₂ g −320.494, 286.734;
 // SiO₂ quartz −910.857, 41.463; Si 0, 18.820; H₂ 0, 130.680; N₂ 0, 191.609;
 // O₂ 0, 205.147; H₂O g −241.826, 188.834; HCl g −92.312, 186.901; N₂O g 82.048, 219.957;
-// HF g −272.546, 173.780; W 0, 32.660; WF₆ g −1721.716, 341.127.
+// HF g −272.546, 173.780; W 0, 32.660; WF₆ g −1721.716, 341.127; NH₃ g −45.898, 192.774;
+// Si₃N₄ cr −744.752, 101.294.
 // Heat capacities are neglected, so values at high T are approximate.
 export const CVD_THERMO = {
   silane: { reaction: 'SiH₄ (g) → Si (s) + 2 H₂ (g)', dH: -34.309, dS: 75.527 },
@@ -1094,10 +1301,12 @@ export const CVD_THERMO = {
   lto: { reaction: 'SiH₄ (g) + O₂ (g) → SiO₂ (s) + 2 H₂ (g)', dH: -945.166, dS: -106.977 },
   hto: { reaction: 'SiH₂Cl₂ (g) + 2 N₂O (g) → SiO₂ (s) + 2 HCl (g) + 2 N₂ (g)', dH: -939.083, dS: 71.835, label: 'HTO (high-temperature oxide, ≈ 900 °C)' },
   tungsten: { reaction: 'WF₆ (g) + 3 H₂ (g) → W (s) + 6 HF (g)', dH: 86.440, dS: 342.173 },
+  silaneNitride: { reaction: '3 SiH₄ (g) + 4 NH₃ (g) → Si₃N₄ (s) + 12 H₂ (g)', dH: -664.087, dS: 284.399 },
 };
 // Recipes with a thermodynamic entry; oxide recipes also show HTO for comparison.
 export const CVD_RECIPE_THERMO = {
   siEpi: ['silane'], polySi: ['silane'], hwSi: ['silane'], apSiO2: ['silaneOx', 'hto'], lto: ['lto', 'hto'], teos: ['hto'], tungsten: ['tungsten'],
+  excimerSiO2: ['silaneOx', 'lto'], excimerSiN: ['silaneNitride'],
 };
 // ΔG in kJ/mol and log₁₀ K with K = exp(−ΔG/RT).
 export function cvdGibbs(entry, kelvin) {

@@ -38,9 +38,14 @@ export const cvdFmt = (x, d = 0) => Number(x.toFixed(d)).toString().replace('-',
 export const CVD_SPECIES_NAMES = {
   SiH4: 'SiH₄', SiH3: 'SiH₃', SiH2Cl2: 'SiH₂Cl₂', NH3: 'NH₃', NH2: 'NH₂', H2: 'H₂', N2: 'N₂', O2: 'O₂', N2O: 'N₂O', HCl: 'HCl', H2O: 'H₂O', HF: 'HF',
   CH4: 'CH₄', C2H4: 'C₂H₄', C2H6: 'C₂H₆', TEOS: 'TEOS', WF6: 'WF₆', TMA: 'Al(CH₃)₃', TMGa: 'Ga(CH₃)₃', AsH3: 'AsH₃', TiCl4: 'TiCl₄', TiCl3: 'TiCl₃',
-  TDMAHf: 'Hf(N(CH₃)₂)₄', TDMAT: 'Ti(N(CH₃)₂)₄', DEZ: 'Zn(C₂H₅)₂', HNMe2: 'HN(CH₃)₂', BBC: 'Cr(C₆H₆)₂', C6H6: 'C₆H₆', MBTC: 'C₄H₉SnCl₃', O: 'O', H: 'H', Si: 'Si',
+  Ar: 'Ar', TDMAHf: 'Hf(N(CH₃)₂)₄', TDMAT: 'Ti(N(CH₃)₂)₄', DEZ: 'Zn(C₂H₅)₂', HNMe2: 'HN(CH₃)₂', BBC: 'Cr(C₆H₆)₂', C6H6: 'C₆H₆', MBTC: 'C₄H₉SnCl₃', O: 'O', H: 'H', Si: 'Si',
 };
 const cvdGasLabel = (id) => CVD_SPECIES_NAMES[id] ?? id;
+// Excimer reactor geometry: wafer height follows the window–substrate distance d (mm).
+const cvdXe = (s) => {
+  const windowY = 150, wafer = 166 + 3.6 * s.d; // 10 mm → 202, 50 mm → 346
+  return { windowY, wafer, ring: wafer - 20, purge: windowY + 14 };
+};
 const cvdRoles = (recipe) => ['pre', 'co', 'carrier'].filter((key) => recipe.species?.[key]);
 
 // Pipe walls first, then bores, so that junctions merge.
@@ -74,6 +79,7 @@ function cvdFlowReading(s, method, role) {
   switch (method) {
     case 'apcvd': return role === 'pre' ? cvdSccm(s.x / 100 * s.flow * 1000) : role === 'carrier' ? [cvdFmt(s.flow), 'slm'] : ['excess', ''];
     case 'lpcvd': case 'pecvd': case 'photo': return role === 'pre' ? cvdSccm(s.flowA) : role === 'co' ? cvdSccm(s.flowB) : ['on', ''];
+    case 'excimer': return role === 'pre' ? cvdSccm(s.flowA) : role === 'co' ? cvdSccm(s.flowB) : cvdSccm(s.flowC ?? 0);
     case 'hwcvd': return role === 'carrier' ? [`${cvdFmt(s.R, 1)}×`, 'SiH₄'] : ['on', ''];
     case 'bubbler': return role === 'carrier' ? [cvdFmt(s.total), 'slm'] : role === 'co' ? cvdSccm(s.arsine / (s.p * 100) * s.total * 1000) : cvdSccm(s.carrier);
     case 'dli': return cvdSccm(s.n2);
@@ -118,6 +124,14 @@ function cvdFeeds(s, recipe, method) {
       const mfcs = roles.map((role, i) => ({ role, x: 46, y: [260, 322][i] }));
       const routes = Object.fromEntries(mfcs.map(({ role, y }) => [role, [[80, y], [134, y]]]));
       return { mfcs, routes, pipes: [...mfcs.map(({ y }) => [[[80, y], [134, y]]]), coldPump] };
+    }
+    case 'excimer': {
+      // Separate lines enter the reaction cell; the gases first meet inside it, at the ring feed.
+      const { ring } = cvdXe(s);
+      const ys = roles.length === 3 ? [236, 296, 356] : [256, 326];
+      const mfcs = roles.map((role, i) => ({ role, x: 46, y: ys[i] }));
+      const routes = Object.fromEntries(mfcs.map(({ role, y }) => [role, [[80, y], [160, y], [168, ring], [196, ring]]]));
+      return { mfcs, routes, pipes: [...mfcs.map(({ y }) => [[[80, y], [160, y], [168, ring]]]), [[[168, ring], [196, ring]]], [[[455, 395], [455, 410]]]] };
     }
     case 'bubbler': return {
       mfcs: [{ role: 'pre', x: 52, y: 90, label: 'H₂' }, { role: 'carrier', x: 380, y: 76 }, { role: 'co', x: 470, y: 76 }],
@@ -277,6 +291,52 @@ function cvdDrawPhoto(s, r, film, recipe) {
     <text class="chamber-label minor" x="310" y="138" text-anchor="middle">Photo-CVD chamber</text>`;
 }
 
+// Xe₂* excimer lamp in its own chamber above a MgF₂ window (after Bergonzo and Boyd).
+function cvdDrawExcimer(s, r, film, recipe, anim) {
+  const { windowY, wafer, ring, purge } = cvdXe(s);
+  const e = r.excimer ?? { transmitted: 1, window: 1 };
+  const on = Math.min(1, s.lamp / 40) * e.window;
+  const zig = Array.from({ length: 13 }, (_, i) => `${208 + i * 17} ${i % 2 ? 100 : 82}`).join('L');
+  const uvTop = windowY + 8;
+  const deposit = recipe.method === 'excimer' && s.recipe === 'excimerSiN' && !s.purge ? 1 - e.window : 0;
+  const shade = s.recipe === 'excimerSiO2' && s.shade;
+  const ringMarkup = (y, cls) => `<g class="${cls}"><ellipse class="cvd-ring" cx="310" cy="${y}" rx="112" ry="6"/>
+    ${Array.from({ length: 11 }, (_, i) => `<circle class="cvd-ring-hole" cx="${210 + i * 20}" cy="${y + 4}" r="1.8"/>`).join('')}</g>`;
+  return `${cvdDefs}
+    <defs><linearGradient id="cvd-vuv" x2="0" y2="1"><stop stop-color="#a77bff" stop-opacity="${(0.55 * on).toFixed(2)}"/><stop offset="1" stop-color="#a77bff" stop-opacity="${(0.55 * on * e.transmitted).toFixed(2)}"/></linearGradient></defs>
+    ${cvdFeedMarkup(s, recipe, 'excimer')}
+    <path class="cvd-chamber" d="M170 ${windowY}V44H450V${windowY}"/>
+    <rect class="cvd-chamber" x="130" y="${windowY}" width="360" height="${395 - windowY}" rx="16"/>
+    <path class="cvd-line" d="M430 44V14"/><path class="cvd-vuv-arrow" d="M430 22l-5 7M430 22l5 7" stroke="#91b6d2"/>
+    ${cvdNote('To pumps', 438, 20)}
+    <rect class="cvd-xe-lamp" x="200" y="76" width="220" height="30" rx="15" opacity="${(0.35 + 0.65 * on).toFixed(2)}"/>
+    <path class="cvd-xe-electrode" d="M${zig}"/>
+    <path class="cvd-water" d="M150 84H200M150 98H200M420 84H470M420 98H470"/>
+    ${cvdBox(8, 8, 150, 'Lamp RF/HV supply', `${cvdFmt(s.lamp)} mW/cm²`, 'rf')}<path class="voltage-wire" d="M158 28H186V91H200"/>
+    ${cvdNote('Xe₂* excimer lamp', 310, 68, '', 'middle')}
+    ${cvdNote('Water cooling', 474, 76)}
+    ${[230, 270, 350, 390].map((x) => `<path class="cvd-vuv-arrow" d="M${x} 112V${windowY - 8}m-5-7 5 7 5-7" opacity="${on.toFixed(2)}"/>`).join('')}
+    <text class="chamber-label minor" x="310" y="134" text-anchor="middle" fill="#cdb8ff" opacity="${(0.4 + 0.6 * on).toFixed(2)}">172 nm VUV</text>
+    <rect class="cvd-mgf2" x="186" y="${windowY - 4}" width="248" height="8" rx="2"/>
+    ${deposit > 0.01 ? `<rect class="cvd-window-deposit" x="190" y="${windowY + 4}" width="240" height="3" opacity="${(0.15 + 0.85 * deposit).toFixed(2)}"/>` : ''}
+    ${cvdNote('MgF₂ window', 126, windowY + 4, '', 'end')}
+    <rect x="196" y="${uvTop}" width="228" height="${wafer - uvTop - 4}" fill="url(#cvd-vuv)"/>
+    ${s.purge ? `${ringMarkup(purge, 'cvd-purge-ring')}<path class="cvd-line" d="M600 ${purge}H422"/>${cvdNote('Ar window purge', 604, purge - 8, '', 'end')}` : ''}
+    ${ringMarkup(ring, 'cvd-gas-ring')}
+    <rect class="cvd-chuck" x="210" y="${wafer + 6}" width="200" height="20" rx="4" fill="#7a4b2a"/>
+    ${cvdWafer(225, wafer, 170, film)}
+    ${shade ? `<rect class="cvd-uv-mask" x="222" y="${wafer - 12}" width="88" height="4" rx="1"/><rect x="222" y="${wafer - 8}" width="88" height="5" fill="#14253d" opacity=".75"/>${cvdNote('UV mask', 214, wafer - 14, '', 'end')}` : ''}
+    <path class="cvd-line" d="M310 ${wafer + 26}V395"/>
+    <path class="cvd-lift" d="M330 ${wafer + 34}v16m-4-12 4-4 4 4m-8 ${8} 4 4 4-4"/>
+    <path class="cvd-dimension" d="M446 ${windowY + 4}V${wafer}"/>
+    ${cvdNote(`d = ${cvdFmt(s.d)} mm`, 452, (windowY + wafer) / 2 + 4)}
+    ${cvdGauge(506, 250, s.p, 'M506 276H490')}
+    ${cvdPump(455, 422, 'To pumps')}
+    ${cvdBox(36, 408, 150, 'Heater', `${cvdFmt(s.T)} °C`)}<path class="heat-wire" d="M186 428H236V${wafer + 26}" stroke="#ffcd9d"/>
+    ${cvdNote(s.recipe === 'excimerSiO2' ? 'SiH₄, O₂ and Ar' : 'SiH₄ and NH₃', 160, ring - 8, '', 'end')}
+    ${cvdNote(s.substrate === 'si' ? 'Si substrate' : s.substrate === 'glass' ? 'Glass substrate' : 'Polycarbonate', 414, wafer + 22)}`;
+}
+
 function cvdDrawBubbler(s, r, film, recipe, anim) {
   const warm = s.line > s.bubblerT;
   return `${cvdDefs}${cvdFeedMarkup(s, recipe, 'bubbler')}
@@ -354,7 +414,7 @@ function cvdDrawAld(s, r, film, recipe, anim, phase) {
 export function cvdChamberMarkup(settings, rates, filmColour, { animate = false, phase = null, t = 1.7, fed = Infinity } = {}) {
   const recipe = rates.recipe;
   const draw = {
-    apcvd: cvdDrawApcvd, pecvd: cvdDrawPecvd, hwcvd: cvdDrawHwcvd, photo: cvdDrawPhoto, bubbler: cvdDrawBubbler,
+    apcvd: cvdDrawApcvd, pecvd: cvdDrawPecvd, hwcvd: cvdDrawHwcvd, photo: cvdDrawPhoto, excimer: cvdDrawExcimer, bubbler: cvdDrawBubbler,
     dli: cvdDrawDli, aacvd: cvdDrawAacvd, ald: cvdDrawAld,
     lpcvd: settings.reactor === 'cold' ? cvdDrawLpcvdCold : cvdDrawLpcvdHot,
   }[recipe.method];
@@ -371,7 +431,7 @@ export function cvdChamberMarkup(settings, rates, filmColour, { animate = false,
 const CVD_ATOM = {
   H: ['#eef2f7', 1.9], C: ['#9aa3ad', 2.9], N: ['#5b84ff', 2.8], O: ['#ff5a4f', 2.8], F: ['#a6e86b', 2.6], Cl: ['#46d66a', 3.3],
   Si: ['#e8c39e', 3.7], Al: ['#d4b8b8', 3.6], Ga: ['#d29a9a', 3.7], As: ['#c08ae6', 3.6], Ti: ['#c4c9cf', 3.9], Hf: ['#59c8ff', 4.3],
-  Zn: ['#9da2d6', 3.7], W: ['#3a9ee8', 4.3], Sn: ['#9fb3b3', 4.2], Cr: ['#a9b8e0', 3.9],
+  Zn: ['#9da2d6', 3.7], W: ['#3a9ee8', 4.3], Sn: ['#9fb3b3', 4.2], Cr: ['#a9b8e0', 3.9], Ar: ['#80d1e3', 3.4],
 };
 const v3 = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -418,7 +478,7 @@ const cvdRing = (r, plane = 'xy', offset = 0) => Array.from({ length: 6 }, (_, i
 // organic ligands (TDMA-, ethyl, ethoxy, butyl groups) to keep them legible.
 const CVD_MOLECULES = {
   H2: [['H', -1.9, 0, 0], ['H', 1.9, 0, 0]], N2: [['N', -2.3, 0, 0], ['N', 2.3, 0, 0]], O2: [['O', -2.3, 0, 0], ['O', 2.3, 0, 0]],
-  H: [['H', 0, 0, 0]], O: [['O', 0, 0, 0]], Si: [['Si', 0, 0, 0]],
+  H: [['H', 0, 0, 0]], O: [['O', 0, 0, 0]], Si: [['Si', 0, 0, 0]], Ar: [['Ar', 0, 0, 0]],
   HCl: [['Cl', 1.2, 0, 0], ['H', -3.4, 0, 0]], HF: [['F', 1, 0, 0], ['H', -2.9, 0, 0]],
   H2O: [['O', 0, -.8, 0], ['H', -3.3, 2.1, 0], ['H', 3.3, 2.1, 0]],
   NH3: cvdPyramid('N', ['H', 'H', 'H'], 4.2), NH2: [['N', 0, 0, 0], ['H', -3.6, 2.4, 0], ['H', 3.6, 2.4, 0]],
@@ -443,7 +503,7 @@ const CVD_MOLECULES = {
     ...[0, 1, 2, 3].map((k) => { const u = CVD_TET[3], v = cvdPerp(u); return ['C', ...v3.add(v3.mul(u, 5.4 + 2.6 * k), v3.mul(v, k % 2 ? 1.6 : -.4))]; })],
 };
 // Activated species and the molecule they come from.
-const CVD_ACTIVATED_FROM = { SiH3: 'SiH4', NH2: 'NH3', O: 'N2O', Si: 'SiH4', H: 'H2', TiCl3: 'TiCl4' };
+const CVD_ACTIVATED_FROM = { SiH3: 'SiH4', NH2: 'NH3', O: ['N2O', 'O2'], Si: 'SiH4', H: 'H2', TiCl3: 'TiCl4' };
 const CVD_RADICALS = new Set(['SiH3', 'NH2', 'O', 'Si', 'H', 'TiCl3']);
 // Every molecule is scaled to fit the bore of the feed pipes.
 const CVD_MOLECULE_SCALE = Object.fromEntries(Object.entries(CVD_MOLECULES).map(([id, atoms]) => {
@@ -484,7 +544,7 @@ export function cvdMoleculeGlyph(id) {
 // Roles in the legend, in the order they appear.
 export function cvdMoleculeLegend(recipe) {
   const s = recipe.species ?? {};
-  const roles = [['pre', 'precursor'], ['co', 'co-reactant'], ['carrier', 'carrier gas'], ['act', 'activated'], ['act2', 'activated'], ['by', 'by-product'], ['by2', 'by-product']];
+  const roles = [['pre', 'precursor'], ['co', 'co-reactant'], ['carrier', s.carrierRole ?? 'carrier gas'], ['act', 'activated'], ['act2', 'activated'], ['by', 'by-product'], ['by2', 'by-product']];
   const seen = new Set();
   return roles.filter(([key]) => s[key] && !seen.has(s[key]) && seen.add(s[key])).map(([key, role]) =>
     `<span class="cvd-mol-key"><svg viewBox="-13 -13 26 26" aria-hidden="true"><defs>${cvdMoleculeGradients}</defs>${cvdMoleculeGlyph(s[key])}</svg>${CVD_SPECIES_NAMES[s[key]] ?? s[key]}<small>${role}</small></span>`).join('');
@@ -553,6 +613,17 @@ function cvdMoleculeGeometry(s, method) {
       in: (i, [x], role) => { const y = role === 'co' ? 322 : 260; return [[150, y], [Math.max(205, x - 40), 250 + 10 * r(i, 3)]]; },
       out: (p) => coldOut(p),
       carrier: (i) => [[150, 322], [300, 250 + 30 * r(i, 1)], [478, 350], [530, 350]] };
+    case 'excimer': {
+      // O₂ or NH₃ rises into the light and is split; SiH₄ passes the light unchanged and meets the radicals near the wafer.
+      const { wafer, ring, purge } = cvdXe(s);
+      const out = (p, i) => [p, [p[0] + (p[0] > 310 ? 30 : -30), wafer + 2 - 6 * r(i, 4)], [440, 388], [455, 395], [455, 410]];
+      return {
+        surface: (i) => [230 + 160 * r(i, 1), wafer - 2], approach: 18, act: 1,
+        in: (i, [x], role) => (role === 'co' ? [[200 + 220 * r(i, 3), ring - 2], [200 + 220 * r(i, 5), Math.max(purge + 10, ring - 40 - 30 * r(i, 6))]] : [[200 + 220 * r(i, 3), ring + 2]]),
+        out,
+        carrier: (i) => [[200 + 220 * r(i, 1), ring], [200 + 220 * r(i, 2), (ring + purge) / 2 + 10 * r(i, 3)], [440, 388], [455, 395], [455, 410]],
+        streams: s.purge ? [{ id: 'Ar', n: 6, path: (i) => [[600, purge], [422, purge], [200 + 220 * r(i, 7), purge + 6], [140 + 20 * r(i, 8), purge + 40], [150, 380], [440, 388], [455, 410]] }] : [] };
+    }
     case 'bubbler': return {
       surface: (i) => [362 + 96 * r(i, 1), 290], approach: 20,
       in: (i, [x]) => [[300, 262], [Math.max(306, x - 60), 260 + 10 * r(i, 3)]],
@@ -585,7 +656,7 @@ function cvdMoleculeUse(id, [x, y], angle, scale = 1, opacity = 1, seed = 0) {
   return cvdMoleculeAtoms(id, x, y, a, .63 * a + seed, scale, opacity);
 }
 
-const cvdActivated = (species, id) => Object.entries(CVD_ACTIVATED_FROM).find(([act, parent]) => parent === id && (species.act === act || species.act2 === act))?.[0];
+const cvdActivated = (species, id) => Object.entries(CVD_ACTIVATED_FROM).find(([act, parent]) => [parent].flat().includes(id) && (species.act === act || species.act2 === act))?.[0];
 
 // One reagent molecule at life fraction u: along the feed line, into the
 // reactor, across the boundary layer, then it adsorbs and reacts (leaving a
@@ -660,6 +731,15 @@ export function cvdMoleculesMarkup(settings, rates, t, method, fed = Infinity) {
       const actAt = geo.act != null && activated ? cvdWaypointFraction(path, route.length + geo.act) : Infinity;
       const [x, y] = cvdAlong(path, q);
       carriers.push(cvdMoleculeUse(q >= actAt ? activated : carrierId, [x + Math.sin(t * 2 + i), y + Math.cos(t * 1.7 + i)], t * 70 + 50 * i, 1, .8, i));
+    }
+  }
+  for (const stream of geo.streams ?? []) {
+    for (let i = 0; i < stream.n; i++) {
+      const period = 5 + cvdRand(i, 17);
+      const q = (t / period + cvdRand(i, 18)) % 1;
+      if (q * period > fed) continue;
+      const [x, y] = cvdAlong(stream.path(i), q);
+      carriers.push(cvdMoleculeUse(stream.id, [x, y], t * 60 + 40 * i, 1, q > .92 ? (1 - q) * 12 : .85, i));
     }
   }
   if (method === 'ald') {

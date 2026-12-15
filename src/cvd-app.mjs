@@ -1,6 +1,7 @@
 import { CVD_TECHNIQUES, CVD_METHODS, CVD_RECIPES, CVD_SOURCES, CVD_SNO2_DOPING, CVD_KB, CVD_KB_EV, cvdKelvin, cvdNewSettings, cvdControls, cvdOptions, cvdRates,
   cvdStepCoverage, cvdTrenchProfile, cvdFlowProfile, cvdTemperatureRange, cvdTmgaVapourPressure, cvdLangDiameter, cvdFilamentEfficiency,
-  cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions, cvdAldExposureFactor, cvdThermalRoute, cvdThermalRatio, CVD_THERMO, CVD_RECIPE_THERMO, cvdGibbs, CVD_SUBSTRATE_LIMITS, CVD_VAPOUR, cvdVapourPressure, cvdPrecursorCard } from './cvd-model.mjs';
+  cvdAldWindowGpc, cvdTwoStep, cvdMassTransfer, cvdGrowthConditions, cvdAldExposureFactor, cvdThermalRoute, cvdThermalRatio, CVD_THERMO, CVD_RECIPE_THERMO, cvdGibbs, CVD_SUBSTRATE_LIMITS, CVD_VAPOUR, cvdVapourPressure, cvdPrecursorCard,
+  CVD_BERGONZO, cvdThicknessAfter } from './cvd-model.mjs';
 import { LabFilmViews, labFilmSegments, labHexColour, recipeInfoMarkup } from './film-views.mjs';
 import { cvdChamberMarkup, cvdMoleculesMarkup, cvdMoleculeLegend, cvdAldDisplayPhase, CVD_ALD_DISPLAY_CYCLE } from './cvd-chamber.mjs';
 import { chartMarkup, sci } from './graphics.mjs';
@@ -25,6 +26,7 @@ function cvdLab() {
   let plot = 'regime';
   let showTemperature = true;
   let showCompare = false; // dotted comparison curve on the Regime plot, off by default
+  let seriesAxis = 'R'; // Rate and n plot (excimer oxide): against gas ratio R or pressure p
   let oxideNm = 300; // thermal oxide under the film, when that substrate is chosen
   let mode = 'preview';
   let duration = 30; // min
@@ -39,7 +41,9 @@ function cvdLab() {
   const isAld = () => method === 'ald';
   const cycleMinutes = () => rates.cycleTime / 60;
   const plannedMinutes = () => isAld() ? settings.cycles * cycleMinutes() : duration;
-  const previewThickness = () => isAld() ? rates.gpc * settings.cycles : rates.vNmMin * duration;
+  const previewThickness = () => isAld() ? rates.gpc * settings.cycles : method === 'excimer' ? cvdThicknessAfter(settings, duration) : rates.vNmMin * duration;
+  // The excimer nitride without window purge loses light during a run; the model needs the run time.
+  const runSettings = () => ({ ...settings, runMin: mode === 'growth' ? elapsed : 0 });
   const thickness = () => mode === 'preview' ? previewThickness() : grown;
 
   const lightboxWafer = () => settings.substrate === 'oxide' ? `sio2-${oxideNm}` : substrateOptics[settings.substrate] ?? 'silicon';
@@ -68,9 +72,10 @@ function cvdLab() {
     $('cvd-recipe').innerHTML = info.recipes.map((r) => `<option value="${r}">${CVD_RECIPES[r].label}</option>`).join('');
     $('cvd-recipe').value = recipeId;
     $('cvd-recipe').disabled = info.recipes.length === 1;
-    $('cvd-reaction').innerHTML = `<span>${recipe.reaction}</span>`;
-    $('cvd-options').innerHTML = cvdOptions(recipeId).map(([key, label, choices]) =>
-      `<label class="setting-select"><span>${label}</span><select data-cvd-option="${key}">${choices.map(([v, t]) =>
+    $('cvd-reaction').innerHTML = `<span>${recipe.reaction}</span>${recipe.overall ? `<br><span>Overall: ${recipe.overall}</span>` : ''}`;
+    $('cvd-options').innerHTML = cvdOptions(recipeId).map(([key, label, choices]) => choices === 'check'
+      ? `<label class="setting-check"><input type="checkbox" id="cvd-option-${key}" data-cvd-option="${key}" ${settings[key] ? 'checked' : ''}> ${label}</label>`
+      : `<label class="setting-select"><span>${label}</span><select id="cvd-option-${key}" data-cvd-option="${key}">${choices.map(([v, t]) =>
         `<option value="${v}" ${String(settings[key]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('');
     $('cvd-substrate').innerHTML = Object.entries(recipe.substrates).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     $('cvd-substrate').value = settings.substrate;
@@ -105,7 +110,7 @@ function cvdLab() {
 
   // ---------------------------------------------------------------- model
   function recompute() {
-    rates = cvdRates(settings);
+    rates = cvdRates(runSettings());
   }
 
   function update({ chamber = true } = {}) {
@@ -155,7 +160,7 @@ function cvdLab() {
     } else {
       values.push(['Growth velocity v', sig(r.vNmMin), 'nm/min'], ['Thickness h', sig(h), 'nm']);
       if (r.regime) values.push(['Growth control', r.regime.short, `k<sub>r</sub>/h<sub>δ</sub> = ${sig(r.ratio, 2)}`]);
-      else values.push(['Activation', method === 'pecvd' ? 'Plasma' : method === 'hwcvd' ? 'Hot wire' : method === 'photo' ? 'UV photons' : 'Thermal', method === 'pecvd' ? recipe.excitation : method === 'hwcvd' ? `${settings.wire} at ${num(settings.Tw, 0)} °C` : method === 'photo' ? '253.7 nm' : '']);
+      else values.push(['Activation', method === 'pecvd' ? 'Plasma' : method === 'hwcvd' ? 'Hot wire' : method === 'photo' || method === 'excimer' ? 'UV photons' : 'Thermal', method === 'pecvd' ? recipe.excitation : method === 'hwcvd' ? `${settings.wire} at ${num(settings.Tw, 0)} °C` : method === 'photo' ? '253.7 nm' : method === 'excimer' ? '172 nm (7.2 eV)' : '']);
       const extra = {
         apcvd: () => (['Gas-phase particles', r.gasPhase, 'risk']),
         lpcvd: () => (recipeId === 'nitride' ? ['Film stress', sig(r.nitride.stress, 3), 'MPa tensile']
@@ -164,6 +169,7 @@ function cvdLab() {
         pecvd: () => (recipeId === 'pecvdSiN' ? ['Refractive index n', num(r.nitride.n, 2), 'at 630 nm'] : recipeId === 'pecvdSiO2' ? ['Refractive index n', num(r.oxide.n, 3), 'at 633 nm'] : ['ΔG thermal route', sig(r.gibbs, 3), 'kJ/mol']),
         hwcvd: () => (['Gas utilisation', `${num(100 * r.utilisation, 0)}`, '%']),
         photo: () => (['Lamp', `${settings.lamp}`, '%']),
+        excimer: () => (['Refractive index n', num(r.excFilm.n, recipeId === 'excimerSiO2' ? 3 : 2), 'ellipsometry']),
         bubbler: () => (['V/III ratio', sig(r.vIII, 3), '']),
         dli: () => (['Liquid flow', num(r.liquidMlMin, 2), 'mL/min']),
         aacvd: () => (['Sheet resistance R<sub>□</sub>', r.doping.rho ? sig(r.doping.rho / (h * 1e-7), 3) : 'too high', r.doping.rho ? 'Ω/□' : 'to measure']),
@@ -175,7 +181,7 @@ function cvdLab() {
 
   // ---------------------------------------------------------------- plots
   const legendHtml = (items) => `<p class="cvd-chart-legend">${items.map(([colour, label, dashed]) =>
-    `<span><i style="border-top:${dashed === 'dotted' ? '3px dotted' : dashed ? '2px dashed' : '3px solid'} ${colour}"></i><span>${label}</span></span>`).join('')}</p>`;
+    `<span><i style="${dashed === 'dot' ? `width:9px;height:9px;border-radius:50%;border:2px solid ${colour}` : `border-top:${dashed === 'dotted' ? '3px dotted' : dashed ? '2px dashed' : '3px solid'} ${colour}`}"></i><span>${label}</span></span>`).join('')}</p>`;
   const sources = (keys) => `<p class="cvd-sources">${keys.map((k) => CVD_SOURCES[k]).map((s) => s.href
     ? `<a href="${s.href}" target="_blank" rel="noopener noreferrer">${s.label}</a>` : `<span>${s.label}</span>`).join('')}</p>`;
 
@@ -184,6 +190,7 @@ function cvdLab() {
     source: { title: 'Source', show: () => true },
     growth: { title: 'Growth', show: () => true },
     regime: { title: 'Regime', show: () => true },
+    series: { title: 'Rate and n', show: () => method === 'excimer' },
     boundary: { title: 'Boundary layer', show: () => rates.h !== undefined && rates.Cg !== undefined },
     profile: { title: 'Profile', show: () => Boolean(CVD_METHODS[method].profile) && !(method === 'lpcvd' && settings.reactor === 'cold') },
     coverage: { title: 'Step coverage', show: () => true },
@@ -205,7 +212,7 @@ function cvdLab() {
     renderPlotNav();
     if (plot === 'morphology' || plot === 'lightbox') { renderFilmView(); return; }
     views?.hide();
-    const view = { sequence: sequenceView, source: sourceView, growth: growthView, regime: regimeView, boundary: boundaryView, profile: profileView, coverage: coverageView }[plot]();
+    const view = { sequence: sequenceView, source: sourceView, growth: growthView, regime: regimeView, series: seriesView, boundary: boundaryView, profile: profileView, coverage: coverageView }[plot]();
     $('cvd-plot-meta').textContent = view.meta ?? '';
     $('cvd-graphic').innerHTML = view.markup ?? '';
     $('cvd-graphic').hidden = !view.markup;
@@ -242,7 +249,7 @@ function cvdLab() {
       return { meta: 'Film phase map', markup: regions, caption: 'Schropp (2004): amorphous and microcrystalline Si at 220–430 °C, polycrystalline Si at 430–530 °C. Hydrogen dilution makes the film crystalline. Boundaries are approximate.' };
     }
     const [tMin, tMax] = cvdTemperatureRange(recipeId);
-    const rough = [Math.max(tMin - 100, method === 'photo' ? 25 : 100), tMax + 100];
+    const rough = [Math.max(tMin - 100, method === 'photo' || method === 'excimer' ? 25 : 100), tMax + 100];
     // 1000/T axis on round values: four grid intervals of a 1-2-2.5-5 step.
     const xLo = 1000 / cvdKelvin(rough[1]), xHi = 1000 / cvdKelvin(rough[0]);
     const lo = (s) => Math.floor(xLo / s + 1e-9) * s;
@@ -273,22 +280,32 @@ function cvdLab() {
     }
     // Thermal route at the same substrate temperature (stimulated methods).
     const thermalInfo = cvdThermalRatio(settings, rates);
-    const thermal = showCompare ? thermalInfo : null;
+    // Excimer oxide: the lamp-off curve of the same reactor is part of the lesson, so it is always shown.
+    const lampOff = Boolean(thermalInfo?.lampOff);
+    const thermal = showCompare || lampOff ? thermalInfo : null;
     let thermalYs = [];
     if (thermal) {
-      const pts = mine.map(({ x }) => [x, Math.log10(Math.max(cvdThermalRoute(recipeId, 1000 / x - 273.15).vNmMin, 1e-30))]);
+      const pts = mine.map(({ x }) => [x, Math.log10(Math.max(cvdThermalRoute(recipeId, 1000 / x - 273.15, settings).vNmMin, 1e-30))]);
       thermalYs = pts.map((p) => p[1]);
-      lines.push({ points: pts, stroke: 'var(--loss)', dotted: true });
-      legend.push(['var(--loss)', thermal.label, 'dotted']);
+      lines.push({ points: pts, stroke: 'var(--loss)', ...(lampOff ? { dashed: true } : { dotted: true }) });
+      legend.push(['var(--loss)', thermal.label, lampOff ? true : 'dotted']);
+    }
+    // Paper points (Bergonzo & Boyd 1994, Fig. 1), measured at 10 mbar, 1:10:55 and 20 mW/cm².
+    const scatter = [];
+    if (recipeId === 'excimerSiO2') {
+      const at = (rows) => rows.map(([T, v]) => [1000 / cvdKelvin(T), Math.log10(v)]);
+      scatter.push({ points: at(CVD_BERGONZO.fig1On), fill: 'var(--plot)', hollow: true, r: 4 }, { points: at(CVD_BERGONZO.fig1Off), fill: 'var(--loss)', hollow: true, r: 4 });
+      thermalYs.push(...at(CVD_BERGONZO.fig1Off).map((p) => p[1]));
     }
     lines.push({ points: toPts(mine, (r) => r.vNmMin) });
-    legend.push(['var(--plot)', method === 'lpcvd' || method === 'apcvd' ? 'Your conditions' : 'This method']);
+    legend.push(['var(--plot)', method === 'lpcvd' || method === 'apcvd' ? 'Your conditions' : method === 'excimer' ? 'Lamp on (your conditions)' : 'This method']);
+    if (scatter.length) legend.push(['var(--ink)', 'Bergonzo &amp; Boyd 1994, Fig. 1 (10 mbar, 1:10:55, 20 mW/cm²)', 'dot']);
     const mainYs = lines.at(-1).points.map((p) => p[1]);
     const mainLo = Math.min(...mainYs);
     // Extend the axis down to the thermal rate at the current temperature, by at most 8 decades.
     const thermalHere = thermal ? Math.log10(Math.max(thermal.vNmMin, 1e-30)) : NaN;
     const reach = thermal ? Math.max(thermalHere, mainLo - 8, Math.min(...thermalYs)) : NaN;
-    const yDomain = logDomain([...mainYs, Math.log10(rates.vNmMin), mainLo - 1, reach]);
+    const yDomain = logDomain([...mainYs, Math.log10(rates.vNmMin), mainLo - 1, reach, ...scatter.flatMap((sc) => sc.points.map((p) => p[1]))]);
     const clip = (pts) => within(pts, yDomain);
     const labels = [];
     if (thermal && thermalHere < yDomain[0]) {
@@ -300,16 +317,77 @@ function cvdLab() {
     const topAxis = showTemperature ? { label: 'T (°C)', ticks: temps } : null;
     const compareLabel = method === 'apcvd' ? 'Compare with 10 mbar total (low pressure)' : method === 'lpcvd' ? 'Compare with 1013 mbar total (atmospheric)' : thermalInfo ? `Compare with ${thermalInfo.short}` : '';
     const toggle = `<label class="chart-toggle"><input type="checkbox" data-cvd-temperature ${showTemperature ? 'checked' : ''}> Temperature scale on top</label>`
-      + (compare || thermalInfo ? `<label class="chart-toggle"><input type="checkbox" data-cvd-compare ${showCompare ? 'checked' : ''}> ${compareLabel}</label>` : '');
+      + ((compare || thermalInfo) && !lampOff ? `<label class="chart-toggle"><input type="checkbox" data-cvd-compare ${showCompare ? 'checked' : ''}> ${compareLabel}</label>` : '');
     return {
       meta: 'log v vs T⁻¹',
       markup: chartMarkup({ title: 'Growth regime', xLabel: '1000/T (K⁻¹)', yLabel: 'Growth velocity v (nm/min)', log: true, xDomain, yDomain, topAxis, yLabelSide: true,
-        lines: lines.map((l) => ({ ...l, points: clip(l.points) })), labels, marker: [1000 / rates.kelvin, Math.log10(Math.max(rates.vNmMin, 1e-6))] }),
+        lines: lines.map((l) => ({ ...l, points: clip(l.points) })), labels, scatter, marker: [1000 / rates.kelvin, Math.log10(Math.max(rates.vNmMin, 1e-6))] }),
       extra: toggle + legendHtml(legend),
-      caption: rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the usual Arrhenius plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
+      caption: method === 'excimer' ? excimerRegimeCaption(thermalInfo) : rates.regime ? `${rates.regime.label} at ${num(settings.T, 0)} °C. Hot is on the left, as in the usual Arrhenius plots.${rates.illustrative ? ' Shape partly illustrative.' : ''}`
         : method === 'aacvd' ? 'The precursor decomposes on the hot substrate. Away from the published 550 °C the temperature dependence is illustrative. Hot is on the left.'
           : `Stimulated growth depends only weakly on substrate temperature, unlike thermal CVD. Hot is on the left.${thermalInfo ? ` At ${num(settings.T, 0)} °C this method grows ${sig(thermalInfo.ratio, 2)} times faster than ${thermalInfo.short} (${sig(thermalInfo.vNmMin, 2)} nm/min).` : ''}`,
     };
+  }
+
+  function excimerRegimeCaption(thermal) {
+    const at = `At ${num(settings.T, 0)} °C the lamp gives ${sig(thermal.ratio, 2)} times the growth of ${thermal.short} (${sig(thermal.vNmMin, 2)} nm/min).`;
+    if (recipeId === 'excimerSiO2') return `Lamp on: the light makes the radicals in the gas, so growth depends only weakly on temperature (fitted Eₐ ≈ 0.13 eV between 100 and 300 °C). Lamp off: the pyrolytic route (Eₐ 0.6 eV). Above about 400 °C the curves meet: thermal reactions take over and the silane supply limits growth. ${at} Hot is on the left.`;
+    return `Growth hardly depends on temperature (Eₐ ≈ 0): the light, not the heat, makes the radicals. With the lamp off nothing grows at 200–300 °C. ${at} Hot is on the left.`;
+  }
+
+  // Top of a linear axis with four even, readable steps (e.g. 0.4, 2, 8, 20, 40, 60, 120).
+  function cvdNiceTop(v) {
+    const k = 10 ** Math.floor(Math.log10(v));
+    return [1, 1.2, 1.6, 2, 2.4, 3, 4, 6, 8, 10].map((m) => m * k).find((t) => t >= v * (1 - 1e-9));
+  }
+
+  // Rate and refractive index against the gas ratio R (or, for the oxide, the pressure),
+  // with the measured points of Bergonzo and Boyd.
+  function seriesView() {
+    const oxide = recipeId === 'excimerSiO2';
+    const byP = oxide && seriesAxis === 'p';
+    const paper = oxide ? (byP ? { T: 200, p: 8, flowB: 10, flowA: 1 } : { T: 200, p: 7, flowB: 10 }) : { T: 300, p: 10, flowB: 20 };
+    paper.lamp = oxide ? 20 : 10; paper.d = 12; paper.substrate = 'si';
+    if (oxide) paper.flowC = 55; else { paper.purge = true; paper.purity = '5.0'; }
+    const xs = byP ? Array.from({ length: 37 }, (_, i) => 1 + i * 0.25) : Array.from({ length: 49 }, (_, i) => (oxide ? 1 : 0.25) + i * (oxide ? 15 : 23.75) / 48);
+    const xNow = byP ? settings.p : rates.excimer.R;
+    const sweep = (base) => xs.map((x) => {
+      const q = byP ? { ...base, p: x } : { ...base, flowA: x / 100 * base.flowB };
+      const r = cvdRates(q);
+      return [x, r.vNmMin, r.excFilm.n];
+    });
+    const mineS = sweep({ ...runSettings() });
+    const differs = Object.entries(paper).some(([k, v]) => !(byP && k === 'p') && !(!byP && k === 'flowA') && String(settings[k]) !== String(v));
+    const paperS = differs ? sweep({ ...settings, ...paper }) : null;
+    const rows = oxide ? (byP ? CVD_BERGONZO.fig5 : CVD_BERGONZO.fig3) : CVD_BERGONZO.nitride;
+    const xDomain = byP ? [0, 10] : oxide ? [0, 16] : [0, 24];
+    const xLabel = byP ? 'Total pressure p (mbar)' : `Gas ratio R = SiH₄/${oxide ? 'O₂' : 'NH₃'} (%)`;
+    const vMax = Math.max(...mineS.map((p) => p[1]), ...(paperS ?? []).map((p) => p[1]), ...rows.map((r) => r[1]));
+    const vTop = cvdNiceTop(vMax * 1.1);
+    const nPts = rows.filter((r) => r[2] !== undefined);
+    const nAll = [...mineS.map((p) => p[2]), ...(paperS ?? []).map((p) => p[2]), ...nPts.map((r) => r[2])];
+    const nMin = Math.min(...nAll), nMax = Math.max(...nAll);
+    const nStep = [0.01, 0.02, 0.05, 0.1, 0.2].find((st) => Math.floor(nMin / st + 1e-9) * st + 4 * st >= nMax - 1e-9) ?? 0.2;
+    const nLo = Math.floor(nMin / nStep + 1e-9) * nStep;
+    const nDomain = [nLo, nLo + 4 * nStep];
+    const paperLine = (col) => (paperS ? [{ points: paperS.map((p) => [p[0], p[col]]), dashed: true, stroke: 'var(--muted)' }] : []);
+    const dots = (col, fill) => ({ points: rows.filter((r) => r[col] !== undefined).map((r) => [r[0], r[col]]), fill, hollow: true, r: 4 });
+    const markup = chartMarkup({ title: 'Growth rate and refractive index', xLabel, yLabel: 'Growth velocity v (nm/min)', xDomain, yDomain: [0, vTop],
+      lines: [...paperLine(1), { points: mineS.map((p) => [p[0], p[1]]) }], scatter: [dots(1, 'var(--plot)')], marker: [xNow, rates.vNmMin],
+      rightAxis: { label: 'Refractive index n', domain: nDomain, stroke: 'var(--loss)',
+        lines: [...(paperS ? [{ points: paperS.map((p) => [p[0], p[2]]), dashed: true, stroke: 'var(--muted)' }] : []), { points: mineS.map((p) => [p[0], p[2]]) }],
+        scatter: [{ points: nPts.map((r) => [r[0], r[2]]), square: true }], marker: [xNow, rates.excFilm.n],
+        baseline: oxide ? 1.46 : (nDomain[0] <= 2.0 && nDomain[1] >= 2.0 ? 2.0 : undefined) } });
+    const where = oxide ? (byP ? 'Fig. 5: R = 10 %, 200 °C, 20 mW/cm²' : 'Fig. 3: 7 mbar, 200 °C, 20 mW/cm²') : 'Fig. 3: 300 °C, NH₃ 20 sccm, 10 mbar, 12 mm, ≈ 10 mW/cm²';
+    const axis = oxide ? `<div class="seg cvd-series-axis" role="group" aria-label="Horizontal axis">${[['R', 'Gas ratio R'], ['p', 'Pressure p']].map(([k, t]) =>
+      `<button type="button" data-cvd-series="${k}" aria-pressed="${seriesAxis === k}">${t}</button>`).join('')}</div>` : '';
+    const legend = legendHtml([['var(--plot)', 'Rate v (left scale)'], ['var(--loss)', 'Refractive index n (right scale)'], ...(paperS ? [['var(--muted)', 'Model at the paper’s conditions', true]] : []),
+      ['var(--plot)', `Bergonzo &amp; Boyd ${oxide ? '1994' : '1993'}: v (circles), n (squares)`, 'dot']]);
+    const lesson = oxide ? (byP ? 'Growth rises steeply with pressure (gas-phase chain reactions and ozone), but above about 8.5 mbar the films turn porous and hydrogen-rich: n falls below 1.44. The paper’s best compromise is 8 mbar and 200 °C.'
+      : 'More silane per O₂ gives faster growth. Above R ≈ 10 % the film becomes Si-rich and n rises above 1.46, the value of thermal oxide.')
+      : 'The gas ratio sets the stoichiometry. At low R there are plenty of NH₂ and NH radicals per silane: many Si–N bonds and a high n. At high R the Si–N bonding weakens and n falls. LPCVD Si₃N₄ has n ≈ 2.0; direct photo-CVD rarely exceeds 1.85 because some oxygen is always present.';
+    return { meta: byP ? 'v and n vs p' : 'v and n vs R', markup, extra: axis + legend,
+      caption: `${lesson} Points: ${where}.${paperS ? ' The dashed lines show the model at those conditions.' : ''}` };
   }
 
   function phaseMap() {
@@ -330,14 +408,16 @@ function cvdLab() {
   function growthView() {
     const minutes = mode === 'preview' ? plannedMinutes() : Math.max(plannedMinutes(), elapsed);
     const points = mode === 'preview'
-      ? (isAld() ? Array.from({ length: 41 }, (_, i) => [minutes * i / 40, rates.gpc * settings.cycles * i / 40]) : [[0, 0], [minutes, previewThickness()]])
+      ? (isAld() ? Array.from({ length: 41 }, (_, i) => [minutes * i / 40, rates.gpc * settings.cycles * i / 40])
+        : method === 'excimer' ? Array.from({ length: 41 }, (_, i) => [minutes * i / 40, cvdThicknessAfter(settings, minutes * i / 40)]) : [[0, 0], [minutes, previewThickness()]])
       : history;
     const ymax = Math.max(1, ...points.map((p) => p[1])) * 1.13;
     return {
       meta: mode === 'preview' ? 'Projection' : 'Run record',
       markup: chartMarkup({ title: 'Film growth', xLabel: 'Time t (min)', yLabel: 'Thickness h (nm)', xDomain: [0, minutes], yDomain: [0, ymax], lines: [{ points }], marker: points.at(-1) }),
       caption: isAld() ? `Digital growth: h = GPC × N<sub>cycle</sub> = ${num(rates.gpc, 3)} nm × ${settings.cycles}. Total time ${num(plannedMinutes(), 1)} min.`
-        : mode === 'preview' ? 'Projected thickness at the current settings.' : 'Thickness recorded during the run. Changes to the settings take effect immediately.',
+        : (mode === 'preview' ? 'Projected thickness at the current settings.' : 'Thickness recorded during the run. Changes to the settings take effect immediately.')
+          + (rates.excimer?.window < 1 || (recipeId === 'excimerSiN' && !settings.purge) ? ' Without the Ar purge the window clouds over and growth slows down (time scale illustrative).' : ''),
     };
   }
 
@@ -414,7 +494,7 @@ function cvdLab() {
       meta: 'Conformality',
       markup, extra,
       caption: isAld() ? aldCoverageCaption(cov.exposure)
-        : `Reactive sticking s = 4k<sub>r</sub>/v̄ = ${sig(cov.sticking, 2)}${['pecvd', 'hwcvd', 'photo', 'aacvd'].includes(method) ? ' (typical radical or droplet value, illustrative)' : ''}. Low s lets molecules bounce deep into the trench before reacting. Knudsen-diffusion estimate.`,
+        : `Reactive sticking s = 4k<sub>r</sub>/v̄ = ${sig(cov.sticking, 2)}${['pecvd', 'hwcvd', 'photo', 'excimer', 'aacvd'].includes(method) ? ' (typical radical or droplet value, illustrative)' : ''}. Low s lets molecules bounce deep into the trench before reacting. Knudsen-diffusion estimate.`,
     };
   }
 
@@ -449,6 +529,16 @@ function cvdLab() {
     if (isAld()) rows.push([`Saturation ${recipe.precursor} / H₂O`, `${num(100 * r.satA, 0)} % / ${num(100 * r.satB, 0)} %`], ['Purge needed at this T', `≈ ${num(r.purgeNeed, 0)} s (illustrative)`]);
     if (method === 'bubbler') rows.push(['TMGa vapour pressure', `${sig(r.pv / 1000, 3)} kPa at ${settings.bubblerT} °C`], ['TMGa pick-up', `${sig(r.pickup, 3)} sccm (${sig(r.molPerMin * 1e6, 3)} µmol/min)`], ['p(TMGa) in reactor', `${sig(r.pg, 3)} Pa`]);
     if (method === 'dli') rows.push(['BBC vapour flow', `${sig(r.bbcSccm, 3)} sccm`], ['Toluene vapour flow', `${sig(r.tolueneSccm, 3)} sccm`]);
+    if (method === 'excimer') {
+      const e = r.excimer, f = r.excFilm, oxide = recipeId === 'excimerSiO2';
+      rows.push([`Gas ratio R = SiH₄/${oxide ? 'O₂' : 'NH₃'}`, `${sig(e.R, 3)} %`], ['Photon flux at the wafer', `${sig(e.atWafer, 3)} mW/cm² (${num(100 * e.transmitted, 0)} % of the light)`],
+        ['Absorbed in the gas', `${num(100 * e.absorbed, 0)} %`]);
+      if (e.window < 1) rows.push(['Window transmission', `${num(100 * e.window, 0)} % (deposit on the window)`]);
+      if (oxide) rows.push(['Refractive index n', `${num(f.n, 3)} (fit to Figs. 3, 5, 7)${f.porous ? ': porous' : ''}`], ['Bonded hydrogen (Si–H)', `≈ ${num(f.H, 1)} % (≈ 10 % at 10 mbar and 200 °C; trend illustrative)`],
+        ['Buffered-HF etch rate', `≈ ${num(f.etch, 0)} Å/s (20 Å/s dense, up to 60 Å/s porous)`], ['Best films (paper)', 'n = 1.46, breakdown 6–10 MV/cm']);
+      else rows.push(['Refractive index n', `${num(f.n, 2)}${f.oxygen > 0 ? ` (${num(f.nPure, 2)} with 5.0 gas)` : ''}`], ['Bonded hydrogen', 'Below a few % (no Si–H peak near 2175 cm⁻¹); PECVD SiNₓ:H holds up to 35 %'],
+        ['Film quality (paper)', 'Buffered-HF etch 30 Å/s, breakdown ≈ 10 MV/cm, uniform within a few % over 4 cm²']);
+    }
     const limit = CVD_SUBSTRATE_LIMITS[settings.substrate];
     if (limit) rows.push([`${limit.name}: highest safe temperature`, `≈ ${limit.maxC} °C (${limit.basis})`]);
     $('cvd-recipe-info').innerHTML = recipeInfoMarkup(rows, r.warnings, r.notes, sources([...recipe.sources, ...(limit ? [limit.source] : [])]));
@@ -519,6 +609,20 @@ function cvdLab() {
         return { meta: 'UV lamp', markup: mk({ title: 'Rate and lamp intensity', xLabel: 'Lamp intensity I (%)', yLabel: 'Growth velocity v (nm/min)', xDomain: [0, 100], yDomain: [0, 50], lines: [{ points: pts }], marker: [settings.lamp, r.vNmMin] }),
           caption: 'Without UV light there is no growth at these temperatures. The patent reports 15–40 nm/min. Linear dependence is illustrative.' };
       }
+      case 'excimer': {
+        const pts = Array.from({ length: 41 }, (_, i) => [i, cvdRates({ ...runSettings(), lamp: i }).vNmMin]);
+        const e = r.excimer;
+        const top = Math.max(...pts.map((p) => p[1]), r.vNmMin);
+        const rows = [['Photon flux at the wafer', `${sig(e.atWafer, 3)} mW/cm² (${num(100 * e.transmitted, 0)} %)`],
+          ['Absorbed in the gas', `${num(100 * e.absorbed, 0)} % (one pass ${num(100 * e.single, 0)} %, plus light reflected by the substrate)`],
+          [`${recipeId === 'excimerSiO2' ? 'O₂' : 'NH₃'} partial pressure`, `${sig(e.pAbs, 3)} mbar`],
+          ...(e.window < 1 ? [['Window transmission', `${num(100 * e.window, 0)} % (deposit on the window)`]] : [])];
+        return { meta: 'Lamp', markup: mk({ title: 'Rate and lamp intensity', xLabel: 'Lamp intensity at 172 nm I (mW/cm²)', yLabel: 'Growth velocity v (nm/min)', xDomain: [0, 40], yDomain: [0, cvdNiceTop(Math.max(0.4, top * 1.1))], lines: [{ points: pts }], marker: [settings.lamp, r.vNmMin] }),
+          extra: `<dl class="cvd-readout wide">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
+          caption: recipeId === 'excimerSiO2'
+            ? 'Only O₂ absorbs the 172 nm light; SiH₄ is transparent. Growth rises with the absorbed light until the surface step and the silane supply limit it. Measured: 70 % of the light reaches the wafer at 5 mbar and 50 % at 10 mbar (Bergonzo & Boyd 1994). The paper used 20 mW/cm²; the intensity dependence is illustrative.'
+            : 'Only NH₃ absorbs the 172 nm light; SiH₄ is transparent. At 2/20 sccm the gas absorbs about 60 % in one pass, and the Si wafer reflects most of the rest back through the gas. The wafer warms by only a few kelvin. The paper gives about 1 nm/min at 10 mW/cm² and no intensity series: the linear dependence is illustrative.' };
+      }
       case 'ald': {
         const tMaxMs = Math.max(60, Math.min(2000, settings.pulseA * 1200));
         const pts = Array.from({ length: 61 }, (_, i) => { const t = tMaxMs * i / 60 / 1000; return [t * 1000, cvdRates({ ...settings, pulseA: Math.max(t, 1e-4) }).gpc]; });
@@ -579,6 +683,19 @@ function cvdLab() {
       'Switch the lamp to 0 %: without UV there is no growth at these temperatures.',
       'Open <b>Regime</b>: the growth rate barely depends on T<sub>s</sub>, unlike thermal LTO (see the ratio in the caption).',
       'Choose polycarbonate and raise T<sub>s</sub> above 130 °C; then look at the <b>Lightbox</b>.',
+    ],
+    excimer: () => recipeId === 'excimerSiO2' ? [
+      'Open <b>Regime</b>. At 200 °C switch the lamp off (I = 0): growth drops about 30 times, to the pyrolytic rate of about 1 nm/min.',
+      'Lamp back to 20 mW/cm². Open <b>Rate and n</b> and choose Pressure p. Compare 5 and 10 mbar: fast but porous (n below 1.44) against slow and dense.',
+      'Choose Gas ratio R and raise the SiH₄ flow until R passes 10 %: the film becomes Si-rich and n rises above 1.46.',
+      'Tick <b>Shade half the wafer</b>: rate and n stay the same. The UV acts in the gas, not on the surface.',
+      'Compare with the other photo method: choose Photo-CVD (Hg-sensitised) at 150 °C, then this method at 150 °C. Why does the excimer lamp need no mercury?',
+    ] : [
+      'Open <b>Rate and n</b>. Lower the SiH₄ flow until R is about 0.5–1 %: n reaches about 1.85.',
+      'Set the gas purity to 4.0: oxygen impurities react faster than NH₃, and n falls.',
+      'Switch the lamp off: no deposition at all at 200–300 °C.',
+      'Untick the Ar window purge, select Growth and press Run: the window clouds over and the growth curve flattens.',
+      'Open <b>Regime</b> and change T<sub>s</sub> between 200 and 300 °C: the rate stays the same.',
     ],
     bubbler: () => [
       'Open <b>Source</b> and change the bubbler temperature: the TMGa vapour pressure and pick-up follow.',
@@ -757,6 +874,7 @@ function cvdLab() {
     lastFrame = now;
     const total = plannedMinutes();
     const step = Math.min(total - elapsed, total / 12 * dt); // whole run in ≈ 12 s
+    if (method === 'excimer') recompute(); // the light fades during the run when the window clouds over
     elapsed += step;
     grown += isAld() ? rates.gpc * step / cycleMinutes() : rates.vNmMin * step;
     history.push([elapsed, grown]);
@@ -810,7 +928,7 @@ function cvdLab() {
   $('cvd-options').addEventListener('change', (e) => {
     const key = e.target.dataset.cvdOption;
     if (!key) return;
-    const raw = e.target.value;
+    const raw = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (key === 'preset') {
       const p = CVD_RECIPES.hwSi.presets[raw];
       Object.assign(settings, { preset: raw, wire: p.wire, Tw: p.Tw, d: p.d, T: p.T, R: p.R, p: p.p });
@@ -838,6 +956,13 @@ function cvdLab() {
     else showCompare = e.target.checked;
     renderPlot();
     $('cvd-extra').querySelector(`[${flag}]`)?.focus();
+  });
+  $('cvd-extra').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cvd-series]');
+    if (!b) return;
+    seriesAxis = b.dataset.cvdSeries;
+    renderPlot();
+    $('cvd-extra').querySelector(`[data-cvd-series="${seriesAxis}"]`)?.focus();
   });
   $('cvd-extra').addEventListener('input', (e) => {
     if (e.target.id !== 'cvd-aspect') return;
