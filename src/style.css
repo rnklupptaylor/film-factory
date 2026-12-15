@@ -1092,6 +1092,5 @@ dialog::backdrop { background: #0c1935a0; }
 .cvd-ring-hole { fill: #5b84ff; }
 .cvd-purge-ring .cvd-ring-hole { fill: #80d1e3; }
 .cvd-vuv-arrow { stroke: #a77bff; stroke-width: 2.2; fill: none; }
-.cvd-uv-mask { fill: #3b4656; stroke: #9aa7b7; stroke-width: 1; }
 .cvd-window-deposit { fill: #8a5a2b; }
 .cvd-lift { fill: none; stroke: #b6cbe2; stroke-width: 1.4; }

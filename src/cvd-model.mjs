@@ -296,7 +296,7 @@ export const CVD_RECIPES = {
     N: 2.2e28, nLabel: 'Si atoms (2.2 g cm⁻³ SiO₂)',
     anchor: { T: 200, p: 8, v: 20, n: 1.46 }, // Bergonzo & Boyd 1994: best compromise ≈ 200 Å/min, n = 1.46
     substrates: { si: 'Si (100) wafer', glass: 'Float glass', poly: 'Polycarbonate' },
-    defaults: { T: 200, p: 8, lamp: 20, flowA: 1, flowB: 10, flowC: 55, d: 12, purge: false, shade: false, substrate: 'si' },
+    defaults: { T: 200, p: 8, lamp: 20, flowA: 1, flowB: 10, flowC: 55, d: 12, purge: false, substrate: 'si' },
     sources: ['bergonzoSiO2'], optics: 'Silica',
     species: { pre: 'SiH4', co: 'O2', carrier: 'Ar', carrierRole: 'diluent', act: 'O', by: 'H2O', by2: 'H2' },
   },
@@ -760,7 +760,7 @@ export function cvdOptions(recipeId) {
   switch (recipe.method) {
     case 'excimer': return recipeId === 'excimerSiN'
       ? [['purity', 'Gas purity', Object.entries(CVD_PURITY).map(([k, v]) => [k, v.label])], ['purge', 'Ar window purge', 'check']]
-      : [['purge', 'Ar window purge', 'check'], ['shade', 'Shade half the wafer', 'check']];
+      : [['purge', 'Ar window purge', 'check']];
     case 'apcvd': return [['tilt', 'Susceptor', [[0, 'Flat'], [1, 'Tilted (Eversteyn)']]]];
     case 'lpcvd': return recipeId === 'tungsten' ? [['reactor', 'Reactor', [['cold', 'Cold-wall single wafer']]]]
       : [['reactor', 'Reactor', [['hot', 'Hot-wall tube furnace'], ['cold', 'Cold-wall single wafer']]]];
@@ -1063,7 +1063,6 @@ export function cvdRates(settings) {
       if (settings.p > 8.5) out.warnings.push('Above about 8.5 mbar the film is porous and hydrogen-rich (low n, fast etching in buffered HF).');
       if (R > 10) out.warnings.push(`SiH₄/O₂ = ${R.toFixed(0)} %: above about 10 % the film is Si-rich and n rises above that of thermal oxide.`);
       if (settings.purge) out.notes.push('The window purge makes no difference here: deposits on the window hardly absorb at 172 nm, and the SiO₂ rate does not fall in long runs.');
-      if (settings.shade) out.notes.push('Half the wafer is shaded from the light. Rate and n are the same under the mask: the UV acts only in the gas, the radicals diffuse under the mask, and the surface reactions are thermal.');
     } else {
       const s = E.sin;
       const tableAbs = (r) => cvdExcimerRef(settings, { flowA: 20 * r / 100, flowB: 20, p: 10, d: E.dRef, lamp: 10 }).absorbed;

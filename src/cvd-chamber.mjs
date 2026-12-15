@@ -299,7 +299,6 @@ function cvdDrawExcimer(s, r, film, recipe, anim) {
   const zig = Array.from({ length: 13 }, (_, i) => `${208 + i * 17} ${i % 2 ? 100 : 82}`).join('L');
   const uvTop = windowY + 8;
   const deposit = recipe.method === 'excimer' && s.recipe === 'excimerSiN' && !s.purge ? 1 - e.window : 0;
-  const shade = s.recipe === 'excimerSiO2' && s.shade;
   const ringMarkup = (y, cls) => `<g class="${cls}"><ellipse class="cvd-ring" cx="310" cy="${y}" rx="112" ry="6"/>
     ${Array.from({ length: 11 }, (_, i) => `<circle class="cvd-ring-hole" cx="${210 + i * 20}" cy="${y + 4}" r="1.8"/>`).join('')}</g>`;
   return `${cvdDefs}
@@ -325,7 +324,6 @@ function cvdDrawExcimer(s, r, film, recipe, anim) {
     ${ringMarkup(ring, 'cvd-gas-ring')}
     <rect class="cvd-chuck" x="210" y="${wafer + 6}" width="200" height="20" rx="4" fill="#7a4b2a"/>
     ${cvdWafer(225, wafer, 170, film)}
-    ${shade ? `<rect class="cvd-uv-mask" x="222" y="${wafer - 12}" width="88" height="4" rx="1"/><rect x="222" y="${wafer - 8}" width="88" height="5" fill="#14253d" opacity=".75"/>${cvdNote('UV mask', 214, wafer - 14, '', 'end')}` : ''}
     <path class="cvd-line" d="M310 ${wafer + 26}V395"/>
     <path class="cvd-lift" d="M330 ${wafer + 34}v16m-4-12 4-4 4 4m-8 ${8} 4 4 4-4"/>
     <path class="cvd-dimension" d="M446 ${windowY + 4}V${wafer}"/>
