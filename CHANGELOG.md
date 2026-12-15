@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.7.0-dev (in development)
+## 1.8.0-dev (in development)
+
+- Wet Lab and Inspection Room are visible on `dev`.
+
+## 1.7
 
 ### Reaction Room: excimer-lamp photo-CVD
 
@@ -15,10 +19,6 @@
 - Theory: DBD excimer lamps, VUV windows, which gases absorb at 172 nm, reaction schemes, comparison with Hg-sensitised photo-CVD and PECVD.
 - The Hg method is now labelled **Hg-sensitised photo-CVD** (was "Photo-assisted CVD"). Its values are unchanged.
 - The recipe panel also shows the overall reaction where one is given.
-
-### Other
-
-- Wet Lab and Inspection Room are visible on `dev`.
 
 ## 1.6.2
 
